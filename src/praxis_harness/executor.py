@@ -18,8 +18,11 @@ from praxis_harness.bridge import Bridge, Connector
 from praxis_harness.checkpoint import CheckpointError, CheckpointStore, RunSnapshot, head_digest, workspace_digest
 from praxis_harness.fence import Fence, FenceRevoked
 from praxis_harness.model import Model
+from praxis_harness.playbooks import PlaybookError, PlaybookLibrary, compose
 from praxis_harness.prefix import PrefixMutation
+from praxis_harness.routing import Price, RoutingError, harness_options
 from praxis_harness.sandbox import Sandbox
+from praxis_harness.telemetry import TELEMETRY_DIR, TurnTelemetry, cache_hit_ratio
 from praxis_harness.tools import TOOL_SCHEMAS, ToolError, WorkspaceTools
 
 SYSTEM_PROMPT = ("You are a Praxis worker. Complete the objective using the workspace tools. "
@@ -56,7 +59,8 @@ class AgentExecutor:
                  *, max_turns: int = 32, max_output: int = 64 * 1024,
                  sandbox_for: Callable[[ExecutionRequest, Any], Sandbox] | None = None,
                  connectors: dict[str, Connector] | None = None, secret_bindings: dict[str, str] | None = None,
-                 redaction: RedactionPolicy | None = None, checkpoints: CheckpointStore | None = None):
+                 redaction: RedactionPolicy | None = None, checkpoints: CheckpointStore | None = None,
+                 playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None):
         self.workspaces = workspaces
         self.fence = fence
         self.model_for = model_for
@@ -77,6 +81,8 @@ class AgentExecutor:
         self.cancelled: set[str] = set()
         self.usage: dict[str, list[dict[str, int]]] = {}
         self.checkpoints = checkpoints or CheckpointStore(SQLiteStore(workspaces.root / "checkpoints.db"))
+        self.playbooks = playbooks or PlaybookLibrary()
+        self.prices = dict(prices or {})
         self.pausing: set[str] = set()
         self.snapshots: dict[str, RunSnapshot] = {}
         fence.on_revoke(self._revoked)
@@ -87,7 +93,8 @@ class AgentExecutor:
                                                       "checkpoint", "restore"}))
 
     def system_prompt(self, request: ExecutionRequest) -> str:
-        return SYSTEM_PROMPT
+        """The frozen constitution plus the run's pinned playbooks (HARNESS-06), identical every turn."""
+        return compose(SYSTEM_PROMPT, self.playbooks.resolve(harness_options(request).get("playbooks")))
 
     def tool_schemas(self, request: ExecutionRequest) -> list[dict[str, Any]]:
         return TOOL_SCHEMAS
@@ -123,7 +130,14 @@ class AgentExecutor:
             grants = GrantView.from_json(request.authority_json)
         except ValueError:
             return ControlResult(True, False, "invalid_authority_view")
-        model = self.model_for(request)
+        try:
+            self.system_prompt(request)  # unknown or unpinned playbooks fail closed before turn 1
+        except PlaybookError as exc:
+            return ControlResult(True, False, exc.code)
+        try:
+            model = self.model_for(request)
+        except RoutingError as exc:
+            return ControlResult(True, False, exc.code)
         if model is None:
             return ControlResult(True, False, "model_unavailable")
         try:
@@ -154,25 +168,29 @@ class AgentExecutor:
         async def delegate(arguments: dict[str, Any]) -> dict[str, Any]:
             return await self._delegate(request.attempt_id, arguments)
         tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None)
-        self.tasks[request.attempt_id] = asyncio.create_task(self._run(request, model, tools, snapshot))
+        # A fresh run starts after every steer journaled so far (earlier attempts' guidance), fixed now so a
+        # steer arriving right after start() is never skipped.
+        cursor = snapshot.steer_seq if snapshot is not None else max(
+            (seq for seq, _ in self.checkpoints.steers_after(request.process_id, 0)), default=0)
+        self.tasks[request.attempt_id] = asyncio.create_task(self._run(request, model, tools, snapshot, cursor))
         return ControlResult(True, True, "restored" if snapshot is not None else "started")
 
     async def _run(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools,
-                   snapshot: RunSnapshot | None = None) -> Outcome:
+                   snapshot: RunSnapshot | None = None, steer_seq: int = 0) -> Outcome:
         system, schemas = self.system_prompt(request), self.tool_schemas(request)
         prefix = head_digest(system, schemas)
         if snapshot is None:
             messages: list[dict[str, Any]] = [{"role": "user", "content": json.dumps(
                 {"objective": request.spec.objective, "inputs": request.spec.inputs}, sort_keys=True)}]
-            done, steer_seq = 0, max((s for s, _ in self.checkpoints.steers_after(request.process_id, 0)), default=0)
+            done = 0
         else:
-            messages, done, steer_seq = list(snapshot.messages), snapshot.turn, snapshot.steer_seq
+            messages, done = list(snapshot.messages), snapshot.turn
         try:
             while done < self.max_turns:
                 self.fence.check()
                 # Turn boundary: steering joins the tail, then the state is checkpointed.
-                for steer_seq, text in self.checkpoints.steers_after(request.process_id, steer_seq):
-                    messages.append({"role": "user", "content": json.dumps({"steering": text}, ensure_ascii=False)})
+                for steer_seq, body in self.checkpoints.steers_after(request.process_id, steer_seq):
+                    messages.append({"role": "user", "content": body})
                 boundary = RunSnapshot(request.process_id, done, prefix, tuple(messages),
                                        workspace_digest(tools.workspace), steer_seq)
                 self.fence.check()  # never persist state after this generation was superseded
@@ -184,7 +202,7 @@ class AgentExecutor:
                 turn = await model.complete(system, schemas, messages)
                 done += 1
                 self.usage.setdefault(request.attempt_id, []).append(dict(turn.usage))
-                self._report(request.attempt_id, turn.usage, len(turn.tool_calls))
+                self._telemetry(request, model, tools, done, turn.usage, len(turn.tool_calls), not turn.tool_calls)
                 messages.append({"role": "assistant", "content": turn.text,
                                  "tool_calls": [{"call_id": c.call_id, "name": c.name, "arguments": c.arguments}
                                                 for c in turn.tool_calls]})
@@ -219,7 +237,24 @@ class AgentExecutor:
                 except BaseException:  # noqa: BLE001 - closing must not mask the outcome
                     pass
 
-    def _report(self, attempt_id: str, usage: dict[str, int], tool_calls: int) -> None:
+    def _telemetry(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools, turn: int,
+                   usage: dict[str, int], tool_calls: int, final: bool) -> None:
+        """Report one turn as a ``worker.usage`` event and append its record under ``.praxis/telemetry/``."""
+        options = harness_options(request)
+        label = str(getattr(model, "label", None) or options.get("model") or type(model).__name__)
+        price = self.prices.get(label)
+        outputs = tuple(sorted(p.relative_to(tools.workspace).as_posix() for p in tools.workspace.rglob("*")
+                               if p.is_file() and not p.relative_to(tools.workspace).as_posix().startswith(".praxis/"))
+                        ) if final else ()
+        record = TurnTelemetry(request.process_id, request.attempt_id, turn, str(options.get("task_class", "")), label,
+                               cache_hit_ratio(usage), price.cost_usd(usage) if price else 0.0, dict(usage),
+                               tuple(p.ref for p in self.playbooks.resolve(options.get("playbooks"))),
+                               final=final, outputs=outputs)
+        self.fence.check()
+        log = tools.workspace / TELEMETRY_DIR / f"{request.attempt_id}.jsonl"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        with log.open("a") as handle:
+            handle.write(record.to_json() + "\n")
         if self.reporter is None:
             return
         cache_read = usage.get("cache_read_input_tokens", 0)
@@ -227,8 +262,10 @@ class AgentExecutor:
         values = {"tokens": usage.get("input_tokens", 0) + usage.get("output_tokens", 0) + cache_read + cache_write,
                   "tool_calls": tool_calls, "cache_read_input_tokens": cache_read,
                   "cache_creation_input_tokens": cache_write}
+        if price is not None:
+            values["cost_microusd"] = round(record.cost_usd * 1_000_000)
         try:
-            self.reporter(attempt_id, f"turn-{len(self.usage[attempt_id])}", values)
+            self.reporter(request.attempt_id, record.usage_id, values)
         except ValueError:
             pass  # not running under a Praxis worker node (or already terminal)
 
@@ -310,6 +347,14 @@ class AgentExecutor:
         if self.running_attempt(process_id) is None and self.checkpoints.load(process_id) is None:
             raise CheckpointError("process_not_found")
         return self.checkpoints.steer(process_id, message)
+
+    def attach_playbook(self, process_id: str, ref: str) -> int:
+        """Attach a pinned playbook mid-run: an immutable tail message, so the frozen head never changes."""
+        self.fence.check()
+        playbook, = self.playbooks.resolve([ref])
+        if self.running_attempt(process_id) is None and self.checkpoints.load(process_id) is None:
+            raise CheckpointError("process_not_found")
+        return self.checkpoints.attach(process_id, playbook.attachment())
 
     def pause(self, attempt_id: str) -> bool:
         task = self.tasks.get(attempt_id)

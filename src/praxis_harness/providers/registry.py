@@ -10,6 +10,7 @@ from praxis_harness.model import Model
 from praxis_harness.providers.anthropic import AnthropicModel
 from praxis_harness.providers.gemini import GeminiModel
 from praxis_harness.providers.openai_chat import OpenAIChatModel
+from praxis_harness.routing import RouteTable
 
 KINDS = {"anthropic", "openai_chat", "gemini"}
 
@@ -30,6 +31,11 @@ class ProviderConfig:
             raise ValueError(f"provider {self.name} needs an API key")
 
     def build(self, model: str) -> Model:
+        built = self._build(model)
+        built.label = f"{self.name}/{model}"  # type: ignore[attr-defined]
+        return built
+
+    def _build(self, model: str) -> Model:
         extra: dict[str, Any] = {"max_tokens": self.max_tokens}
         if self.base_url:
             extra["base_url"] = self.base_url
@@ -44,12 +50,17 @@ class ProviderConfig:
         return OpenAIChatModel(model, self.api_key, **extra)
 
 
-def model_factory(providers: Mapping[str, ProviderConfig],
-                  default_model: str | None) -> Callable[[ExecutionRequest], Model | None]:
-    """``metadata.harness.model`` (or the worker default) is ``"<provider>/<model id>"``."""
+def model_factory(providers: Mapping[str, ProviderConfig], default_model: str | None,
+                  routes: RouteTable | None = None) -> Callable[[ExecutionRequest], Model | None]:
+    """``metadata.harness.model`` (or the worker default) is ``"<provider>/<model id>"``. With a
+    ``metadata.harness.task_class`` that has a route and no explicit model, the route decides
+    (HARNESS-06); it raises ``RoutingError`` rather than fall back to an ungranted provider."""
 
     def model_for(request: ExecutionRequest) -> Model | None:
         options = request.spec.metadata.get("harness", {})
+        if routes is not None and routes.applies(request):
+            provider, model = routes.select(request, providers.keys()).split("/", 1)
+            return providers[provider].build(model)
         name = options.get("model", default_model) if isinstance(options, dict) else None
         if not isinstance(name, str) or "/" not in name:
             return None

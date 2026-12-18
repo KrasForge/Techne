@@ -130,9 +130,14 @@ class CheckpointStore:
     def steer(self, process_id: str, message: str) -> int:
         if not isinstance(message, str) or not message.strip() or len(message) > MAX_STEER_CHARS:
             raise CheckpointError("invalid_steering_message")
+        return self.attach(process_id, {"steering": message})
+
+    def attach(self, process_id: str, content: dict[str, Any]) -> int:
+        """Journal the exact content of a future tail ``user`` message (steering or a playbook)."""
+        body = json.dumps(content, ensure_ascii=False, sort_keys=True)
         with self.store._transaction() as connection:
             cursor = connection.execute("INSERT INTO harness_steers(process_id, body) VALUES(?,?)",
-                                        (process_id, message))
+                                        (process_id, body))
             return int(cursor.lastrowid or 0)
 
     def steers_after(self, process_id: str, seq: int) -> list[tuple[int, str]]:
