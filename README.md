@@ -204,6 +204,12 @@ Every extracted item is a derived artifact in the archive with its `locator.v1`,
 - **Units:** each currency is its own dimension, `percent` and `ratio` are distinct, and SI units compose. Adding mismatched units is `unit_mismatch`. That applies at runtime and, through declared derivations in `build_inputs`, before any run.
 - **Uncertainty:** values are `Uncertain(estimate, ci_low, ci_high, n, method, unit)`. Sums combine half-widths in quadrature and products combine relative half-widths. `float()` on an uncertain value, or an observation without bounds, is `uncertainty_dropped`.
 
+### Interventions and sweeps (SIM-03)
+
+- **`sweep.v1`:** a pinned model `simulate(params, do, rng)`, parameter distributions, a Latin-hypercube or Monte Carlo sampler, named interventions (`do(var = value)` or `do(var = policy:<name>)`), outcomes, a root seed, a budget (`max_samples`, `chunk_size`, `max_workers`, `max_memory_mb`, `chunk_timeout_s`) and a convergence rule.
+- **`techne sim sweep SPEC --store DIR`** runs chunks in guarded child interpreters, with bounded parallelism and memory caps, and persists each chunk write-once. Every sample runs the baseline and each intervention with common random numbers. Convergence is checked at chunk boundaries, so stopping is deterministic and reruns are byte-identical. The result is a `run-bundle.v1` of kind `sweep`, with delta distributions (mean, CI of the mean, 5/50/95% quantiles) and first-order sensitivity rankings. `process_specs` emits the chunks as Praxis nodes with wall-clock budgets.
+- **Fail closed:** a sweep that exhausts its budget first, or one finalized from the chunks of a killed run (`--finalize`), is `partial_convergence`, and `require_converged` refuses it for any release.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.

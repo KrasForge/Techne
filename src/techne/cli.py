@@ -245,6 +245,17 @@ def _sim_run(args: argparse.Namespace) -> int:
     return 0
 
 
+def _sim_sweep(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.sim.sweep import finalize, run_sweep
+
+    bundle = finalize(args.spec, args.store) if args.finalize else run_sweep(args.spec, args.store)
+    print(json.dumps({"run_id": bundle["run_id"], "status": bundle["status"], "samples_done": bundle["samples_done"]},
+                     sort_keys=True))
+    return 0 if bundle["status"] == "converged" else 1
+
+
 def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handler]]:
     parser = argparse.ArgumentParser(prog="techne")
     planes = parser.add_subparsers(dest="plane", required=True)
@@ -356,6 +367,11 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
     sim_run.add_argument("manifest", type=Path)
     sim_run.add_argument("--store", type=Path, required=True)
     handlers["sim", "run"] = _sim_run
+    sweep = sim.add_parser("sweep", help="baseline vs interventions under a sample budget (sweep.v1)")
+    sweep.add_argument("spec", type=Path)
+    sweep.add_argument("--store", type=Path, required=True)
+    sweep.add_argument("--finalize", action="store_true", help="bundle the persisted chunks (after a crash)")
+    handlers["sim", "sweep"] = _sim_sweep
     return parser, handlers
 
 
@@ -367,3 +383,7 @@ def main(argv: list[str] | None = None) -> int:
     except ContractError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
         return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
