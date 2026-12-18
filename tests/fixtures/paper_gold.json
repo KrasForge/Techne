@@ -1,0 +1,244 @@
+[
+ {
+  "kind": "heading",
+  "page": 1,
+  "text": "Tariffs and Prices: Evidence from Twelve Ports",
+  "bbox": [
+   72,
+   736.0,
+   521.7,
+   753.6
+  ]
+ },
+ {
+  "kind": "paragraph",
+  "page": 1,
+  "text": "Abstract. We estimate pass-through of port tariffs into retail prices across twelve ports. Pass-through is incomplete and heterogeneous, with larger effects for perishable goods.",
+  "bbox": [
+   72,
+   701.5,
+   572.4,
+   724.5
+  ]
+ },
+ {
+  "kind": "heading",
+  "page": 1,
+  "text": "1 Introduction",
+  "bbox": [
+   72,
+   667.25,
+   166.09,
+   679.35
+  ]
+ },
+ {
+  "kind": "paragraph",
+  "page": 1,
+  "text": "Ports differ in tariff schedules and in the composition of goods they handle. We use twelve ports over ten years.",
+  "bbox": [
+   72,
+   628.5,
+   288.84,
+   663.5
+  ]
+ },
+ {
+  "kind": "table_cell",
+  "page": 1,
+  "text": "Port",
+  "bbox": [
+   72,
+   602.5,
+   94.24,
+   613.5
+  ]
+ },
+ {
+  "kind": "table_cell",
+  "page": 1,
+  "text": "Tariff",
+  "bbox": [
+   130,
+   602.5,
+   163.36,
+   613.5
+  ]
+ },
+ {
+  "kind": "table_cell",
+  "page": 1,
+  "text": "Price",
+  "bbox": [
+   190,
+   602.5,
+   217.8,
+   613.5
+  ]
+ },
+ {
+  "kind": "table_cell",
+  "page": 1,
+  "text": "Kiel",
+  "bbox": [
+   72,
+   590.5,
+   94.24,
+   601.5
+  ]
+ },
+ {
+  "kind": "table_cell",
+  "page": 1,
+  "text": "4.0",
+  "bbox": [
+   130,
+   590.5,
+   146.68,
+   601.5
+  ]
+ },
+ {
+  "kind": "table_cell",
+  "page": 1,
+  "text": "2.1",
+  "bbox": [
+   190,
+   590.5,
+   206.68,
+   601.5
+  ]
+ },
+ {
+  "kind": "table_cell",
+  "page": 1,
+  "text": "Riga",
+  "bbox": [
+   72,
+   578.5,
+   94.24,
+   589.5
+  ]
+ },
+ {
+  "kind": "table_cell",
+  "page": 1,
+  "text": "6.5",
+  "bbox": [
+   130,
+   578.5,
+   146.68,
+   589.5
+  ]
+ },
+ {
+  "kind": "table_cell",
+  "page": 1,
+  "text": "3.3",
+  "bbox": [
+   190,
+   578.5,
+   206.68,
+   589.5
+  ]
+ },
+ {
+  "kind": "heading",
+  "page": 1,
+  "text": "2 Model",
+  "bbox": [
+   320,
+   667.25,
+   367.05,
+   679.35
+  ]
+ },
+ {
+  "kind": "paragraph",
+  "page": 1,
+  "text": "Retail prices follow a linear rule in the tariff with a port fixed effect:",
+  "bbox": [
+   320,
+   640.5,
+   525.72,
+   663.5
+  ]
+ },
+ {
+  "kind": "equation",
+  "page": 1,
+  "text": "p = a + b * t + u",
+  "bbox": [
+   320,
+   620.5,
+   422.0,
+   631.5
+  ]
+ },
+ {
+  "kind": "paragraph",
+  "page": 1,
+  "text": "where b measures pass-through and u is an idiosyncratic shock.",
+  "bbox": [
+   320,
+   588.5,
+   514.6,
+   611.5
+  ]
+ },
+ {
+  "kind": "heading",
+  "page": 2,
+  "text": "3 Results",
+  "bbox": [
+   72,
+   737.25,
+   132.49,
+   749.35
+  ]
+ },
+ {
+  "kind": "paragraph",
+  "page": 2,
+  "text": "Estimated pass-through averages 0.42 with a standard error of 0.05.",
+  "bbox": [
+   72,
+   710.5,
+   272.16,
+   733.5
+  ]
+ },
+ {
+  "kind": "heading",
+  "page": 2,
+  "text": "4 Discussion",
+  "bbox": [
+   320,
+   737.25,
+   400.65,
+   749.35
+  ]
+ },
+ {
+  "kind": "paragraph",
+  "page": 2,
+  "text": "Perishables show the largest effects, consistent with storage costs.",
+  "bbox": [
+   320,
+   710.5,
+   525.72,
+   733.5
+  ]
+ },
+ {
+  "kind": "page",
+  "page": 3,
+  "text": null,
+  "bbox": [
+   0,
+   0,
+   612,
+   792
+  ]
+ }
+]
