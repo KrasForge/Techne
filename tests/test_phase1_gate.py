@@ -34,7 +34,7 @@ def test_wall_limited_run_cancels_mid_stream_and_leaves_canonical_untouched(tmp_
             writer.write(b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\ntransfer-encoding: chunked\r\n\r\n")
             try:
                 while True:
-                    writer.write(b"e\r\ndata: token\r\n\r\n\r\n")
+                    writer.write(b"f\r\ndata: token\r\n\r\n\r\n")
                     await writer.drain()
                     await asyncio.sleep(0.02)
             except (ConnectionError, OSError):
