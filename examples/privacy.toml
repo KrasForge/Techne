@@ -1,0 +1,14 @@
+# CAPTURE-02 privacy policy. Malformed or missing: collectors refuse every commit
+# (privacy_policy_unavailable). Unknown keys are errors.
+version = "privacy-v1"     # recorded on every capture as redaction_policy_version
+paused = false             # explicit pause toggle
+egress = false             # collectors have no network egress; true is refused
+
+[deny]                     # dropped before touching disk; only a redacted counter is kept
+apps = ["1Password", "Signal", "KeePassXC"]
+domains = ["*.mybank.example", "patient-portal.example"]   # a domain denies its subdomains too
+window_title_patterns = ["(?i)password", "(?i)incognito|private browsing"]
+
+[scrub]                    # applied to text payloads before staging
+builtin = ["api_key", "aws_access_key", "credit_card", "email", "github_token", "phone", "us_ssn"]
+# patterns = { employee_id = "EMP-[0-9]{6}" }

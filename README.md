@@ -136,6 +136,13 @@ The `techne` package holds the planes around the worker. Each follows the HARNES
 - **`locator.v1`** (closed): `bytes` `{start, end}`, `pdf_bbox` `{page, bbox}` in PDF user units, or `media_span` `{start_ms, end_ms}`, always with the parent's `capture_id` and `capture_sha256`. A derived artifact without a locator into its parent is rejected with `missing_source_locator`. Impossible coordinates are rejected with `invalid_locator` at write time.
 - **Recovery and verification:** `techne capture verify --archive DIR [--recover]` first removes crash leftovers (temporary files, blobs no capture references). Then it checks every blob digest and that every stored locator resolves to exact bytes, PCM frames (WAV) or a page box inside its parent.
 
+### Collectors and privacy boundary (CAPTURE-02)
+
+- **Collectors** (`techne.capture.collectors`): microphone and meeting audio (`AudioSegmenter` turns PCM chunks into fixed-length WAV segments), browser pages and highlights, watched PDF and paper directories (`DirectoryWatcher`, polling), clipboard text and screenshots. All of them go through one `Collector`: filter, then scrub, then stage, then commit to the CAPTURE-01 archive.
+- **Privacy filter** (see `examples/privacy.toml`): pause toggle, app, domain and window-title denylists, and a PII and secret scrubber on text payloads. A dropped event never touches staging or the archive. Only a redacted counter (`dropped:<reason>:<channel>`) is kept.
+- **Ring buffer:** hard RAM and disk caps, with producer working buffers reserved against the RAM cap. While the archive is unavailable, the oldest staged items are evicted and counted (`evicted:ring_buffer_full:<channel>`).
+- **Fail closed:** a missing or malformed policy (unknown key, wrong type, invalid regex, `egress = true`) makes every commit fail with `privacy_policy_unavailable`. Collectors have no network code.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
