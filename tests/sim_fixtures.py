@@ -72,3 +72,43 @@ def run(params, rng, inputs):
             "summary": {"change": change.to_dict(), "effective_rate": share.to_dict(),
                         "vintages": [imports.vintage, tariff.vintage]}}
 '''
+
+
+PORT_MODEL = '''import math
+import time
+
+
+def phase_in(params):
+    return min(0.3, params["tariff"] + 0.1 * params["pass_through"])
+
+
+def simulate(params, do, rng):
+    """tariff -> import price -> retail price -> demand, with a seeded demand shock."""
+    tariff = params["tariff"]
+    if "tariff" in do:
+        tariff = phase_in(params) if do["tariff"] == ("policy", "phase_in") else do["tariff"]
+    DELAY
+    retail = 100.0 * (1 + params["pass_through"] * tariff)
+    demand = 1000.0 * (retail / 100.0) ** (-params["elasticity"]) * math.exp(rng.gauss(0, 0.02))
+    return {"retail_price": retail, "demand": demand}
+'''
+
+
+def write_sweep(root, *, max_samples=1200, chunk_size=100, tolerance=0.05, min_samples=200, delay=0.0, workers=2):
+    root.mkdir(parents=True, exist_ok=True)
+    model = PORT_MODEL.replace("DELAY", f"time.sleep({delay})" if delay else "pass")
+    (root / "model.py").write_text(model)
+    spec = {"schema": "sweep.v1", "sweep_id": "port-tariffs", "model": {"path": "model.py", "entrypoint": "simulate",
+                                                                         "sha256": sha(model.encode())},
+            "parameters": {"tariff": {"dist": "uniform", "low": 0.0, "high": 0.1},
+                           "pass_through": {"dist": "uniform", "low": 0.2, "high": 0.8},
+                           "elasticity": {"dist": "normal", "mean": 1.2, "sd": 0.3}},
+            "sampler": "latin_hypercube",
+            "interventions": [{"name": "tariff_25", "do": {"tariff": 0.25}},
+                              {"name": "phase_in", "do": {"tariff": "policy:phase_in"}}],
+            "outcomes": ["retail_price", "demand"], "prng": {"algorithm": "mt19937", "root_seed": 42},
+            "budget": {"max_samples": max_samples, "chunk_size": chunk_size, "max_workers": workers,
+                       "max_memory_mb": 1024, "chunk_timeout_s": 120},
+            "convergence": {"min_samples": min_samples, "tolerance": tolerance}}
+    (root / "sweep.json").write_text(json.dumps(spec, indent=2))
+    return root / "sweep.json"
