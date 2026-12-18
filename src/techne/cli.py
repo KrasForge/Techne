@@ -48,6 +48,44 @@ def _model_daemon(args: argparse.Namespace) -> int:
     return 0
 
 
+def _keyring(variable: str) -> dict[str, bytes]:
+    import json
+
+    raw = os.environ.get(variable)
+    if not raw:
+        raise ContractError("goldset_signature_invalid", f"{variable} must hold a JSON object of key_id -> secret")
+    return {key: str(value).encode() for key, value in json.loads(raw).items()}
+
+
+def _model_train(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.weights.manifest import load
+    from techne.weights.training import GoldSet, Hyperparameters, train
+
+    goldset = GoldSet.open(args.goldset, _keyring(args.keyring_env))
+    base = load(args.base) if args.base else None
+    receipt = train(goldset, args.out, args.model_id, Hyperparameters(epochs=args.epochs, features=args.features),
+                    args.seed, base)
+    print(json.dumps({"adapter": receipt["adapter"], "metrics": {k: v["macro_f1"] for k, v in receipt["metrics"].items()},
+                      "experimental": receipt["experimental"]}, sort_keys=True))
+    return 0
+
+
+def _model_reproduce(args: argparse.Namespace) -> int:
+    import json
+    import tempfile
+
+    from techne.weights.manifest import load
+    from techne.weights.training import GoldSet, reproduce
+
+    goldset = GoldSet.open(args.goldset, _keyring(args.keyring_env))
+    with tempfile.TemporaryDirectory() as workdir:
+        report = reproduce(args.receipt, goldset, load(args.base) if args.base else None, Path(workdir))
+    print(json.dumps(report, sort_keys=True))
+    return 0 if report["reproduced"] else 1
+
+
 def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handler]]:
     parser = argparse.ArgumentParser(prog="techne")
     planes = parser.add_subparsers(dest="plane", required=True)
@@ -71,6 +109,22 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
     daemon.add_argument("--port", type=int, default=8300)
     daemon.add_argument("--bearer-env", help="required for the loopback HTTP listener")
     handlers["model", "daemon"] = _model_daemon
+    train = model.add_parser("train", help="train a classifier adapter from a signed goldset.v1 (MODEL-03)")
+    train.add_argument("--goldset", type=Path, required=True)
+    train.add_argument("--out", type=Path, required=True)
+    train.add_argument("--model-id", required=True)
+    train.add_argument("--base", type=Path, help="base classifier model-manifest.v1 to warm-start from")
+    train.add_argument("--seed", type=int, required=True)
+    train.add_argument("--epochs", type=int, default=30)
+    train.add_argument("--features", type=int, default=1024)
+    train.add_argument("--keyring-env", default="TECHNE_GOLDSET_KEYS")
+    handlers["model", "train"] = _model_train
+    again = model.add_parser("reproduce", help="retrain from a training-receipt.v1 and report drift")
+    again.add_argument("--receipt", type=Path, required=True)
+    again.add_argument("--goldset", type=Path, required=True)
+    again.add_argument("--base", type=Path)
+    again.add_argument("--keyring-env", default="TECHNE_GOLDSET_KEYS")
+    handlers["model", "reproduce"] = _model_reproduce
     return parser, handlers
 
 

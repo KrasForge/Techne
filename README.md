@@ -116,6 +116,13 @@ The `techne` package holds the planes around the worker. Each follows the HARNES
 - **Fail closed:** below `confidence_floor` a classifier returns `abstained: true` and no label. A model whose weights are missing or don't verify reports `status: "degraded"`, `reason: "classifier_unavailable"` (or `embedder_unavailable`) with abstained items. It never guesses.
 - **Consumers** (`techne.weights.clients`): `ModuloSemanticSearch` stamps each vector with its weights and lists stale entries after an upgrade. `NoesisIngest` runs claim, stance and frame extraction with full extractor metadata. `extractor_diff` gives the deterministic per-record changes and rebuild set after a classifier upgrade.
 
+### Reproducible fine-tuning (MODEL-03)
+
+- **`goldset.v1`:** a directory with `goldset.json` and JSONL splits, exported from Modulo's Reviewer Inbox or Noesis's claim ledger. It pins each split by SHA-256 and row count and declares labels, the annotator pool (at least 2 per item), the agreement metric and value (`percent_agreement` or `fleiss_kappa`, recomputed and checked), and per-export provenance. It is signed with HMAC-SHA256 under a named key (`TECHNE_GOLDSET_KEYS`). Each row's label must be its annotators' majority.
+- **Fail closed:** a synthetic-only set, or one without both `train` and `test` splits or whose splits share items or texts, is `invalid_goldset_provenance` unless it is flagged `experimental: true`. Experimental adapters carry the flag, and `check_promotable` refuses them a production alias (`experimental_not_promotable`). A bad signature is `goldset_signature_invalid` and an edited split is `goldset_hash_mismatch`.
+- **`techne model train`** fits a classifier head (softmax regression with seeded SGD over `hashed-ngram-v1`, optionally warm-started from a base head). It writes a MODEL-02 `model-manifest.v1` that the daemon serves directly, plus a `training-receipt.v1` with the gold-set and split digests, training code digest, base weight digest, hyperparameters, seed, metrics and adapter digest.
+- **`techne model reproduce`** retrains from a receipt. It reports `dataset_drift`, `code_drift` or `base_drift` and the metric deltas against the documented tolerance (`1e-9`). Pure-Python training is bit-for-bit reproducible on any conforming CPython.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
