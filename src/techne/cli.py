@@ -86,6 +86,47 @@ def _model_reproduce(args: argparse.Namespace) -> int:
     return 0 if report["reproduced"] else 1
 
 
+def _gate_key(variable: str) -> bytes:
+    key = os.environ.get(variable)
+    if not key:
+        raise ContractError("promotion_gate_failed", f"{variable} (the verdict signing key) is not set")
+    return key.encode()
+
+
+def _model_gate(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.contract import pretty
+    from techne.weights.manifest import load
+    from techne.weights.promotion import AliasStore, gate, load_gate
+
+    store = AliasStore(args.aliases)
+    verdict = gate(args.gate, load(args.candidate), store.target(load_gate(args.gate)["alias"]), _gate_key(args.key_env))
+    args.verdict_out.write_bytes(pretty(verdict))
+    print(json.dumps({"approved": verdict["approved"], "failures": verdict["failures"]}, sort_keys=True))
+    return 0 if verdict["approved"] else 1
+
+
+def _model_promote(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.weights.promotion import AliasStore
+
+    entry = AliasStore(args.aliases).promote(args.alias, json.loads(args.verdict.read_text()), args.manifest,
+                                             _gate_key(args.key_env))
+    print(json.dumps(entry, sort_keys=True))
+    return 0
+
+
+def _model_rollback(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.weights.promotion import AliasStore
+
+    print(json.dumps(AliasStore(args.aliases).rollback(args.alias), sort_keys=True))
+    return 0
+
+
 def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handler]]:
     parser = argparse.ArgumentParser(prog="techne")
     planes = parser.add_subparsers(dest="plane", required=True)
@@ -125,6 +166,24 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
     again.add_argument("--base", type=Path)
     again.add_argument("--keyring-env", default="TECHNE_GOLDSET_KEYS")
     handlers["model", "reproduce"] = _model_reproduce
+    gated = model.add_parser("gate", help="run the frozen eval suite and write a signed promotion-verdict.v1")
+    gated.add_argument("--gate", type=Path, required=True)
+    gated.add_argument("--candidate", type=Path, required=True)
+    gated.add_argument("--aliases", type=Path, required=True)
+    gated.add_argument("--verdict-out", type=Path, required=True)
+    gated.add_argument("--key-env", default="TECHNE_GATE_KEY")
+    handlers["model", "gate"] = _model_gate
+    promote = model.add_parser("promote", help="move an alias with an approved verdict (atomic, logged)")
+    promote.add_argument("--aliases", type=Path, required=True)
+    promote.add_argument("--alias", required=True)
+    promote.add_argument("--verdict", type=Path, required=True)
+    promote.add_argument("--manifest", type=Path, required=True)
+    promote.add_argument("--key-env", default="TECHNE_GATE_KEY")
+    handlers["model", "promote"] = _model_promote
+    rollback = model.add_parser("rollback", help="move an alias back to its logged rollback target")
+    rollback.add_argument("--aliases", type=Path, required=True)
+    rollback.add_argument("--alias", required=True)
+    handlers["model", "rollback"] = _model_rollback
     return parser, handlers
 
 
