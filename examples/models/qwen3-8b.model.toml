@@ -1,0 +1,27 @@
+# model-manifest.v1 (MODEL-01). Every field is required unless commented as optional; unknown fields
+# are schema errors. Paths are local and relative to this file: weights are never downloaded.
+schema = "model-manifest.v1"
+model_id = "qwen3-8b-q4"
+task = "chat"                 # chat | embedding | classifier
+backend = "llama_cpp"         # reference | llama_cpp | vllm | onnx
+
+[[weights]]
+path = "qwen3-8b-q4_k_m.gguf"
+sha256 = "0000000000000000000000000000000000000000000000000000000000000000"   # pin the real digest
+bytes = 0
+
+[tokenizer]
+name = "qwen3"
+version = "2025-04"
+
+[quantization]
+scheme = "q4_k_m"
+bits = 4
+
+[defaults]
+context_tokens = 32768
+kv_cache_tokens = 65536
+slots = 4
+
+[backend_options]            # optional; closed set of keys
+upstream = "http://127.0.0.1:8080"   # loopback llama-server started with: llama-server -m <verified path>

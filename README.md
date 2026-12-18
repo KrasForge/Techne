@@ -98,6 +98,17 @@ Every turn boundary (the point where each tool call of the last turn has its res
 - **Telemetry:** each turn is a `worker.usage` event. Its values carry the budgeted `tokens`, `tool_calls` and `cost_microusd` (from `[prices."<provider/model>"]`, in USD per million tokens) plus the cache counters. Its `usage_id` carries `turn-<n>;task=<class>;model=<provider/model>;cache=<permille>`. The full record, including playbook hashes and the final turn's outputs, is appended to `.praxis/telemetry/<attempt>.jsonl`.
 - **Offline replay:** `praxis_harness.telemetry.replay` ranks models, or model+playbook pairs, from logged records with no API calls. Approval comes from the kernel's verification when known, else from a Praxis `Contract`'s required outputs. Ranking is by approval rate, then mean cost, then cache-hit ratio. `evaluation()` turns the ranking into a Praxis `Evaluation` for `evaluators/`.
 
+## Techne planes
+
+The `techne` package holds the planes around the worker. Each follows the HARNESS conventions: closed versioned contracts, fail-closed error codes and content addressing. The CLI is `uv run techne <plane> <command>`.
+
+### Local weights (MODEL-01)
+
+- **`model-manifest.v1`** (TOML or JSON, closed; see `examples/models/`): every weight file pinned by SHA-256 and byte size, plus tokenizer version, quantization spec and default context, KV-cache and slot settings. A URL, an absolute path or an escaping path is refused (`model_unavailable` / `invalid_model_manifest`). Nothing is downloaded at runtime.
+- **`techne model check --registry DIR`** streams every weight through SHA-256 and exits 1 with the expected and actual digest of each mismatching file (`weight_hash_mismatch`), or `model_unavailable` for a missing file.
+- **`techne model serve --registry DIR --model ID`** verifies the weights and serves an OpenAI-compatible `/v1/chat/completions` over SSE that Techne drives as an `openai_chat` provider (`base_url = "http://127.0.0.1:8000/v1"`). Each request holds one of `defaults.slots` decoding slots. A client disconnect, such as a Techne hard cancel, cancels generation and frees the slot at once. `GET /v1/slots` shows occupancy.
+- **Backends:** `reference` is deterministic and dependency-free: its pinned weight file is a JSONL response script, and the server keeps a segment-level prefix KV cache that reports `cached_tokens`. Use it for fixtures and dry runs. `llama_cpp` and `vllm` proxy a loopback upstream that was started on the verified file, and closing the stream aborts the upstream slot. `onnx` needs `onnxruntime`, else `model_unavailable`.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
