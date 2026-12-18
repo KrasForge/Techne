@@ -57,7 +57,7 @@ def test_handshake_advertises_cancel_streaming_isolation_and_runs_end_to_end(tmp
     outcome, path, adapter = asyncio.run(go())
     advertised = heartbeats.available()["harness-1"]
     assert advertised.executors[0].name == "harness"
-    assert advertised.executors[0].features == {"cancel", "streaming", "isolation", "resource_reporting"}
+    assert advertised.executors[0].features == {"cancel", "streaming", "isolation", "resource_reporting", "checkpoint", "restore"}
     assert "cancel" in advertised.features
     assert adapter.descriptor.features >= {"cancel", "streaming"}
     assert outcome.status == OutcomeStatus.COMPLETED and outcome.stdout == "wrote result.txt"
