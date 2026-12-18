@@ -234,6 +234,17 @@ def _compose_verify_export(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+def _sim_run(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.sim.kernel import run
+
+    bundle = run(args.manifest, args.store)
+    print(json.dumps({"run_id": bundle["run_id"], "summary_sha256": bundle["summary_sha256"],
+                      "nodes": len(bundle["nodes"]), "status": bundle["status"]}, sort_keys=True))
+    return 0
+
+
 def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handler]]:
     parser = argparse.ArgumentParser(prog="techne")
     planes = parser.add_subparsers(dest="plane", required=True)
@@ -338,6 +349,13 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
     verify_export.add_argument("export", type=Path)
     verify_export.add_argument("--keys-env", default="TECHNE_OVERRIDE_KEYS")
     handlers["compose", "verify-export"] = _compose_verify_export
+
+    sim = planes.add_parser("sim", help="deterministic experiments (SIM-01..04)").add_subparsers(
+        dest="command", required=True)
+    sim_run = sim.add_parser("run", help="run an experiment.v1 in a guarded interpreter; write its run-bundle.v1")
+    sim_run.add_argument("manifest", type=Path)
+    sim_run.add_argument("--store", type=Path, required=True)
+    handlers["sim", "run"] = _sim_run
     return parser, handlers
 
 
