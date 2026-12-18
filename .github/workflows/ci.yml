@@ -25,4 +25,8 @@ jobs:
       - run: uv run ruff check .
       - run: uv run mypy
       - name: Tests (sandbox tests must run, not skip)
-        run: uv run pytest -q -rs -m "not live" | tee pytest.log && ! grep -q "SKIPPED" pytest.log
+        shell: bash
+        run: |
+          set -o pipefail   # without it the pipe into tee hides a failing pytest exit code
+          uv run pytest -q -rs -m "not live" | tee pytest.log
+          ! grep -q "SKIPPED" pytest.log

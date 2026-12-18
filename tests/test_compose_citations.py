@@ -1,6 +1,7 @@
 """COMPOSE-02: live Noesis citation binding and the stale-source gate."""
 
 import json
+import shutil
 import socket
 
 import pytest
@@ -30,13 +31,13 @@ def test_a_clean_lock_releases_and_the_export_verifies_offline(tmp_path, monkeyp
     assert set(entries) == {"noesis:claim/pass-through-042", "noesis:claim/perishables"}
     assert entries["noesis:claim/perishables"]["claim_status"] == "supported"
     assert main(["compose", "build", str(proj.root), "--release", "--noesis", str(noesis),
-                 "--out", str(tmp_path / "release")]) == 0
+                 "--out", str(tmp_path / "build")]) == 0
+    shutil.copytree(tmp_path / "build" / "release", tmp_path / "release")   # the CLI puts the export in <out>/release
 
     def no_network(*args, **kwargs):
         raise AssertionError("offline verification must not touch the network")
     monkeypatch.setattr(socket.socket, "connect", no_network)
     monkeypatch.setattr(socket, "create_connection", no_network)
-    import shutil
     shutil.rmtree(noesis)                                        # no Noesis (and no DuckDB) at verification time
     assert verify_export(tmp_path / "release", {}) == []
     assert main(["compose", "verify-export", str(tmp_path / "release")]) == 0

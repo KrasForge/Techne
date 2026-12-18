@@ -107,7 +107,7 @@ def test_cancel_aborts_an_in_flight_model_stream_within_250ms(tmp_path):
             writer.write(b"HTTP/1.1 200 OK\r\ncontent-type: text/event-stream\r\ntransfer-encoding: chunked\r\n\r\n")
             try:
                 while True:
-                    writer.write(b"e\r\ndata: token\r\n\r\n\r\n")
+                    writer.write(b"f\r\ndata: token\r\n\r\n\r\n")
                     await writer.drain()
                     await asyncio.sleep(0.02)
             except (ConnectionError, OSError):
