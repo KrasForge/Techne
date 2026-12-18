@@ -25,9 +25,12 @@ from praxis.workspaces.local import LocalWorkspaces
 
 from praxis_harness.bridge import Connector
 from praxis_harness.checkpoint import CheckpointError, CheckpointStore
+from praxis_harness.playbooks import PlaybookError
 from praxis_harness.executor import AgentExecutor
 from praxis_harness.fence import Fence
 from praxis_harness.model import Model
+from praxis_harness.playbooks import PlaybookLibrary
+from praxis_harness.routing import Price
 
 WORKER_FEATURES = frozenset({"dispatch", "events", "results", "cancel", "reconnect"})
 STEER_ROUTE = "/v1/worker/steer"
@@ -82,7 +85,8 @@ class HarnessWorker:
                  model_for: Callable[[ExecutionRequest], Model | None], *, capacity: int = 1, locality: str = "",
                  heartbeat_seconds: float = 5.0, lease_seconds: float = 30.0,
                  clock: Callable[[], float] = time.monotonic, connectors: dict[str, Connector] | None = None,
-                 secret_provider: SecretProvider | None = None, secret_bindings: dict[str, str] | None = None):
+                 secret_provider: SecretProvider | None = None, secret_bindings: dict[str, str] | None = None,
+                 playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None):
         if not kernel_token:
             raise ValueError("kernel_token_required")
         if not 0 < heartbeat_seconds < lease_seconds:
@@ -101,6 +105,8 @@ class HarnessWorker:
         self.redaction = RedactionPolicy()
         self.secrets = WorkerSecrets(secret_provider, self.redaction) if secret_provider is not None else None
         self.secret_bindings = dict(secret_bindings or {})
+        self.playbooks = playbooks
+        self.prices = dict(prices or {})
         self.incarnation = uuid.uuid4().hex
         self.sequence = 0
         self.renewed_at = 0.0
@@ -141,14 +147,15 @@ class HarnessWorker:
     def build_executor(self, workspaces: LocalWorkspaces, checkpoints: CheckpointStore) -> AgentExecutor:
         assert self.fence is not None
         return AgentExecutor(workspaces, self.fence, self.model_for, connectors=self.connectors,
-                             secret_bindings=self.secret_bindings, redaction=self.redaction, checkpoints=checkpoints)
+                             secret_bindings=self.secret_bindings, redaction=self.redaction, checkpoints=checkpoints,
+                             playbooks=self.playbooks, prices=self.prices)
 
     def _authenticate(self, credential: str) -> bool:
         return isinstance(credential, str) and hmac.compare_digest(
             credential.encode(), f"Bearer {self.kernel_token}".encode())
 
     def steer(self, data: dict[str, Any], credential: str) -> tuple[int, dict[str, Any]]:
-        """``POST /v1/worker/steer``: ``{process_id, generation, action: steer|pause, message}``.
+        """``POST /v1/worker/steer``: ``{process_id, generation, action: steer|pause|playbook, message|sha256}``.
 
         An unauthorized caller gets 403 and a superseded generation (or a revoked fence) 409, both
         ``worker_fenced``. Guidance lands as a tail message at the next turn boundary; ``pause``
@@ -168,10 +175,15 @@ class HarnessWorker:
             if attempt_id is None or not self.executor.pause(attempt_id):
                 return 409, {"error": {"code": "attempt_not_running"}}
             return 200, {"accepted": True, "attempt_id": attempt_id, "lands": "next_turn_boundary"}
-        if action != "steer":
+        if action not in ("steer", "playbook"):
             return 422, {"error": {"code": "invalid_steering_request"}}
         try:
-            seq = self.executor.steer(process_id, data.get("message"))  # type: ignore[arg-type]
+            if action == "playbook":
+                seq = self.executor.attach_playbook(process_id, data.get("sha256"))  # type: ignore[arg-type]
+            else:
+                seq = self.executor.steer(process_id, data.get("message"))  # type: ignore[arg-type]
+        except PlaybookError as exc:
+            return 409, {"error": {"code": exc.code}}
         except CheckpointError as exc:
             return (422 if exc.code == "invalid_steering_message" else 409), {"error": {"code": exc.code}}
         return 200, {"accepted": True, "seq": seq, "lands": "next_turn_boundary"}

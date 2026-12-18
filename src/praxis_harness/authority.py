@@ -39,3 +39,7 @@ class GrantView:
     def allows_server(self, server: str) -> bool:
         scopes = self._scopes("executor", "execute")
         return "*" in scopes or any(s == f"mcp:{server}" or s.startswith(f"mcp:{server}/") for s in scopes)
+
+    def allows_provider(self, provider: str) -> bool:
+        """Routing may pick a model provider only through ``executor:execute:provider:<name>`` or ``*``."""
+        return bool(self._scopes("executor", "execute") & {"*", f"provider:{provider}"})

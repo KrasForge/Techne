@@ -13,7 +13,9 @@ from typing import Any
 from praxis.transport.http import HTTPTransport
 
 from praxis_harness.bridge import Connector
+from praxis_harness.playbooks import PlaybookEntry, PlaybookError, PlaybookLibrary
 from praxis_harness.providers.registry import ProviderConfig, model_factory
+from praxis_harness.routing import Price, Route, RouteTable
 from praxis_harness.sandbox import Sandbox
 from praxis_harness.secrets import EnvironmentSecrets
 from praxis_harness.worker import HarnessWorker
@@ -40,6 +42,9 @@ class WorkerConfig:
     connectors: tuple[Connector, ...] = ()
     secret_bindings: tuple[tuple[str, str], ...] = ()
     secret_sources: tuple[tuple[str, str], ...] = ()
+    playbooks: tuple[PlaybookEntry, ...] = ()
+    routes: tuple[tuple[str, Route], ...] = ()
+    prices: tuple[tuple[str, Price], ...] = ()
 
 
 def load_config(path: Path, environ: dict[str, str] | None = None) -> WorkerConfig:
@@ -67,6 +72,16 @@ def load_config(path: Path, environ: dict[str, str] | None = None) -> WorkerConf
             raise ValueError(f"mcp.{name}.bearer_env names an unset variable")
         command = tuple(entry.pop("command", ()))
         connectors.append(Connector(name, bearer=env.get(bearer_env) if bearer_env else None, command=command, **entry))
+    playbooks = tuple(PlaybookEntry(name, Path(entry["path"]), entry["sha256"], str(entry.get("version", "1")))
+                      for name, entry in raw.pop("playbooks", {}).items())
+    routes = tuple((task, Route(tuple(entry.get("models", ())), tuple(entry.get("subagent_models", ()))))
+                   for task, entry in raw.pop("routing", {}).items())
+    prices = tuple((label, Price(**entry)) for label, entry in raw.pop("prices", {}).items())
+    provider_names = {p.name for p in providers}
+    for task, route in routes:
+        missing = {m.split("/", 1)[0] for m in route.models + route.subagent_models} - provider_names
+        if missing:
+            raise ValueError(f"routing.{task} names unconfigured providers: {sorted(missing)}")
     secrets_section = raw.pop("secrets", {})
     bindings = dict(secrets_section.get("bindings", {}))
     sources = dict(secrets_section.get("sources", {}))
@@ -81,6 +96,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None) -> WorkerConf
         raise ValueError(f"unknown settings: {sorted(unknown)}")
     return WorkerConfig(data_dir=Path(raw.pop("data_dir")), **raw, **secrets, providers=tuple(providers), connectors=tuple(connectors),
                         secret_bindings=tuple(sorted(bindings.items())), secret_sources=tuple(sorted(sources.items())),
+                        playbooks=playbooks, routes=routes, prices=prices,
                         **{k: server[k] for k in ("host", "port", "tls_certfile", "tls_keyfile", "tls_client_ca")
                            if k in server})
 
@@ -97,6 +113,10 @@ def check(config: WorkerConfig) -> list[str]:
         problems.append("tls_client_ca requires a server certificate")
     if config.host not in ("127.0.0.1", "::1", "localhost") and not config.tls_client_ca:
         problems.append("a non-loopback listener requires mutual TLS (server.tls_client_ca)")
+    try:
+        PlaybookLibrary.load(config.playbooks)
+    except PlaybookError as exc:
+        problems.append(str(exc))
     return problems
 
 
@@ -104,13 +124,15 @@ async def serve(config: WorkerConfig) -> None:
     import uvicorn
 
     registry = HTTPTransport(config.registry_url, headers={"Authorization": f"Bearer {config.registry_token}"})
-    models = model_factory({p.name: p for p in config.providers}, config.default_model)
+    models = model_factory({p.name: p for p in config.providers}, config.default_model,
+                           RouteTable(dict(config.routes)) if config.routes else None)
     worker = HarnessWorker(config.worker_id, config.data_dir, registry, config.kernel_token, models,
                            capacity=config.capacity, locality=config.locality,
                            heartbeat_seconds=config.heartbeat_seconds, lease_seconds=config.lease_seconds,
                            connectors={c.name: c for c in config.connectors},
                            secret_provider=EnvironmentSecrets(dict(config.secret_sources)) if config.secret_sources else None,
-                           secret_bindings=dict(config.secret_bindings))
+                           secret_bindings=dict(config.secret_bindings),
+                           playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices))
     registered = await worker.register()
     print(f"registered {registered.worker_id} generation {registered.generation}", file=sys.stderr)
     worker.start_heartbeats()

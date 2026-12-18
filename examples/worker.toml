@@ -35,6 +35,26 @@ api_key_env = "ANTHROPIC_API_KEY"
 # base_url = "http://127.0.0.1:8000/v1"
 # max_tokens_field = "max_tokens"
 
+# Task-profile routing (HARNESS-06): with metadata.harness.task_class and no explicit model, the first
+# model whose provider is configured and granted (executor:execute:provider:<name> or *) is used.
+# Delegated child processes use subagent_models when given.
+# [routing.research]
+# models = ["anthropic/claude-sonnet-5-5"]
+# subagent_models = ["deepseek/deepseek-chat"]
+#
+# [prices."anthropic/claude-sonnet-5-5"]   # USD per million tokens; reported as cost_microusd
+# input = 3.0
+# output = 15.0
+# cache_read = 0.3
+# cache_write = 3.75
+
+# Read-only playbooks pinned by content hash. A process loads them with
+# metadata.harness.playbooks = ["sha256:<hex>"]; an unpinned hash fails closed (playbook_not_verified).
+# [playbooks.research-patterns]
+# path = "/etc/praxis-harness/playbooks/research-patterns.md"
+# sha256 = "<sha256 of the file>"
+# version = "3"
+
 # Downstream MCP servers for the meta-bridge. A process reaches a tool only through a Praxis
 # executor grant with scope "mcp:<server>/<tool>", "mcp:<server>" or "*".
 [mcp.noesis-catalog]              # discovery for every Noesis server (catalog_search / catalog_schema)

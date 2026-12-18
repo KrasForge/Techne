@@ -15,6 +15,7 @@ It is a separate repository so that Praxis keeps zero runtime dependencies outsi
 - **HARNESS-03:** Authority-filtered 8-tool MCP meta-bridge with a workspace spill for large results.
 - **HARNESS-04:** disposable subagent delegation through child ProcessSpec submission.
 - **HARNESS-05:** checkpointable runs and live mid-flight steering.
+- **HARNESS-06:** versioned playbook loader and model-routing telemetry.
 
 The architecture and phased plan are in [docs/ROADMAP.md](docs/ROADMAP.md); see the [issues](https://github.com/KrasForge/praxis-harness/issues) for scope and acceptance criteria.
 
@@ -89,6 +90,13 @@ Every turn boundary (the point where each tool call of the last turn has its res
 - **Steering:** `{"process_id", "generation", "message"}` is journaled and joins the transcript as a tail `user` message at the next boundary, including on the attempt that resumes a paused process. Earlier transcript bytes never change. A wrong credential returns 403 and a superseded generation or revoked fence returns 409, both `worker_fenced`.
 
 `tests/test_checkpoint.py` pauses a run in a child process, SIGKILLs it, restarts the worker with `replace_generation` and resumes from the exact turn N. It checks a cached-input ratio of at least 85% against a prefix-caching OpenAI-compatible server.
+
+## Playbooks and routing (HARNESS-06)
+
+- **Playbooks:** `[playbooks.<name>]` pins a file by SHA-256. The worker verifies each one at startup, and `check` reports a mismatch. A process asks for playbooks by hash with `metadata.harness.playbooks = ["sha256:<hex>"]`. They join the frozen system constitution on turn 1 in request order, so `prefix_sha256` is identical on every turn. `POST /v1/worker/steer` with `{"action": "playbook", "sha256": "sha256:<hex>"}` attaches one mid-run as an immutable tail message instead. An unknown or unpinned hash fails closed with `playbook_not_verified` before turn 1.
+- **Routing:** with `metadata.harness.task_class` and no explicit `metadata.harness.model`, `[routing.<task_class>]` picks the first of `models` whose provider is configured and granted to the process, through an `executor` grant with action `execute` and scope `provider:<name>` or `*`. A delegated child process (one with a parent) uses `subagent_models`, so a subagent can step down to a cheaper model. Its budget is still the fraction of the parent's remaining budget that the kernel gives it. With no granted route, the run fails with `provider_not_granted`. It never falls back.
+- **Telemetry:** each turn is a `worker.usage` event. Its values carry the budgeted `tokens`, `tool_calls` and `cost_microusd` (from `[prices."<provider/model>"]`, in USD per million tokens) plus the cache counters. Its `usage_id` carries `turn-<n>;task=<class>;model=<provider/model>;cache=<permille>`. The full record, including playbook hashes and the final turn's outputs, is appended to `.praxis/telemetry/<attempt>.jsonl`.
+- **Offline replay:** `praxis_harness.telemetry.replay` ranks models, or model+playbook pairs, from logged records with no API calls. Approval comes from the kernel's verification when known, else from a Praxis `Contract`'s required outputs. Ranking is by approval rate, then mean cost, then cache-hit ratio. `evaluation()` turns the ranking into a Praxis `Evaluation` for `evaluators/`.
 
 ## Related repositories
 
