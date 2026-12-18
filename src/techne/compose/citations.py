@@ -169,6 +169,39 @@ def findings(doc: dict[str, Any], entries: dict[str, Any], current: dict[str, di
     return sorted(found, key=lambda f: (GATE_ORDER.index(f["code"]), f["block_id"], f["citation_key"] or ""))
 
 
+def figure_files(root: Path, doc: dict[str, Any], block: dict[str, Any]) -> tuple[Path, Path, Path | None]:
+    """A derived figure's SVG, its ``.bundle.json`` sidecar and the run bundle copy under ``.compose/runs``."""
+    svg = root / doc["assets"][block["asset"]]["path"]
+    sidecar = Path(f"{svg}.bundle.json")
+    run = None
+    if sidecar.is_file():
+        run_id = json.loads(sidecar.read_text()).get("run", {}).get("run_id", "")
+        run = root / ".compose" / "runs" / f"{run_id}.json"
+    return svg, sidecar, run
+
+
+def figure_findings(doc: dict[str, Any], locate: Any) -> list[dict[str, Any]]:
+    """SIM-04: every ``derived_figure`` must trace pixel-to-claim to a verified, converged run bundle."""
+    from techne.sim.figures import trace_figure
+
+    found = []
+    for block, _, _ in walk(doc["blocks"]):
+        if block["role"] != "derived_figure":
+            continue
+        svg, sidecar, run = locate(block)
+        try:
+            if not sidecar.is_file() or run is None or not run.is_file():
+                raise ContractError("unverified_derived_figure", "no figure-bundle.v1 or run bundle beside the asset")
+            bundle = json.loads(sidecar.read_text())
+            if bundle.get("svg_sha256") != doc["assets"][block["asset"]]["sha256"]:
+                raise ContractError("unverified_derived_figure", "asset digest differs from the figure bundle")
+            trace_figure(svg.read_bytes(), bundle, json.loads(run.read_text()))
+        except ContractError as exc:
+            found.append({"code": "unverified_derived_figure", "block_id": block["id"], "citation_key": None,
+                          "locator": None, "detail": f"{exc.code}: {exc.detail}"})
+    return found
+
+
 def audit(project: Project, noesis: NoesisSource) -> list[dict[str, Any]]:
     doc = project.doc()
     entries = project.lock()["entries"]
@@ -176,7 +209,8 @@ def audit(project: Project, noesis: NoesisSource) -> list[dict[str, Any]]:
     for key, citation in doc.get("citations", {}).items():
         raw = noesis.resolve(citation["noesis_claim_id"])
         current[key] = _entry(raw) if raw is not None else None
-    return findings(doc, entries, current)
+    found = findings(doc, entries, current) + figure_findings(doc, lambda b: figure_files(project.root, doc, b))
+    return sorted(found, key=lambda f: (GATE_ORDER.index(f["code"]), f["block_id"], f["citation_key"] or ""))
 
 
 def unwaived(found: list[dict[str, Any]], overrides: list[dict[str, Any]], keys: dict[str, bytes]) -> list[dict[str, Any]]:
@@ -212,6 +246,15 @@ def export_release(project: Project, noesis: NoesisSource, out: Path, override_k
         (out / "proofs").mkdir(exist_ok=True)
         (out / "proofs" / f"{entry['bundle_sha256']}.json").write_bytes(project.bundle_path(entry["bundle_sha256"]).read_bytes())
     (out / "citations.overrides.json").write_bytes(pretty(project.overrides()))
+    for block, _, _ in walk(doc["blocks"]):
+        if block["role"] == "derived_figure":
+            svg, sidecar, run = figure_files(project.root, doc, block)
+            target = out / "figures" / block["asset"]
+            target.mkdir(parents=True, exist_ok=True)
+            (target / "figure.svg").write_bytes(svg.read_bytes())
+            (target / "figure-bundle.json").write_bytes(sidecar.read_bytes())
+            assert run is not None
+            (target / "run-bundle.json").write_bytes(run.read_bytes())
     (out / "waived.json").write_bytes(pretty(waived))
     return out
 
@@ -236,6 +279,9 @@ def verify_export(out: Path, override_keys: dict[str, bytes]) -> list[str]:
         if doc["citations"].get(key, {}).get("noesis_claim_id") != entry["claim_id"]:
             problems.append(f"{key}: proof is for another claim")
     overrides = json.loads((out / "citations.overrides.json").read_text())
-    for finding in unwaived(findings(doc, entries, None), overrides, override_keys):
+    exported = figure_findings(doc, lambda b: (out / "figures" / b["asset"] / "figure.svg",
+                                               out / "figures" / b["asset"] / "figure-bundle.json",
+                                               out / "figures" / b["asset"] / "run-bundle.json"))
+    for finding in unwaived(findings(doc, entries, None) + exported, overrides, override_keys):
         problems.append(f"{finding['code']} block={finding['block_id']}")
     return problems

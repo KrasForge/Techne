@@ -60,7 +60,7 @@
         {
           "id": "fig-1",
           "type": "figure",
-          "role": "derived_figure",
+          "role": "structural",
           "asset": "fig-pass-through",
           "caption": "Pass-through by goods category."
         },

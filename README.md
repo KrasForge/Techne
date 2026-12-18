@@ -210,6 +210,14 @@ Every extracted item is a derived artifact in the archive with its `locator.v1`,
 - **`techne sim sweep SPEC --store DIR`** runs chunks in guarded child interpreters, with bounded parallelism and memory caps, and persists each chunk write-once. Every sample runs the baseline and each intervention with common random numbers. Convergence is checked at chunk boundaries, so stopping is deterministic and reruns are byte-identical. The result is a `run-bundle.v1` of kind `sweep`, with delta distributions (mean, CI of the mean, 5/50/95% quantiles) and first-order sensitivity rankings. `process_specs` emits the chunks as Praxis nodes with wall-clock budgets.
 - **Fail closed:** a sweep that exhausts its budget first, or one finalized from the chunks of a killed run (`--finalize`), is `partial_convergence`, and `require_converged` refuses it for any release.
 
+### Figure bundles and the workbench (SIM-04)
+
+- **`figure-bundle.v1`** (`techne.sim.figures`) sits next to its SVG as `<figure>.svg.bundle.json`. It holds the data rows (each naming the exact run-bundle path of its value), a Vega-Lite spec, the declared pixel scales, the SVG digest, the embedded `sweep.v1` spec, the run id and summary checksum, the root seed, and the pinned Noesis input snapshots with their vintages and digests. The SVG is deterministic, and every mark carries `data-row`.
+- **`trace_figure`** works offline. It reads each mark's pixels back through the scales and matches them to its data row, then to the value in the run bundle. It re-verifies the bundle's checksums and convergence, and ends at the seed and the Noesis vintage. Any break is `unverified_derived_figure`.
+- **COMPOSE integration:** the COMPOSE-02 release gate and `verify-export` refuse any `derived_figure` that doesn't trace to a verified, converged run bundle. The release export carries each figure, its bundle and its run bundle.
+- **`forecast-bundle.v1`** holds a target, horizon, quantiles, a resolution date, and proper scores (pinball, quantile CRPS, 90% coverage) computed once the outcome resolves.
+- **MCP:** `python -m techne.sim.mcp --workspace DIR --noesis-series DIR` serves `define_experiment` (inputs snapshotted by vintage), `run_sweep`, `compare_interventions` and `export_figure`. The last renders the bundle into a COMPOSE project and embeds it as a `derived_figure` block.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.

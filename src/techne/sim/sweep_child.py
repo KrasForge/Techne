@@ -26,6 +26,7 @@ def main() -> int:
     spec = load_spec(spec_path)
     samples = design(spec)
     model_path = (spec_path.parent / spec["model"]["path"]).resolve()
+    inputs = {i["name"]: (spec_path.parent / i["path"]).read_bytes() for i in spec.get("inputs", [])}
     guard({str(model_path)})
     try:
         module = types.ModuleType("sweep_model")
@@ -36,7 +37,9 @@ def main() -> int:
         for index in range(start, end):
             outcomes = {}
             for name, do in scenarios.items():
-                result = simulate(dict(samples[index]), dict(do), random.Random(sample_seed(spec, index)))
+                rng = random.Random(sample_seed(spec, index))
+                result = simulate(dict(samples[index]), dict(do), rng, dict(inputs)) if "inputs" in spec else \
+                    simulate(dict(samples[index]), dict(do), rng)
                 outcomes[name] = {o: float(result[o]) for o in spec["outcomes"]}
             rows.append({"index": index, "params": samples[index], "scenarios": outcomes})
         sys.stdout.write(json.dumps({"rows": rows}, sort_keys=True, separators=(",", ":"), allow_nan=False))
