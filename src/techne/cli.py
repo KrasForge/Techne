@@ -127,6 +127,31 @@ def _model_rollback(args: argparse.Namespace) -> int:
     return 0
 
 
+def _capture_ingest(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.capture.archive import Archive
+
+    archive = Archive(args.archive)
+    capture = archive.ingest(args.file.read_bytes(), args.mime, args.at, args.source, args.policy)
+    print(json.dumps(capture.to_dict(), sort_keys=True))
+    return 0
+
+
+def _capture_verify(args: argparse.Namespace) -> int:
+    from techne.capture.archive import Archive
+
+    archive = Archive(args.archive)
+    if args.recover:
+        print(archive.recover(), file=sys.stderr)
+    problems = archive.verify()
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if not problems:
+        print("ok")
+    return 1 if problems else 0
+
+
 def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handler]]:
     parser = argparse.ArgumentParser(prog="techne")
     planes = parser.add_subparsers(dest="plane", required=True)
@@ -184,6 +209,21 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
     rollback.add_argument("--aliases", type=Path, required=True)
     rollback.add_argument("--alias", required=True)
     handlers["model", "rollback"] = _model_rollback
+
+    capture = planes.add_parser("capture", help="raw capture archive (CAPTURE-01..04)").add_subparsers(
+        dest="command", required=True)
+    ingest = capture.add_parser("ingest", help="store a raw blob (write-once) and journal the capture")
+    ingest.add_argument("--archive", type=Path, required=True)
+    ingest.add_argument("--file", type=Path, required=True)
+    ingest.add_argument("--mime", required=True)
+    ingest.add_argument("--source", required=True)
+    ingest.add_argument("--at", required=True, help="captured_at_utc, ISO-8601 ending in Z")
+    ingest.add_argument("--policy", default="none", help="redaction policy version")
+    handlers["capture", "ingest"] = _capture_ingest
+    verify = capture.add_parser("verify", help="offline: every blob digest and every locator.v1 resolves")
+    verify.add_argument("--archive", type=Path, required=True)
+    verify.add_argument("--recover", action="store_true", help="first remove uncommitted crash leftovers")
+    handlers["capture", "verify"] = _capture_verify
     return parser, handlers
 
 

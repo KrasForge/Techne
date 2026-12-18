@@ -129,6 +129,13 @@ The `techne` package holds the planes around the worker. Each follows the HARNES
 - **Fail closed:** a regression in macro-F1, any slice's recall or refusal precision beyond its tolerance, or ECE, latency or memory over its ceiling blocks promotion with `promotion_gate_failed`. The verdict lists each failing slice and metric with candidate, incumbent and limit. Experimental adapters are always rejected.
 - **`techne model promote`** moves a named alias only with an approved, correctly signed verdict for that exact manifest and alias, gated against the alias's *current* target (a stale verdict is refused). `aliases.json` is replaced atomically, and every move is appended to `aliases.log` with its rollback target. `techne model rollback` restores it.
 
+### Capture archive (CAPTURE-01)
+
+- **Write-once blobs:** content-addressed at `blobs/<aa>/<sha256>`. Each is written to `blobs/tmp/`, fsynced, then hard-linked into place, which never replaces a file. An existing blob is re-verified, never rewritten.
+- **Append-only journal** (SQLite, WAL, `synchronous=FULL`): triggers abort every `UPDATE` and `DELETE`. Each capture records `{capture_id, sha256, mime_type, bytes, captured_at_utc, source_uri_or_device, redaction_policy_version}`, and a capture is journaled only after its blob is durable.
+- **`locator.v1`** (closed): `bytes` `{start, end}`, `pdf_bbox` `{page, bbox}` in PDF user units, or `media_span` `{start_ms, end_ms}`, always with the parent's `capture_id` and `capture_sha256`. A derived artifact without a locator into its parent is rejected with `missing_source_locator`. Impossible coordinates are rejected with `invalid_locator` at write time.
+- **Recovery and verification:** `techne capture verify --archive DIR [--recover]` first removes crash leftovers (temporary files, blobs no capture references). Then it checks every blob digest and that every stored locator resolves to exact bytes, PCM frames (WAV) or a page box inside its parent.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
