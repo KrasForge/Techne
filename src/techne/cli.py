@@ -209,12 +209,18 @@ def _compose_audit(args: argparse.Namespace) -> int:
 
 
 def _compose_build(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.compose.build import build
     from techne.compose.citations import FixtureNoesis, Project, export_release
 
-    if not args.release:
-        raise ContractError("build_target_required", "use --release for a gated release export")
-    out = export_release(Project(args.project), FixtureNoesis(args.noesis), args.out, _override_keys(args.keys_env))
-    print(out)
+    project = Project(args.project)
+    if args.release:
+        if args.noesis is None:
+            raise ContractError("unverifiable_citation", "--release needs --noesis to re-check every citation")
+        export_release(project, FixtureNoesis(args.noesis), args.out / "release", _override_keys(args.keys_env))
+    manifest = build(project, args.out, tuple(args.targets.split(",")))
+    print(json.dumps({t: v["tree_sha256"] for t, v in manifest["targets"].items()}, sort_keys=True))
     return 0
 
 
@@ -323,8 +329,9 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
     build = compose.add_parser("build", help="gated build; --release refuses unverified factual blocks")
     build.add_argument("project", type=Path)
     build.add_argument("--release", action="store_true")
-    build.add_argument("--noesis", type=Path, required=True)
+    build.add_argument("--noesis", type=Path)
     build.add_argument("--out", type=Path, required=True)
+    build.add_argument("--targets", default="pdf,html,deck,av")
     build.add_argument("--keys-env", default="TECHNE_OVERRIDE_KEYS")
     handlers["compose", "build"] = _compose_build
     verify_export = compose.add_parser("verify-export", help="offline check of a release export's citation proofs")
