@@ -38,11 +38,14 @@ def build(authoring: Authoring) -> FastMCP:
     @server.tool()
     def patch_block(block_id: str, text: str | None = None, caption: str | None = None, role: str | None = None,
                     cites: list[str] | None = None, new_citations: dict[str, str] | None = None,
+                    asset: str | None = None, new_assets: dict[str, dict[str, str]] | None = None,
                     audit_reason: str | None = None) -> dict[str, Any]:
-        """Edit one block. new_citations maps a citation key to a Noesis claim id. Removing a citation or
-        moving a cited_fact/quote to another role needs an audit_reason (recorded as an audit delta)."""
+        """Edit one block. new_citations maps a citation key to a Noesis claim id; new_assets adds pinned
+        assets ({path, media_type, sha256}). Removing a citation or moving a cited_fact/quote to another
+        role needs an audit_reason (recorded as an audit delta)."""
         return _safe(lambda: authoring.patch_block(block_id, text=text, caption=caption, role=role, cites=cites,
-                                                   new_citations=new_citations, audit_reason=audit_reason))
+                                                   new_citations=new_citations, asset=asset, new_assets=new_assets,
+                                                   audit_reason=audit_reason))
 
     @server.tool()
     def audit_citations() -> dict[str, Any]:

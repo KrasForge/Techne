@@ -47,7 +47,7 @@ QUANTILES = (0.05, 0.5, 0.95)
 def load_spec(path: Path) -> dict[str, Any]:
     spec = json.loads(path.read_text())
     closed(spec, CODE, "sweep", {"schema", "sweep_id", "model", "parameters", "sampler", "interventions", "outcomes",
-                                 "prng", "budget", "convergence"})
+                                 "prng", "budget", "convergence"}, {"inputs"})
     require(spec["schema"] == SCHEMA, CODE, f"schema must be {SCHEMA}")
     closed(spec["model"], CODE, "model", {"path", "entrypoint", "sha256"})
     require(is_sha256(spec["model"]["sha256"]), CODE, "model.sha256")
@@ -72,6 +72,12 @@ def load_spec(path: Path) -> dict[str, Any]:
     model = path.parent / spec["model"]["path"]
     if not model.is_file() or sha256_file(model) != spec["model"]["sha256"]:
         raise ContractError("nondeterministic_experiment_input", "model differs from its pinned sha256")
+    for entry in spec.get("inputs", []):  # optional pinned inputs (SIM-02 snapshots), passed to simulate()
+        closed(entry, CODE, "inputs[]", {"name", "path", "sha256"})
+        target = path.parent / entry["path"]
+        require(is_sha256(entry["sha256"]) and ".." not in Path(entry["path"]).parts, CODE, f"inputs.{entry['name']}")
+        if not target.is_file() or sha256_file(target) != entry["sha256"]:
+            raise ContractError("nondeterministic_experiment_input", f"input {entry['name']} differs from its pin")
     return dict(spec)
 
 

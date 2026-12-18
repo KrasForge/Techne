@@ -27,7 +27,7 @@ DOC = {
              "cites": ["noesis:claim/pass-through-042"]},
         ]},
         {"id": "evidence", "type": "section", "role": "structural", "title": "Evidence", "children": [
-            {"id": "fig-1", "type": "figure", "role": "derived_figure", "asset": "fig-pass-through",
+            {"id": "fig-1", "type": "figure", "role": "structural", "asset": "fig-pass-through",
              "caption": "Pass-through by goods category."},
             {"id": "quote-1", "type": "quote", "role": "quote",
              "text": "Perishables moved first and furthest.", "cites": ["noesis:claim/perishables"]},

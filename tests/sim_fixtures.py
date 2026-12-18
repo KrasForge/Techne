@@ -112,3 +112,31 @@ def write_sweep(root, *, max_samples=1200, chunk_size=100, tolerance=0.05, min_s
             "convergence": {"min_samples": min_samples, "tolerance": tolerance}}
     (root / "sweep.json").write_text(json.dumps(spec, indent=2))
     return root / "sweep.json"
+
+
+INPUT_MODEL = '''from techne.sim.series import load_snapshot
+
+
+def phase_in(params):
+    return min(0.3, params["tariff"] + 0.1 * params["pass_through"])
+
+
+def simulate(params, do, rng, inputs):
+    """Retail price index from Noesis import prices (EUR, vintage-pinned) and the tariff."""
+    base = load_snapshot(inputs["imports"]).value("2026Q2").estimate / 10.0
+    tariff = params["tariff"]
+    if "tariff" in do:
+        tariff = phase_in(params) if do["tariff"] == ("policy", "phase_in") else do["tariff"]
+    retail = base * (1 + params["pass_through"] * tariff) * (1 + rng.gauss(0, 0.002))
+    return {"retail_price": retail}
+'''
+
+WORKBENCH_ARGS = {
+    "name": "tariffs", "model_source": INPUT_MODEL, "outcomes": ["retail_price"], "root_seed": 42,
+    "parameters": {"tariff": {"dist": "uniform", "low": 0.0, "high": 0.1},
+                   "pass_through": {"dist": "uniform", "low": 0.2, "high": 0.8}},
+    "interventions": [{"name": "tariff_25", "do": {"tariff": 0.25}},
+                      {"name": "phase_in", "do": {"tariff": "policy:phase_in"}}],
+    "budget": {"max_samples": 800, "chunk_size": 100, "max_workers": 2, "max_memory_mb": 1024, "chunk_timeout_s": 120},
+    "convergence": {"min_samples": 200, "tolerance": 0.05},
+    "inputs": [{"name": "imports", "series_id": "eu/imports", "as_of": "2026-11-15"}]}

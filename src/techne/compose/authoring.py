@@ -77,6 +77,7 @@ class Authoring:
 
     def patch_block(self, block_id: str, *, text: str | None = None, caption: str | None = None, role: str | None = None,
                     cites: list[str] | None = None, new_citations: dict[str, str] | None = None,
+                    asset: str | None = None, new_assets: dict[str, dict[str, str]] | None = None,
                     audit_reason: str | None = None) -> dict[str, Any]:
         doc = self.project.doc()
         before_sha = self._sha()
@@ -86,7 +87,9 @@ class Authoring:
         before = json.loads(json.dumps(target))
         for key, claim in (new_citations or {}).items():
             doc.setdefault("citations", {})[key] = {"noesis_claim_id": claim}
-        for field, value in (("text", text), ("caption", caption), ("role", role), ("cites", cites)):
+        for key, entry in (new_assets or {}).items():
+            doc.setdefault("assets", {})[key] = dict(entry)
+        for field, value in (("text", text), ("caption", caption), ("role", role), ("cites", cites), ("asset", asset)):
             if value is not None:
                 target[field] = value
         removed = sorted(set(before.get("cites", [])) - set(target.get("cites", [])))
