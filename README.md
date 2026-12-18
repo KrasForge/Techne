@@ -170,6 +170,18 @@ Every extracted item is a derived artifact in the archive with its `locator.v1`,
 - **`techne compose build --release`** refuses to emit anything (`uncited_factual_block`, `contradicted_claim_unresolved`, `retracted_source`, `stale_source_revision`, `unverifiable_citation`) unless every finding is waived by an HMAC-signed override receipt (`citations.overrides.json`). The error names each block id and locator.
 - **`techne compose verify-export`** checks a release export offline. Every proof must match its digest and lock entry, and every factual block must be supported or validly waived. It needs no network, Noesis or DuckDB.
 
+### Multi-target build (COMPOSE-03)
+
+- **`techne compose build PROJECT --out DIR [--targets pdf,html,deck,av] [--release --noesis DIR]`** builds four targets:
+  - `pdf`: typeset with the deterministic writer in core fonts, not embedded;
+  - `html`: inline figures plus a citation inspector (`citations.json` and script-free `<details>` panels);
+  - `deck`: HTML slides, one per top-level section;
+  - `av`: a narration script plus a timeline manifest with millisecond cues.
+
+  `--release` runs the COMPOSE-02 gate first and writes the self-verifying export to `DIR/release`.
+- **Deterministic:** every build is network-off and reads no clock, and every asset is checked against its pinned digest. Each target is built twice in separate staging directories, and the tree digests must match. The output is content-cached under `.compose/cache`, and `build-manifest.json` records every tree and file digest.
+- **Fail closed:** a missing or edited asset is `missing_asset_digest`, a figure with external references or script is `unverified_figure`, and a target whose two builds differ is `non_reproducible_artifact`. Nothing reaches the canonical build directory until every target verifies. Targets are then moved in by atomic rename.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
