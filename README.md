@@ -151,6 +151,12 @@ Every extracted item is a derived artifact in the archive with its `locator.v1`,
 - **Audio** (`audio-v1`): an energy VAD (5 ms frames) gives millisecond `media_span` locators. The diarizer and transcriber are pluggable. `SpectralDiarizer` is a reference clustering for fixtures, and `WhisperCppTranscriber` wraps a local `whisper.cpp` CLI on a pinned model file. A missing stage flags every segment (`diarization_model_missing`, `asr_unavailable`, `asr_low_confidence`), and no segment is dropped.
 - **Video:** without a local `ffmpeg`, the capture is flagged `keyframe_extractor_unavailable`.
 
+### Feed and MCP surface (CAPTURE-04)
+
+- **Feed** (`techne.capture.feed`): `capture_poll(cursor, limit)` pages the journal in commit order with an opaque, HMAC-tagged cursor (forged or edited: `invalid_cursor`). Each item carries its route and its raw-snapshot lineage `{capture_id, sha256}`. Documents, papers and web captures route to Noesis ingest. Voice notes, meetings, highlights, clipboard text and screenshots route to Modulo's inbox.
+- **Delivery:** `FeedConsumer` upserts by `capture_id` and persists the next cursor only after the batch is durable. That is at least once, and a killed consumer resumes with no gap and no duplicate. `FeedApplication` serves `GET /v1/captures/poll` and refuses to start without a bearer token. Requests without the token get 401.
+- **MCP:** `python -m techne.capture.mcp --archive DIR` is read-only. `search_captures` finds spans. `get_span` returns bounded text with its `locator.v1`, re-verified against the raw blob on each call. `extract_clip` returns the exact WAV or byte clip, which Techne's meta-bridge spills to a workspace file. Grant it as `mcp:techne-capture/<tool>`.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
