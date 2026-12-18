@@ -109,6 +109,13 @@ The `techne` package holds the planes around the worker. Each follows the HARNES
 - **`techne model serve --registry DIR --model ID`** verifies the weights and serves an OpenAI-compatible `/v1/chat/completions` over SSE that Techne drives as an `openai_chat` provider (`base_url = "http://127.0.0.1:8000/v1"`). Each request holds one of `defaults.slots` decoding slots. A client disconnect, such as a Techne hard cancel, cancels generation and frees the slot at once. `GET /v1/slots` shows occupancy.
 - **Backends:** `reference` is deterministic and dependency-free: its pinned weight file is a JSONL response script, and the server keeps a segment-level prefix KV cache that reports `cached_tokens`. Use it for fixtures and dry runs. `llama_cpp` and `vllm` proxy a loopback upstream that was started on the verified file, and closing the stream aborts the upstream slot. `onnx` needs `onnxruntime`, else `model_unavailable`.
 
+### Embedding and classifier daemon (MODEL-02)
+
+- **Heads:** a `model-manifest.v1` with `task = "embedding"` or `"classifier"` and a closed `[head]` table (`featurizer = "hashed-ngram-v1"`, `features`, then `dimensions`, or `labels`, `confidence_floor` and `temperature`). The weight file is a pinned little-endian float32 matrix. Inference is pure Python and bit-for-bit deterministic.
+- **`techne model daemon --registry DIR --uds PATH`** serves `POST /v1/embed` and `POST /v1/classify` in batches, plus `GET /v1/models`. A TCP listener needs `--bearer-env` and stays on loopback. Every result carries `model_id`, `weight_sha256`, `prediction_mode`, `calibrated_confidence` and `abstained`. Heads are pooled by weight digest, so Modulo and Noesis on the same weights share one resident matrix.
+- **Fail closed:** below `confidence_floor` a classifier returns `abstained: true` and no label. A model whose weights are missing or don't verify reports `status: "degraded"`, `reason: "classifier_unavailable"` (or `embedder_unavailable`) with abstained items. It never guesses.
+- **Consumers** (`techne.weights.clients`): `ModuloSemanticSearch` stamps each vector with its weights and lists stale entries after an upgrade. `NoesisIngest` runs claim, stance and frame extraction with full extractor metadata. `extractor_diff` gives the deterministic per-record changes and rebuild set after a classifier upgrade.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
