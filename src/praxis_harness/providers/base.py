@@ -72,6 +72,14 @@ class StreamingModel:
     def encode(self, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]) -> tuple[Any, list[Any]]:
         raise NotImplementedError
 
+    def prime(self, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]) -> str:
+        """Seed the guard from a restored transcript without sending it (HARNESS-05 resume). Every
+        later request must then extend these exact bytes, so the provider's cached prefix still hits."""
+        head, encoded = self.encode(system, tools, messages)
+        self.guard.check(head, encoded)
+        assert self.guard.prefix_sha256 is not None
+        return self.guard.prefix_sha256
+
     async def complete(self, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]) -> ModelTurn:
         head, encoded = self.encode(system, tools, messages)
         self.guard.check(head, encoded)  # fail closed before any byte leaves

@@ -14,6 +14,7 @@ It is a separate repository so that Praxis keeps zero runtime dependencies outsi
 - **HARNESS-02:** prompt-cache-invariant LLM driver loop with frozen prefix assertions.
 - **HARNESS-03:** Authority-filtered 8-tool MCP meta-bridge with a workspace spill for large results.
 - **HARNESS-04:** disposable subagent delegation through child ProcessSpec submission.
+- **HARNESS-05:** checkpointable runs and live mid-flight steering.
 
 The architecture and phased plan are in [docs/ROADMAP.md](docs/ROADMAP.md); see the [issues](https://github.com/KrasForge/praxis-harness/issues) for scope and acceptance criteria.
 
@@ -78,9 +79,16 @@ A process names secrets only by identifier; values stay on the worker. Configure
 - **Sandbox only:** values go into the environment of `workspace_exec` commands, which otherwise see only `PATH`, `HOME`, `LANG` and `TMPDIR` and never the worker's own tokens.
 - **Scrubbed everywhere else:** they're removed from every tool result before it enters the transcript, and from outcomes and events before the worker journals or sends them.
 
-Not yet in this version:
+## Checkpoints and steering (HARNESS-05)
 
-- **No checkpoint.** The executor advertises `cancel`, not `checkpoint`.
+Every turn boundary (the point where each tool call of the last turn has its result) is checkpointed to the worker's Praxis store (`worker.db`). A checkpoint holds the frozen head digest, the provider-neutral transcript and its digest, the workspace tree digest and the steering cursor. The executor advertises `checkpoint` and `restore`.
+
+- **Pause:** `POST /v1/worker/steer` with `{"process_id", "generation", "action": "pause"}`, or Praxis `checkpoint`, ends the attempt at the next boundary with `partial` / `harness_paused`. The workspace bundle goes back to the kernel as usual.
+- **Resume:** dispatch the process again with `metadata.harness.resume = true` (or call Praxis `restore`). This works on a restarted worker that re-registered with `replace_generation`. The new model's `PrefixGuard` is primed with the restored transcript, so the next request extends exactly the bytes the provider already cached.
+- **Fail closed:** if the reconstructed head or the workspace digest differs from the checkpoint, or the payload is not the canonical closed `techne.checkpoint` v1 document, the resume fails with `checkpoint_integrity_failed` before any model request.
+- **Steering:** `{"process_id", "generation", "message"}` is journaled and joins the transcript as a tail `user` message at the next boundary, including on the attempt that resumes a paused process. Earlier transcript bytes never change. A wrong credential returns 403 and a superseded generation or revoked fence returns 409, both `worker_fenced`.
+
+`tests/test_checkpoint.py` pauses a run in a child process, SIGKILLs it, restarts the worker with `replace_generation` and resumes from the exact turn N. It checks a cached-input ratio of at least 85% against a prefix-caching OpenAI-compatible server.
 
 ## Related repositories
 

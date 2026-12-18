@@ -45,7 +45,7 @@ def test_completes_with_workspace_tools(tmp_path):
     assert outcome.status == OutcomeStatus.COMPLETED and outcome.stdout == "done"
     assert (path / "out.txt").read_text() == "hi"
     assert json.loads(model.calls[2][-1]["content"])["stdout"] == "hi"
-    assert executor.descriptor.features == {"cancel", "streaming", "isolation", "resource_reporting"}
+    assert executor.descriptor.features == {"cancel", "streaming", "isolation", "resource_reporting", "checkpoint", "restore"}
 
 
 def test_fs_cannot_leave_the_workspace(tmp_path):

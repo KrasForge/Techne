@@ -10,6 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from praxis.api.asgi import Receive, Send
 from praxis.executors.protocol import ExecutionRequest
 from praxis.remote.asgi import WorkerApplication
 from praxis.remote.heartbeat import WorkerCapabilities
@@ -23,11 +24,49 @@ from praxis.transport.http import JSONTransport, TransportError
 from praxis.workspaces.local import LocalWorkspaces
 
 from praxis_harness.bridge import Connector
+from praxis_harness.checkpoint import CheckpointError, CheckpointStore
 from praxis_harness.executor import AgentExecutor
 from praxis_harness.fence import Fence
 from praxis_harness.model import Model
 
 WORKER_FEATURES = frozenset({"dispatch", "events", "results", "cancel", "reconnect"})
+STEER_ROUTE = "/v1/worker/steer"
+
+
+class HarnessApplication:
+    """Praxis's ``/v1/worker`` endpoint plus the fenced steering inbox at ``/v1/worker/steer``."""
+
+    def __init__(self, worker: "HarnessWorker", inner: WorkerApplication):
+        self.worker = worker
+        self.inner = inner
+
+    async def __call__(self, scope: dict[str, Any], receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope.get("path") != STEER_ROUTE:
+            await self.inner(scope, receive, send)
+            return
+        body = bytearray()
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            body.extend(message.get("body", b""))
+            if len(body) > 64 * 1024:
+                break
+            if not message.get("more_body", False):
+                break
+        headers = {key.lower(): value for key, value in scope.get("headers", [])}
+        try:
+            if scope.get("method") != "POST" or len(body) > 64 * 1024:
+                raise ValueError("invalid")
+            data = json.loads(body)
+            if not isinstance(data, dict):
+                raise ValueError("object required")
+            status, response = self.worker.steer(data, headers.get(b"authorization", b"").decode())
+        except (ValueError, UnicodeError, RecursionError):
+            status, response = 422, {"error": {"code": "invalid_steering_request"}}
+        await send({"type": "http.response.start", "status": status,
+                    "headers": [(b"content-type", b"application/json")]})
+        await send({"type": "http.response.body", "body": json.dumps(response).encode()})
 
 
 class HarnessWorker:
@@ -69,6 +108,7 @@ class HarnessWorker:
         self.fence: Fence | None = None
         self.executor: AgentExecutor | None = None
         self.node: WorkerNode | None = None
+        self.store: SQLiteStore | None = None
         self._task: asyncio.Task[None] | None = None
 
     @property
@@ -90,16 +130,51 @@ class HarnessWorker:
         self.worker = worker
         self.fence = Fence(worker.generation)
         workspaces = LocalWorkspaces(self.data_dir / "workspaces")
-        self.executor = AgentExecutor(workspaces, self.fence, self.model_for, connectors=self.connectors,
-                                      secret_bindings=self.secret_bindings, redaction=self.redaction)
-        self.node = WorkerNode(worker, SQLiteStore(self.data_dir / "worker.db"), workspaces,
+        self.store = SQLiteStore(self.data_dir / "worker.db")
+        self.executor = self.build_executor(workspaces, CheckpointStore(self.store))
+        self.node = WorkerNode(worker, self.store, workspaces,
                                {self.executor.name: self.executor}, self._authenticate,
                                secrets=self.secrets, redaction=self.redaction)
         self.renewed_at = self.clock()
         return worker
 
+    def build_executor(self, workspaces: LocalWorkspaces, checkpoints: CheckpointStore) -> AgentExecutor:
+        assert self.fence is not None
+        return AgentExecutor(workspaces, self.fence, self.model_for, connectors=self.connectors,
+                             secret_bindings=self.secret_bindings, redaction=self.redaction, checkpoints=checkpoints)
+
     def _authenticate(self, credential: str) -> bool:
-        return hmac.compare_digest(credential.encode(), f"Bearer {self.kernel_token}".encode())
+        return isinstance(credential, str) and hmac.compare_digest(
+            credential.encode(), f"Bearer {self.kernel_token}".encode())
+
+    def steer(self, data: dict[str, Any], credential: str) -> tuple[int, dict[str, Any]]:
+        """``POST /v1/worker/steer``: ``{process_id, generation, action: steer|pause, message}``.
+
+        An unauthorized caller gets 403 and a superseded generation (or a revoked fence) 409, both
+        ``worker_fenced``. Guidance lands as a tail message at the next turn boundary; ``pause``
+        ends the attempt at that boundary with ``harness_paused`` and a stored checkpoint.
+        """
+        fenced = {"error": {"code": "worker_fenced"}}
+        if not self._authenticate(credential):
+            return 403, fenced
+        if self.worker is None or self.fence is None or self.executor is None or self.fence.revoked \
+                or data.get("generation") != self.worker.generation:
+            return 409, fenced
+        process_id, action = data.get("process_id"), data.get("action", "steer")
+        if not isinstance(process_id, str) or not process_id:
+            return 422, {"error": {"code": "invalid_steering_request"}}
+        if action == "pause":
+            attempt_id = self.executor.running_attempt(process_id)
+            if attempt_id is None or not self.executor.pause(attempt_id):
+                return 409, {"error": {"code": "attempt_not_running"}}
+            return 200, {"accepted": True, "attempt_id": attempt_id, "lands": "next_turn_boundary"}
+        if action != "steer":
+            return 422, {"error": {"code": "invalid_steering_request"}}
+        try:
+            seq = self.executor.steer(process_id, data.get("message"))  # type: ignore[arg-type]
+        except CheckpointError as exc:
+            return (422 if exc.code == "invalid_steering_message" else 409), {"error": {"code": exc.code}}
+        return 200, {"accepted": True, "seq": seq, "lands": "next_turn_boundary"}
 
     def capabilities(self) -> WorkerCapabilities:
         assert self.executor is not None
@@ -130,10 +205,10 @@ class HarnessWorker:
         while await self.heartbeat():
             await asyncio.sleep(self.heartbeat_seconds)
 
-    def app(self) -> WorkerApplication:
+    def app(self) -> HarnessApplication:
         if self.node is None:
             raise RuntimeError("worker_not_registered")
-        return WorkerApplication(self.node)
+        return HarnessApplication(self, WorkerApplication(self.node))
 
     def start_heartbeats(self) -> None:
         self._task = asyncio.create_task(self.run_heartbeats())

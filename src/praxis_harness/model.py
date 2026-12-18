@@ -32,6 +32,11 @@ class ScriptedModel:
     def __init__(self, turns: list[ModelTurn]):
         self.turns = list(turns)
         self.calls: list[list[dict[str, Any]]] = []
+        self.primed: list[list[dict[str, Any]]] = []
+
+    def prime(self, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]) -> str:
+        self.primed.append(list(messages))
+        return ""
 
     async def complete(self, system: str, tools: list[dict[str, Any]],
                        messages: list[dict[str, Any]]) -> ModelTurn:

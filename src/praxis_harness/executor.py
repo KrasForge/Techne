@@ -9,11 +9,13 @@ from praxis.executors.features import ExecutorFeatures
 from praxis.executors.outcomes import Outcome, OutcomeStatus
 from praxis.executors.protocol import Checkpoint, CheckpointResult, ControlResult, ExecutionRequest
 from praxis.observability.redaction import RedactionPolicy
+from praxis.storage.sqlite import SQLiteStore
 from praxis.workspaces.local import LocalWorkspaces
 from praxis.workspaces.protocol import WorkspaceHandle
 
 from praxis_harness.authority import GrantView
 from praxis_harness.bridge import Bridge, Connector
+from praxis_harness.checkpoint import CheckpointError, CheckpointStore, RunSnapshot, head_digest, workspace_digest
 from praxis_harness.fence import Fence, FenceRevoked
 from praxis_harness.model import Model
 from praxis_harness.prefix import PrefixMutation
@@ -36,9 +38,16 @@ def _loop_running() -> bool:
 class AgentExecutor:
     """Praxis ``Executor`` running a tool-using model loop inside the staging Workspace.
 
-    Advertises ``cancel``, ``streaming`` and ``isolation``. ``cancel`` SIGKILLs every Bubblewrap
-    child and cancels the run task, which aborts the in-flight model request; it returns once the
-    task has finished or ``CANCEL_GRACE_S`` has passed. Fence revocation cancels every attempt.
+    Advertises ``cancel``, ``streaming``, ``isolation``, ``checkpoint`` and ``restore``. ``cancel``
+    SIGKILLs every Bubblewrap child and cancels the run task, which aborts the in-flight model
+    request; it returns once the task has finished or ``CANCEL_GRACE_S`` has passed. Fence
+    revocation cancels every attempt.
+
+    Every turn boundary is checkpointed (HARNESS-05). ``pause`` (or Praxis ``checkpoint``) ends the
+    attempt at the next boundary with ``harness_paused``; a dispatch with
+    ``metadata.harness.resume = true`` (or Praxis ``restore``) continues from it after verifying
+    the frozen head and the workspace digest. Steering messages join the transcript tail at the next
+    boundary.
     """
 
     name = "harness"
@@ -47,7 +56,7 @@ class AgentExecutor:
                  *, max_turns: int = 32, max_output: int = 64 * 1024,
                  sandbox_for: Callable[[ExecutionRequest, Any], Sandbox] | None = None,
                  connectors: dict[str, Connector] | None = None, secret_bindings: dict[str, str] | None = None,
-                 redaction: RedactionPolicy | None = None):
+                 redaction: RedactionPolicy | None = None, checkpoints: CheckpointStore | None = None):
         self.workspaces = workspaces
         self.fence = fence
         self.model_for = model_for
@@ -67,11 +76,21 @@ class AgentExecutor:
         self.sandboxes: dict[str, Sandbox] = {}
         self.cancelled: set[str] = set()
         self.usage: dict[str, list[dict[str, int]]] = {}
+        self.checkpoints = checkpoints or CheckpointStore(SQLiteStore(workspaces.root / "checkpoints.db"))
+        self.pausing: set[str] = set()
+        self.snapshots: dict[str, RunSnapshot] = {}
         fence.on_revoke(self._revoked)
 
     @property
     def descriptor(self) -> ExecutorFeatures:
-        return ExecutorFeatures(self.name, frozenset({"cancel", "streaming", "isolation", "resource_reporting"}))
+        return ExecutorFeatures(self.name, frozenset({"cancel", "streaming", "isolation", "resource_reporting",
+                                                      "checkpoint", "restore"}))
+
+    def system_prompt(self, request: ExecutionRequest) -> str:
+        return SYSTEM_PROMPT
+
+    def tool_schemas(self, request: ExecutionRequest) -> list[dict[str, Any]]:
+        return TOOL_SCHEMAS
 
     def bind_secrets(self, resolver: Callable[[ExecutionRequest, dict[str, str]], dict[str, str]]) -> None:
         """Praxis ``SecretConsumer``: granted secrets reach sandboxed commands, nothing else."""
@@ -90,7 +109,7 @@ class AgentExecutor:
         """Praxis ``UsageReporting``: per-turn usage goes to the kernel as ``worker.usage`` events."""
         self.reporter = reporter
 
-    async def start(self, request: ExecutionRequest) -> ControlResult:
+    async def start(self, request: ExecutionRequest, snapshot: RunSnapshot | None = None) -> ControlResult:
         if request.attempt_id in self.requests:
             same = self.requests[request.attempt_id] == request
             return ControlResult(True, same, "duplicate" if same else "identity_conflict")
@@ -113,22 +132,57 @@ class AgentExecutor:
         except ValueError as exc:
             reason = str(exc) if str(exc).startswith(("secret_", "invalid_secret")) else "isolation_unavailable"
             return ControlResult(True, False, reason)
+        options = request.spec.metadata.get("harness", {})
+        try:
+            if snapshot is None and isinstance(options, dict) and options.get("resume") is True:
+                snapshot = self.checkpoints.load(request.process_id)
+                if snapshot is None:
+                    return ControlResult(True, False, "checkpoint_not_found")
+            if snapshot is not None:
+                if snapshot.process_id != request.process_id:
+                    raise CheckpointError("checkpoint_integrity_failed", "process")
+                # Verified before any model request: same frozen head, same workspace bytes.
+                snapshot.verify(head_digest(self.system_prompt(request), self.tool_schemas(request)), path)
+                prime = getattr(model, "prime", None)
+                if prime is not None:
+                    prime(self.system_prompt(request), self.tool_schemas(request), list(snapshot.messages))
+        except (CheckpointError, PrefixMutation):
+            return ControlResult(True, False, "checkpoint_integrity_failed")
         self.requests[request.attempt_id] = request
         self.sandboxes[request.attempt_id] = sandbox
         bridge = Bridge(self.connectors, grants, path, self.fence) if self.connectors else None
         async def delegate(arguments: dict[str, Any]) -> dict[str, Any]:
             return await self._delegate(request.attempt_id, arguments)
         tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None)
-        self.tasks[request.attempt_id] = asyncio.create_task(self._run(request, model, tools))
-        return ControlResult(True, True, "started")
+        self.tasks[request.attempt_id] = asyncio.create_task(self._run(request, model, tools, snapshot))
+        return ControlResult(True, True, "restored" if snapshot is not None else "started")
 
-    async def _run(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools) -> Outcome:
-        messages: list[dict[str, Any]] = [{"role": "user", "content": json.dumps(
-            {"objective": request.spec.objective, "inputs": request.spec.inputs}, sort_keys=True)}]
+    async def _run(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools,
+                   snapshot: RunSnapshot | None = None) -> Outcome:
+        system, schemas = self.system_prompt(request), self.tool_schemas(request)
+        prefix = head_digest(system, schemas)
+        if snapshot is None:
+            messages: list[dict[str, Any]] = [{"role": "user", "content": json.dumps(
+                {"objective": request.spec.objective, "inputs": request.spec.inputs}, sort_keys=True)}]
+            done, steer_seq = 0, max((s for s, _ in self.checkpoints.steers_after(request.process_id, 0)), default=0)
+        else:
+            messages, done, steer_seq = list(snapshot.messages), snapshot.turn, snapshot.steer_seq
         try:
-            for _ in range(self.max_turns):
+            while done < self.max_turns:
                 self.fence.check()
-                turn = await model.complete(SYSTEM_PROMPT, TOOL_SCHEMAS, messages)
+                # Turn boundary: steering joins the tail, then the state is checkpointed.
+                for steer_seq, text in self.checkpoints.steers_after(request.process_id, steer_seq):
+                    messages.append({"role": "user", "content": json.dumps({"steering": text}, ensure_ascii=False)})
+                boundary = RunSnapshot(request.process_id, done, prefix, tuple(messages),
+                                       workspace_digest(tools.workspace), steer_seq)
+                self.fence.check()  # never persist state after this generation was superseded
+                self.checkpoints.save(boundary)
+                self.snapshots[request.attempt_id] = boundary
+                if request.attempt_id in self.pausing:
+                    return Outcome(OutcomeStatus.PARTIAL, "harness_paused", stdout=json.dumps(
+                        {"turn": done, "prefix_sha256": prefix, "workspace_sha256": boundary.workspace_sha256}))
+                turn = await model.complete(system, schemas, messages)
+                done += 1
                 self.usage.setdefault(request.attempt_id, []).append(dict(turn.usage))
                 self._report(request.attempt_id, turn.usage, len(turn.tool_calls))
                 messages.append({"role": "assistant", "content": turn.text,
@@ -243,8 +297,44 @@ class AgentExecutor:
     async def signal(self, attempt_id: str, signal: str) -> ControlResult:
         return ControlResult(False, False, "signal_unavailable")
 
+    def running_attempt(self, process_id: str) -> str | None:
+        for attempt_id, request in self.requests.items():
+            if request.process_id == process_id and not self.tasks[attempt_id].done():
+                return attempt_id
+        return None
+
+    def steer(self, process_id: str, message: str) -> int:
+        """Journal guidance for a process; it joins the transcript tail at the next turn boundary
+        (of the running attempt, or of the attempt that resumes its checkpoint)."""
+        self.fence.check()
+        if self.running_attempt(process_id) is None and self.checkpoints.load(process_id) is None:
+            raise CheckpointError("process_not_found")
+        return self.checkpoints.steer(process_id, message)
+
+    def pause(self, attempt_id: str) -> bool:
+        task = self.tasks.get(attempt_id)
+        if task is None or task.done():
+            return False
+        self.pausing.add(attempt_id)
+        return True
+
     async def checkpoint(self, attempt_id: str) -> CheckpointResult:
-        return CheckpointResult(ControlResult(False, False, "checkpoint_unavailable"))
+        """Pause at the next turn boundary and return that boundary's checkpoint."""
+        if not self.pause(attempt_id):
+            return CheckpointResult(ControlResult(True, False, "attempt_not_running"))
+        outcome = await asyncio.shield(self.tasks[attempt_id])
+        snapshot = self.snapshots.get(attempt_id)
+        if outcome.reason != "harness_paused" or snapshot is None:
+            return CheckpointResult(ControlResult(True, False, outcome.reason))
+        request = self.requests[attempt_id]
+        return CheckpointResult(ControlResult(True, True, "checkpointed"),
+                                Checkpoint(self.name, request.process_id, attempt_id, snapshot.to_bytes()))
 
     async def restore(self, request: ExecutionRequest, checkpoint: Checkpoint) -> ControlResult:
-        return ControlResult(False, False, "restore_unavailable")
+        try:
+            snapshot = RunSnapshot.from_bytes(checkpoint.payload)
+        except CheckpointError:
+            return ControlResult(True, False, "checkpoint_integrity_failed")
+        if checkpoint.process_id != request.process_id:
+            return ControlResult(True, False, "checkpoint_integrity_failed")
+        return await self.start(request, snapshot)
