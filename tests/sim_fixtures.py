@@ -46,3 +46,29 @@ def write_experiment(root, model=SIR, grid=None, seed=20261218, initial="5\n", f
                 "inputs": [{"name": "initial", "path": "initial.txt", "sha256": sha(initial.encode())}]}
     (root / name).write_text(json.dumps(manifest, indent=2))
     return root / name
+
+
+def release(root, series_id, vintage, unit, values, frequency="quarterly"):
+    """One Noesis release (vintage) of a series: values are (period, estimate, half_width)."""
+    root.mkdir(parents=True, exist_ok=True)
+    data = {"schema": "noesis-series.v1", "series_id": series_id, "vintage": vintage, "unit": unit,
+            "frequency": frequency,
+            "observations": [{"period": p, "estimate": e, "ci_low": e - h, "ci_high": e + h, "n": 120,
+                              "method": "survey_95ci"} for p, e, h in values]}
+    (root / f"{series_id.replace('/', '__')}@{vintage}.json").write_text(json.dumps(data, sort_keys=True))
+
+
+GROWTH_MODEL = '''from techne.sim.series import load_snapshot
+
+
+def run(params, rng, inputs):
+    imports = load_snapshot(inputs["imports"])
+    tariff = load_snapshot(inputs["tariff_revenue"])
+    q1, q2 = imports.value("2026Q1"), imports.value("2026Q2")
+    change = q2 - q1                                         # same unit: interval propagates in quadrature
+    share = tariff.value("2026Q2") / q2                      # EUR / EUR: a ratio with propagated error
+    noise = rng.gauss(0, params["noise"])
+    return {"tensors": {"change": [change.estimate + noise]},
+            "summary": {"change": change.to_dict(), "effective_rate": share.to_dict(),
+                        "vintages": [imports.vintage, tariff.vintage]}}
+'''
