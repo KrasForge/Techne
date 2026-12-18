@@ -21,7 +21,7 @@ from praxis_harness.bridge import Bridge, BridgeError, Connector
 from praxis_harness.fence import Fence
 from techne.capture.archive import Archive
 from techne.capture.extract import AudioPipeline, SpectralDiarizer, extract_pdf
-from techne.capture.feed import Feed, FeedApplication, FeedConsumer, SQLiteSink
+from techne.capture.feed import Feed, FeedApplication, SQLiteSink
 from techne.contract import ContractError
 
 from capture_fixtures import ToneTranscriber, dialogue_wav, paper_pdf, wav
