@@ -163,6 +163,13 @@ Every extracted item is a derived artifact in the archive with its `locator.v1`,
 - **Fail closed:** an unknown or missing field, a wrong type, a role/type mismatch, a duplicate block id, or a dangling `refs` id, `cites` key or figure `asset` is `composition_schema_error`, with a JSON path.
 - **`techne compose diff A B`:** a semantic diff by block id, covering added, removed, moved (parent or sibling order), modified fields, role changes, and citations added and removed, both per block and document-wide.
 
+### Citation binding (COMPOSE-02)
+
+- **`techne compose lock PROJECT --noesis DIR`** pins every citation to its Noesis evidence bundle (`noesis-evidence.v1`). The bundle is stored content-addressed under `.compose/bundles/`. `citations.lock.json` records the claim id, bundle SHA-256, source revision, claim status, as-of time, watermark and locator.
+- **`techne compose audit`** re-resolves each citation against Noesis's current state and flags contradicted claims, retracted sources, silent edits (a new revision) and claims Noesis no longer has.
+- **`techne compose build --release`** refuses to emit anything (`uncited_factual_block`, `contradicted_claim_unresolved`, `retracted_source`, `stale_source_revision`, `unverifiable_citation`) unless every finding is waived by an HMAC-signed override receipt (`citations.overrides.json`). The error names each block id and locator.
+- **`techne compose verify-export`** checks a release export offline. Every proof must match its digest and lock entry, and every factual block must be supported or validly waived. It needs no network, Noesis or DuckDB.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
