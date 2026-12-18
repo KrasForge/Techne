@@ -123,6 +123,12 @@ The `techne` package holds the planes around the worker. Each follows the HARNES
 - **`techne model train`** fits a classifier head (softmax regression with seeded SGD over `hashed-ngram-v1`, optionally warm-started from a base head). It writes a MODEL-02 `model-manifest.v1` that the daemon serves directly, plus a `training-receipt.v1` with the gold-set and split digests, training code digest, base weight digest, hyperparameters, seed, metrics and adapter digest.
 - **`techne model reproduce`** retrains from a receipt. It reports `dataset_drift`, `code_drift` or `base_drift` and the metric deltas against the documented tolerance (`1e-9`). Pure-Python training is bit-for-bit reproducible on any conforming CPython.
 
+### Promotion gate (MODEL-04)
+
+- **`techne model gate`** runs a candidate and the alias's current target against a frozen `eval-suite.v1`. The suite is pinned by SHA-256 in a `promotion-gate.v1` config. The gate measures macro-F1, per-slice recall (`label:<name>` plus item tags), ECE, refusal precision, p95 latency and resident memory, and writes an HMAC-signed `promotion-verdict.v1`.
+- **Fail closed:** a regression in macro-F1, any slice's recall or refusal precision beyond its tolerance, or ECE, latency or memory over its ceiling blocks promotion with `promotion_gate_failed`. The verdict lists each failing slice and metric with candidate, incumbent and limit. Experimental adapters are always rejected.
+- **`techne model promote`** moves a named alias only with an approved, correctly signed verdict for that exact manifest and alias, gated against the alias's *current* target (a stale verdict is refused). `aliases.json` is replaced atomically, and every move is appended to `aliases.log` with its rollback target. `techne model rollback` restores it.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
