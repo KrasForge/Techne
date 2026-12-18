@@ -192,6 +192,12 @@ Every extracted item is a derived artifact in the archive with its `locator.v1`,
 - **`render_preview`** typesets a page to an SVG under `.praxis/previews/`, outlining overflowing lines in red, for multimodal inspection.
 - **`stage_publication`** refuses an un-audited or since-edited draft (`unaudited_draft`). Otherwise it builds the gated release (COMPOSE-02 export plus the PDF and HTML targets) under `publication/` and writes a `praxis.effect-proposal` v1 (`artifact_publish`), validated with Praxis's parser, for Reviewer Inbox approval.
 
+### Experiment kernel (SIM-01)
+
+- **`experiment.v1`** (closed): model code (path, entrypoint, optional aggregate, SHA-256), parameter grid plus fixed parameters, PRNG (`mt19937`) and root seed, dependency lockfile digest, and inputs by digest. `run_id` derives from all of it.
+- **`techne sim run MANIFEST --store DIR`** re-checks every pin, then runs the model in a fresh `python -I` child. Every grid point is a DAG node with a seed derived from the root seed and its parameters. The run writes one immutable `run-bundle.v1` (parameters, seeds, outputs, per-node and summary checksums) to `runs/<run_id>/`, write-once: a rerun must reproduce it byte for byte. `process_graph` gives the same nodes as Praxis `LocalProcessExecutor` argv.
+- **Fail closed:** in the child, an audit hook allows only the declared inputs and the read-only runtime. Clocks, module-global `random`, `os.urandom`, `uuid`, writes, sockets and subprocesses all raise. Any undeclared randomness, wall-clock read or unpinned or drifted file aborts with `nondeterministic_experiment_input`, and no bundle is written.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
