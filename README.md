@@ -198,6 +198,12 @@ Every extracted item is a derived artifact in the archive with its `locator.v1`,
 - **`techne sim run MANIFEST --store DIR`** re-checks every pin, then runs the model in a fresh `python -I` child. Every grid point is a DAG node with a seed derived from the root seed and its parameters. The run writes one immutable `run-bundle.v1` (parameters, seeds, outputs, per-node and summary checksums) to `runs/<run_id>/`, write-once: a rerun must reproduce it byte for byte. `process_graph` gives the same nodes as Praxis `LocalProcessExecutor` argv.
 - **Fail closed:** in the child, an audit hook allows only the declared inputs and the read-only runtime. Clocks, module-global `random`, `os.urandom`, `uuid`, writes, sockets and subprocesses all raise. Any undeclared randomness, wall-clock read or unpinned or drifted file aborts with `nondeterministic_experiment_input`, and no bundle is written.
 
+### Vintages, units and uncertainty (SIM-02)
+
+- **Vintages** (`techne.sim.series`): a series is fetched by `(series_id, as_of)`, meaning the release current on that date, and frozen into a content-addressed `noesis-series.v1` snapshot that `experiment.v1` pins as an input. Re-running pinned to an earlier `as_of` reproduces identical inputs, and the same `run_id`, after Noesis ingests a revision. Inputs mixing `as_of` dates, or a vintage revised in place, fail with `vintage_drift_detected`.
+- **Units:** each currency is its own dimension, `percent` and `ratio` are distinct, and SI units compose. Adding mismatched units is `unit_mismatch`. That applies at runtime and, through declared derivations in `build_inputs`, before any run.
+- **Uncertainty:** values are `Uncertain(estimate, ci_low, ci_high, n, method, unit)`. Sums combine half-widths in quadrature and products combine relative half-widths. `float()` on an uncertain value, or an observation without bounds, is `uncertainty_dropped`.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
