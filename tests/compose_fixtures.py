@@ -40,3 +40,26 @@ DOC = {
 
 def doc():
     return copy.deepcopy(DOC)
+
+
+def evidence(claim_id, status="supported", revision="rev-1", page=4):
+    return {"schema": "noesis-evidence.v1", "claim_id": claim_id, "status": status,
+            "source": {"uri": f"https://data.example/{claim_id}", "revision_id": revision, "as_of": "2026-12-01T00:00:00Z"},
+            "locator": {"v": 1, "capture_id": "cap_" + "0" * 32, "capture_sha256": "a" * 64, "kind": "pdf_bbox",
+                        "page": page, "bbox": [72, 600, 300, 640]},
+            "excerpt": f"evidence for {claim_id}", "watermark": 7}
+
+
+def write_evidence(root, claim_id, **kwargs):
+    import json
+    root.mkdir(parents=True, exist_ok=True)
+    (root / (claim_id.replace("/", "__") + ".json")).write_text(json.dumps(evidence(claim_id, **kwargs), sort_keys=True))
+
+
+def project(root, document=None):
+    from techne.compose.schema import serialize
+    root.mkdir(parents=True, exist_ok=True)
+    (root / "tariff-essay.composition.json").write_bytes(serialize(document or doc()))
+    (root / "figures").mkdir(exist_ok=True)
+    (root / "figures" / "pass-through.svg").write_bytes(FIGURE_SVG)
+    return root

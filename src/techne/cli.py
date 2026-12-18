@@ -183,6 +183,51 @@ def _compose_diff(args: argparse.Namespace) -> int:
     return 0
 
 
+def _override_keys(variable: str) -> dict[str, bytes]:
+    import json
+
+    raw = os.environ.get(variable)
+    return {k: str(v).encode() for k, v in json.loads(raw).items()} if raw else {}
+
+
+def _compose_lock(args: argparse.Namespace) -> int:
+    from techne.compose.citations import FixtureNoesis, Project, lock
+
+    entries = lock(Project(args.project), FixtureNoesis(args.noesis))["entries"]
+    print(f"locked {len(entries)} citation(s)")
+    return 0
+
+
+def _compose_audit(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.compose.citations import FixtureNoesis, Project, audit
+
+    found = audit(Project(args.project), FixtureNoesis(args.noesis))
+    print(json.dumps(found, indent=2, sort_keys=True))
+    return 1 if found else 0
+
+
+def _compose_build(args: argparse.Namespace) -> int:
+    from techne.compose.citations import FixtureNoesis, Project, export_release
+
+    if not args.release:
+        raise ContractError("build_target_required", "use --release for a gated release export")
+    out = export_release(Project(args.project), FixtureNoesis(args.noesis), args.out, _override_keys(args.keys_env))
+    print(out)
+    return 0
+
+
+def _compose_verify_export(args: argparse.Namespace) -> int:
+    from techne.compose.citations import verify_export
+
+    problems = verify_export(args.export, _override_keys(args.keys_env))
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    print("ok" if not problems else "failed")
+    return 1 if problems else 0
+
+
 def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handler]]:
     parser = argparse.ArgumentParser(prog="techne")
     planes = parser.add_subparsers(dest="plane", required=True)
@@ -269,6 +314,23 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
     semantic.add_argument("before", type=Path)
     semantic.add_argument("after", type=Path)
     handlers["compose", "diff"] = _compose_diff
+    for name, handler, text in (("lock", _compose_lock, "pin every citation to its Noesis evidence bundle"),
+                                ("audit", _compose_audit, "re-check the lock against Noesis's current state")):
+        command = compose.add_parser(name, help=text)
+        command.add_argument("project", type=Path)
+        command.add_argument("--noesis", type=Path, required=True, help="directory of noesis-evidence.v1 bundles")
+        handlers["compose", name] = handler
+    build = compose.add_parser("build", help="gated build; --release refuses unverified factual blocks")
+    build.add_argument("project", type=Path)
+    build.add_argument("--release", action="store_true")
+    build.add_argument("--noesis", type=Path, required=True)
+    build.add_argument("--out", type=Path, required=True)
+    build.add_argument("--keys-env", default="TECHNE_OVERRIDE_KEYS")
+    handlers["compose", "build"] = _compose_build
+    verify_export = compose.add_parser("verify-export", help="offline check of a release export's citation proofs")
+    verify_export.add_argument("export", type=Path)
+    verify_export.add_argument("--keys-env", default="TECHNE_OVERRIDE_KEYS")
+    handlers["compose", "verify-export"] = _compose_verify_export
     return parser, handlers
 
 
