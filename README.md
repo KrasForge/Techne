@@ -143,6 +143,14 @@ The `techne` package holds the planes around the worker. Each follows the HARNES
 - **Ring buffer:** hard RAM and disk caps, with producer working buffers reserved against the RAM cap. While the archive is unavailable, the oldest staged items are evicted and counted (`evicted:ring_buffer_full:<channel>`).
 - **Fail closed:** a missing or malformed policy (unknown key, wrong type, invalid regex, `egress = true`) makes every commit fail with `privacy_policy_unavailable`. Collectors have no network code.
 
+### Extraction (CAPTURE-03)
+
+Every extracted item is a derived artifact in the archive with its `locator.v1`, its `extractor_version` and, when a stage couldn't do its job, an explicit `degraded_extraction` reason.
+
+- **PDF** (`pdf-layout-v1`): pypdf text positions are grouped into chunks, columns (from the left edges of body-width lines) and blocks. Each block is a heading, paragraph, equation or table (cell by cell), with page and bbox locators, in reading order. A page without a text layer is still emitted, flagged `no_text_layer`, or `ocr_low_confidence` when a pluggable OCR backend is unsure. An optional `annotate` hook stores MODEL-02 daemon results, such as claim detection, on each paragraph.
+- **Audio** (`audio-v1`): an energy VAD (5 ms frames) gives millisecond `media_span` locators. The diarizer and transcriber are pluggable. `SpectralDiarizer` is a reference clustering for fixtures, and `WhisperCppTranscriber` wraps a local `whisper.cpp` CLI on a pinned model file. A missing stage flags every segment (`diarization_model_missing`, `asr_unavailable`, `asr_low_confidence`), and no segment is dropped.
+- **Video:** without a local `ffmpeg`, the capture is flagged `keyframe_extractor_unavailable`.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
