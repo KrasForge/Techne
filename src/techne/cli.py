@@ -37,6 +37,17 @@ def _model_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _model_daemon(args: argparse.Namespace) -> int:
+    from techne.weights.daemon import serve
+    from techne.weights.registry import Registry
+
+    bearer = os.environ.get(args.bearer_env) if args.bearer_env else None
+    if args.bearer_env and not bearer:
+        raise ContractError("unauthenticated_listener", f"{args.bearer_env} is not set")
+    asyncio.run(serve(Registry.open(args.registry), uds=args.uds, port=args.port, bearer=bearer))
+    return 0
+
+
 def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handler]]:
     parser = argparse.ArgumentParser(prog="techne")
     planes = parser.add_subparsers(dest="plane", required=True)
@@ -54,6 +65,12 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
     serve.add_argument("--port", type=int, default=8000)
     serve.add_argument("--bearer-env")
     handlers["model", "serve"] = _model_serve
+    daemon = model.add_parser("daemon", help="unified embedding/classifier daemon (MODEL-02)")
+    daemon.add_argument("--registry", type=Path, required=True)
+    daemon.add_argument("--uds", help="Unix socket path (preferred)")
+    daemon.add_argument("--port", type=int, default=8300)
+    daemon.add_argument("--bearer-env", help="required for the loopback HTTP listener")
+    handlers["model", "daemon"] = _model_daemon
     return parser, handlers
 
 

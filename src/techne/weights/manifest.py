@@ -104,6 +104,9 @@ def parse(data: Any, root: Path, source_sha256: str = "") -> ModelManifest:
             raise ContractError("model_unavailable", f"backend_options.{key} is remote")
     head = data.get("head", {})
     require(isinstance(head, dict), CODE, "head")
+    from techne.weights.heads import validate_head  # the [head] table is closed per task (MODEL-02)
+
+    validate_head(data["task"], head)
     require(data.get("experimental", False) in (True, False), CODE, "experimental")
     return ModelManifest(data["model_id"], data["task"], data["backend"], tuple(weights), dict(tokenizer),
                          dict(quantization), dict(defaults), root.resolve(), dict(options), dict(head),
