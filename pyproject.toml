@@ -18,6 +18,7 @@ dependencies = [
 
 [project.scripts]
 praxis-harness = "praxis_harness.cli:main"
+techne = "techne.cli:main"
 
 [tool.uv.sources]
 praxis-runtime = { git = "https://github.com/KrasForge/Praxis.git", rev = "bd251331f505930eceecce236f019898cbe27618" }
@@ -26,7 +27,7 @@ praxis-runtime = { git = "https://github.com/KrasForge/Praxis.git", rev = "bd251
 dev = ["pytest==9.0.3", "ruff==0.13.0", "mypy==1.18.1", "tiktoken>=0.12,<1"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/praxis_harness"]
+packages = ["src/praxis_harness", "src/techne"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
