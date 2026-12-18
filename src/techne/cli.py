@@ -152,6 +152,37 @@ def _capture_verify(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+def _compose_validate(args: argparse.Namespace) -> int:
+    from techne.compose.schema import parse
+
+    parse(args.file.read_bytes())
+    print("ok")
+    return 0
+
+
+def _compose_fmt(args: argparse.Namespace) -> int:
+    from techne.compose.schema import parse, serialize
+
+    source = args.file.read_bytes()
+    formatted = serialize(parse(source))
+    if args.check:
+        if formatted != source:
+            print(f"{args.file} is not canonical", file=sys.stderr)
+            return 1
+        return 0
+    args.file.write_bytes(formatted)
+    return 0
+
+
+def _compose_diff(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.compose.schema import diff, parse
+
+    print(json.dumps(diff(parse(args.before.read_bytes()), parse(args.after.read_bytes())), indent=2))
+    return 0
+
+
 def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handler]]:
     parser = argparse.ArgumentParser(prog="techne")
     planes = parser.add_subparsers(dest="plane", required=True)
@@ -224,6 +255,20 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
     verify.add_argument("--archive", type=Path, required=True)
     verify.add_argument("--recover", action="store_true", help="first remove uncommitted crash leftovers")
     handlers["capture", "verify"] = _capture_verify
+
+    compose = planes.add_parser("compose", help="composition graph and builds (COMPOSE-01..04)").add_subparsers(
+        dest="command", required=True)
+    validate = compose.add_parser("validate", help="validate a composition.v1 source (closed schema)")
+    validate.add_argument("file", type=Path)
+    handlers["compose", "validate"] = _compose_validate
+    fmt = compose.add_parser("fmt", help="rewrite a composition in its canonical byte form")
+    fmt.add_argument("file", type=Path)
+    fmt.add_argument("--check", action="store_true")
+    handlers["compose", "fmt"] = _compose_fmt
+    semantic = compose.add_parser("diff", help="semantic diff of two drafts by block, citation and role")
+    semantic.add_argument("before", type=Path)
+    semantic.add_argument("after", type=Path)
+    handlers["compose", "diff"] = _compose_diff
     return parser, handlers
 
 

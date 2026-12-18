@@ -157,6 +157,12 @@ Every extracted item is a derived artifact in the archive with its `locator.v1`,
 - **Delivery:** `FeedConsumer` upserts by `capture_id` and persists the next cursor only after the batch is durable. That is at least once, and a killed consumer resumes with no gap and no duplicate. `FeedApplication` serves `GET /v1/captures/poll` and refuses to start without a bearer token. Requests without the token get 401.
 - **MCP:** `python -m techne.capture.mcp --archive DIR` is read-only. `search_captures` finds spans. `get_span` returns bounded text with its `locator.v1`, re-verified against the raw blob on each call. `extract_clip` returns the exact WAV or byte clip, which Techne's meta-bridge spills to a workspace file. Grant it as `mcp:techne-capture/<tool>`.
 
+### Composition graph (COMPOSE-01)
+
+- **`composition.v1`** (`techne.compose.schema`): JSON in one canonical layout, with fixed key order, two-space indent and a trailing newline, so `serialize(parse(src)) == src` for every canonical file. `techne compose fmt [--check]` produces that form. Blocks are `section`, `paragraph`, `callout`, `quote`, `list` and `figure`. Each has a stable `id` and an explicit epistemic `role` (`cited_fact`, `derived_figure`, `author_thesis`, `open_question`, `quote`, `structural`) that must fit the block type. Citations are keyed to Noesis claim ids, and figure assets are pinned by SHA-256.
+- **Fail closed:** an unknown or missing field, a wrong type, a role/type mismatch, a duplicate block id, or a dangling `refs` id, `cites` key or figure `asset` is `composition_schema_error`, with a JSON path.
+- **`techne compose diff A B`:** a semantic diff by block id, covering added, removed, moved (parent or sibling order), modified fields, role changes, and citations added and removed, both per block and document-wide.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.
