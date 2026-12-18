@@ -182,6 +182,16 @@ Every extracted item is a derived artifact in the archive with its `locator.v1`,
 - **Deterministic:** every build is network-off and reads no clock, and every asset is checked against its pinned digest. Each target is built twice in separate staging directories, and the tree digests must match. The output is content-cached under `.compose/cache`, and `build-manifest.json` records every tree and file digest.
 - **Fail closed:** a missing or edited asset is `missing_asset_digest`, a figure with external references or script is `unverified_figure`, and a target whose two builds differ is `non_reproducible_artifact`. Nothing reaches the canonical build directory until every target verifies. Targets are then moved in by atomic rename.
 
+### Authoring bridge (COMPOSE-04)
+
+`python -m techne.compose.mcp --project DIR --workspace DIR --noesis DIR` serves five tools to Techne over stdio. Grant them as `mcp:techne-compose/<tool>`.
+
+- **`inspect_outline`** lists blocks with depth, role, citations and a preview.
+- **`patch_block`** edits a block, optionally adding citation keys for claims pulled from Noesis. Removing a citation, or moving a `cited_fact`/`quote` to another role, needs an `audit_reason`. The change is then recorded as an audit delta in `.compose/audit-deltas.jsonl`. Without a reason it is refused (`audit_delta_required`).
+- **`audit_citations`** locks newly cited claims, runs the COMPOSE-02 audit plus a layout check (`layout_overflow`), and records the result against the draft's exact bytes.
+- **`render_preview`** typesets a page to an SVG under `.praxis/previews/`, outlining overflowing lines in red, for multimodal inspection.
+- **`stage_publication`** refuses an un-audited or since-edited draft (`unaudited_draft`). Otherwise it builds the gated release (COMPOSE-02 export plus the PDF and HTML targets) under `publication/` and writes a `praxis.effect-proposal` v1 (`artifact_publish`), validated with Praxis's parser, for Reviewer Inbox approval.
+
 ## Related repositories
 
 - [Praxis](https://github.com/KrasForge/Praxis): process kernel, authority, verification and host.

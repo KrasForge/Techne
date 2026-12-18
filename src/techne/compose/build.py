@@ -99,7 +99,7 @@ def _wrap(text: str, width: float, font: str = "F1", size: float = 10) -> list[s
     return lines + ([current] if current else [])
 
 
-def build_pdf(doc: dict[str, Any], assets: dict[str, bytes], lock: dict[str, Any], out: Path) -> None:
+def build_pdf(doc: dict[str, Any], assets: dict[str, bytes], lock: dict[str, Any], out: Path) -> PDFWriter:
     writer, numbers = PDFWriter(), citation_numbers(doc)
     page = writer.page()
     y = 720.0
@@ -147,6 +147,7 @@ def build_pdf(doc: dict[str, Any], assets: dict[str, bytes], lock: dict[str, Any
             revision = f" rev {entry['source_revision_id']}" if entry else ""
             lines(f"[{number}] {doc['citations'][key]['noesis_claim_id']}{revision}", "F1", 9)
     (out / "document.pdf").write_bytes(writer.to_bytes())
+    return writer
 
 
 def _html_blocks(doc: dict[str, Any], assets: dict[str, bytes], numbers: dict[str, int],
@@ -238,7 +239,7 @@ def build_av(doc: dict[str, Any], assets: dict[str, bytes], lock: dict[str, Any]
     (out / "timeline.json").write_bytes(pretty({"schema": "av-timeline.v1", "duration_ms": clock, "cues": cues}))
 
 
-BUILDERS: dict[str, Callable[[dict[str, Any], dict[str, bytes], dict[str, Any], Path], None]] = {
+BUILDERS: dict[str, Callable[[dict[str, Any], dict[str, bytes], dict[str, Any], Path], Any]] = {
     "pdf": build_pdf, "html": build_html, "deck": build_deck, "av": build_av}
 
 
