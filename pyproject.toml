@@ -10,6 +10,8 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = [
+    "cryptography>=43",
+    "h11>=0.16,<1",
     "jsonschema>=4.23,<5",
     "tree-sitter>=0.25,<1",
     "tree-sitter-c>=0.23,<1",

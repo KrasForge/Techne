@@ -112,7 +112,7 @@ class HarnessWorker:
                  clock: Callable[[], float] = time.monotonic, connectors: dict[str, Connector] | None = None,
                  secret_provider: SecretProvider | None = None, secret_bindings: dict[str, str] | None = None,
                  playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
-                 scrubber: SecretScrubber | None = None):
+                 secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None):
         if not kernel_token:
             raise ValueError("kernel_token_required")
         if not 0 < heartbeat_seconds < lease_seconds:
@@ -133,6 +133,7 @@ class HarnessWorker:
         self.secret_bindings = dict(secret_bindings or {})
         self.playbooks = playbooks
         self.prices = dict(prices or {})
+        self.secret_hosts = dict(secret_hosts or {})
         self.scrubber = scrubber or SecretScrubber()
         self.scrubber.register(kernel_token)
         for connector in self.connectors.values():
@@ -180,7 +181,8 @@ class HarnessWorker:
         assert self.fence is not None
         return AgentExecutor(workspaces, self.fence, self.model_for, connectors=self.connectors,
                              secret_bindings=self.secret_bindings, redaction=self.redaction, checkpoints=checkpoints,
-                             playbooks=self.playbooks, prices=self.prices, scrubber=self.scrubber)
+                             playbooks=self.playbooks, prices=self.prices, secret_hosts=self.secret_hosts,
+                             scrubber=self.scrubber)
 
     def _authenticate(self, credential: str) -> bool:
         return isinstance(credential, str) and hmac.compare_digest(
