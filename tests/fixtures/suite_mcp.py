@@ -1,0 +1,34 @@
+"""Stdio stand-in for one suite server: every tool it really has (as far as the tests use it), answering
+``{"ok": <tool>}`` and logging the call."""
+
+import json
+import os
+import sys
+
+from mcp.server.fastmcp import FastMCP
+
+NAME, LOG = sys.argv[1], sys.argv[2]
+TOOLS = {
+    "noesis": "search documents claims coverage inspect_source ask add watch",
+    "metron": "list_assets_and_lineage get_contract_and_schema query_published_vintage promote_staged_snapshot execute_backfill",
+    "laplace": "where watch_last_write reverse_step resume",
+    "logos": "run_z3_check run_model_check run_lean_proof read_result",
+    "morphe": "build_parametric_cad check_assembly_interference verify_and_pack_fabrication",
+    "audit-core": "surface_scan scan_all add_finding invariant_suite validated_findings fork_test disclosure",
+    "crash": "die"}
+mcp = FastMCP(NAME)
+
+
+def register(tool: str) -> None:
+    def answer() -> dict:
+        if tool == "die":
+            os._exit(1)
+        with open(LOG, "a") as handle:
+            handle.write(json.dumps([NAME, tool]) + "\n")
+        return {"ok": tool}
+    mcp.add_tool(answer, name=tool, description=f"{tool} of {NAME}")
+
+
+for name in TOOLS[NAME].split():
+    register(name)
+mcp.run()

@@ -42,13 +42,17 @@ class GrantView:
     def allows_host(self, host: str) -> bool:
         return any(scope_contains(Resource.NETWORK, scope, host) for scope in self._scopes("network", "connect"))
 
+    @property
+    def mcp_scopes(self) -> frozenset[str]:
+        """The granted scopes that reach MCP tools."""
+        return frozenset(s for s in self._scopes("executor", "execute") if s == "*" or s.startswith("mcp:"))
+
     def allows_tool(self, server: str, tool: str) -> bool:
-        scopes = self._scopes("executor", "execute")
-        return bool(scopes & {"*", f"mcp:{server}", f"mcp:{server}/{tool}"})
+        names = {"*", f"mcp:{server}", f"mcp:{server}/{tool}"}
+        return bool(self.mcp_scopes & names)
 
     def allows_server(self, server: str) -> bool:
-        scopes = self._scopes("executor", "execute")
-        return "*" in scopes or any(s == f"mcp:{server}" or s.startswith(f"mcp:{server}/") for s in scopes)
+        return any(s in ("*", f"mcp:{server}") or s.startswith(f"mcp:{server}/") for s in self.mcp_scopes)
 
     def allows_provider(self, provider: str) -> bool:
         """Routing may pick a model provider only through ``executor:execute:provider:<name>`` or ``*``."""
