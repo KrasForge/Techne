@@ -90,6 +90,7 @@ class AgentExecutor:
         self.prices = dict(prices or {})
         self.secret_hosts = dict(secret_hosts or {})
         self.scrubber = scrubber or SecretScrubber()
+        self.tools: dict[str, WorkspaceTools] = {}
         self.pausing: set[str] = set()
         self.snapshots: dict[str, RunSnapshot] = {}
         fence.on_revoke(self._revoked)
@@ -193,6 +194,7 @@ class AgentExecutor:
             return await self._delegate(request.attempt_id, arguments, path)
         tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None,
                                scrubber=self.scrubber)
+        self.tools[request.attempt_id] = tools
         # A fresh run starts after every steer journaled so far (earlier attempts' guidance), fixed now so a
         # steer arriving right after start() is never skipped.
         cursor = snapshot.steer_seq if snapshot is not None else max(
@@ -259,6 +261,7 @@ class AgentExecutor:
             tools.sandbox.kill_all()
             return Outcome(OutcomeStatus.UNAVAILABLE, "harness_model_error", retryable=True)
         finally:
+            tools.closed = True
             if tools.bridge is not None:
                 try:
                     await tools.bridge.aclose()
@@ -395,6 +398,9 @@ class AgentExecutor:
 
     def _abort(self, attempt_id: str) -> None:
         self.sandboxes[attempt_id].kill_all()
+        bridge = self.tools[attempt_id].bridge
+        if bridge is not None:
+            bridge.abort()
         self.tasks[attempt_id].cancel()
 
     def _revoked(self, reason: str) -> None:

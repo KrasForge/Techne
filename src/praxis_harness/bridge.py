@@ -124,6 +124,12 @@ class Bridge:
                 owner.cancel()
             raise
 
+    def abort(self) -> None:
+        """Hard cancel: drop every connection now, without a goodbye."""
+        for session in self.sessions.values():
+            if session.owner is not None:
+                session.owner.cancel()
+
     def in_phase(self, server: str, tool: str) -> bool:
         return self.phase is None or server in self.phase or f"{server}/{tool}" in self.phase
 
