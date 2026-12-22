@@ -79,6 +79,7 @@ The model always sees the same 9 tools (768 tokens, cl100k): `workspace_exec`, `
 - **Budget:** the child gets `budget_fraction` (at most 0.5, default 0.25) of the parent's remaining budget per limited resource.
 - **What comes back:** the parent's transcript receives only the verified result (`child_id`, `state`, `approved`, a summary of at most 400 words, artifact references). For an unverified child it gets only the state and reason.
 - **Lifetime:** if the parent's attempt ends first, the kernel cancels the child.
+- **Fan-out (TECHNE-204):** `lanes` runs up to 10 children in parallel, sharing `budget_fraction`. Every lane needs an `output_schema` (JSON Schema 2020-12, no external `$ref`), its own or one for all. An answer that is not JSON of that schema is rejected with a reason; its text never reaches the lead. All lanes together add at most 8 KiB, and larger outputs become artifacts. Praxis passes on the first 400 words of an answer, so ask for compact output.
 - **Capacity:** the child is placed like any process, so give the worker a capacity of at least 2 for runs that delegate.
 
 ## Secrets (PRAXIS-04)

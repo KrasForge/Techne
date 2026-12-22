@@ -3,6 +3,7 @@
 import asyncio
 import json
 from collections.abc import Awaitable, Callable
+from pathlib import Path
 from typing import Any
 
 from praxis.executors.features import ExecutorFeatures
@@ -17,6 +18,7 @@ from praxis_harness.authority import GrantView
 from praxis_harness.bridge import Bridge, Connector
 from praxis_harness.checkpoint import CheckpointError, CheckpointStore, RunSnapshot, workspace_digest
 from praxis_harness.egress import EgressProxy
+from praxis_harness.fanout import INSTRUCTION, MAX_LANES, OutputError, parse_output, reduce_lanes, validator
 from praxis_harness.fence import Fence, FenceRevoked
 from praxis_harness.model import Model
 from praxis_harness.playbooks import PlaybookError, PlaybookLibrary, compose
@@ -172,7 +174,7 @@ class AgentExecutor:
         self.sandboxes[request.attempt_id] = sandbox
         bridge = Bridge(self.connectors, grants, self.fence) if self.connectors else None
         async def delegate(arguments: dict[str, Any]) -> dict[str, Any]:
-            return await self._delegate(request.attempt_id, arguments)
+            return await self._delegate(request.attempt_id, arguments, path)
         tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None)
         # A fresh run starts after every steer journaled so far (earlier attempts' guidance), fixed now so a
         # steer arriving right after start() is never skipped.
@@ -282,12 +284,51 @@ class AgentExecutor:
         except ValueError:
             pass  # not running under a Praxis worker node (or already terminal)
 
-    async def _delegate(self, attempt_id: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        """Ask the kernel for a child process. Only the verified summary comes back to the transcript."""
+    async def _delegate(self, attempt_id: str, arguments: dict[str, Any], workspace: Path) -> dict[str, Any]:
+        """One child process, or a fan-out of up to ``MAX_LANES`` in parallel (TECHNE-204)."""
+        lanes = arguments.get("lanes")
+        if lanes is None:
+            return await self._child(attempt_id, arguments, arguments.get("budget_fraction", 0.25))
+        if not isinstance(lanes, list) or not 1 <= len(lanes) <= MAX_LANES or "objective" in arguments \
+                or not all(isinstance(lane, dict) for lane in lanes):
+            raise ToolError("invalid_delegation")
+        fraction = arguments.get("budget_fraction", 0.5)
+        if isinstance(fraction, bool) or not isinstance(fraction, (int, float)) or not 0 < fraction <= 0.5:
+            raise ToolError("invalid_delegation")
+        # What the call says once holds for every lane that does not say otherwise.
+        shared = {k: arguments[k] for k in ("inputs", "capabilities", "output_schema") if k in arguments}
+        for lane in lanes:
+            if "output_schema" not in {**shared, **lane}:
+                raise ToolError("lanes_need_an_output_schema")
+
+        async def run(lane: dict[str, Any]) -> dict[str, Any]:
+            try:
+                reply = await self._child(attempt_id, {**shared, **lane}, fraction / len(lanes))
+                return reply if "output" in reply else {"error": reply.get("reason", "not_approved")}
+            except ToolError as exc:
+                return {"error": exc.code}
+
+        tasks = [asyncio.create_task(run(lane)) for lane in lanes]
+        try:
+            replies = await asyncio.gather(*tasks)
+        finally:
+            for task in tasks:
+                task.cancel()
+        return reduce_lanes(replies, workspace, self.fence)
+
+    async def _child(self, attempt_id: str, arguments: dict[str, Any], fraction: Any) -> dict[str, Any]:
+        """Ask the kernel for a child process. Only its verified answer comes back to the transcript."""
         assert self.requester is not None
         objective, inputs = arguments.get("objective"), arguments.get("inputs", {})
         if not isinstance(objective, str) or not objective.strip() or not isinstance(inputs, dict):
             raise ToolError("invalid_delegation")
+        checker = None
+        if "output_schema" in arguments:
+            try:
+                checker = validator(arguments["output_schema"])
+            except OutputError as exc:
+                raise ToolError(exc.code) from None
+            objective, inputs = objective + INSTRUCTION, {**inputs, "output_schema": arguments["output_schema"]}
         capabilities = []
         for raw in arguments.get("capabilities", []):
             parts = raw.split(":", 2) if isinstance(raw, str) else []
@@ -297,9 +338,15 @@ class AgentExecutor:
         self.fence.check()
         reply = await self.requester(attempt_id, "spawn", {
             "objective": objective, "inputs": inputs, "capabilities": capabilities,
-            "budget_fraction": arguments.get("budget_fraction", 0.25)})
+            "budget_fraction": fraction})
         if "error" in reply:
             raise ToolError(str(reply["error"]))
+        if checker is not None and reply.get("approved"):
+            try:
+                output = parse_output(str(reply.get("summary", "")), checker)
+            except OutputError as exc:
+                raise ToolError(exc.code) from None
+            return {"child_id": reply["child_id"], "state": reply["state"], "approved": True, "output": output}
         keep = ("child_id", "state", "approved", "summary", "artifacts") if reply.get("approved") else \
             ("child_id", "state", "approved", "reason")
         return {key: reply[key] for key in keep if key in reply}

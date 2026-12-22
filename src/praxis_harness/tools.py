@@ -28,6 +28,9 @@ def _tool(name: str, description: str, required: list[str], properties: dict[str
         "type": "object", "additionalProperties": False, "required": required, "properties": properties}}
 
 
+LANE: dict[str, Any] = {"objective": STR, "inputs": OBJ, "capabilities": {"type": "array", "items": STR},
+                        "output_schema": OBJ}
+
 # The 9 fixed primitives, in canonical order. Frozen byte-for-byte for the whole run: never add, reorder or
 # reword at runtime (prompt-cache invariance). Downstream tools are reached through discovery instead.
 TOOL_SCHEMAS: list[dict[str, Any]] = canonical_tools([
@@ -55,9 +58,11 @@ TOOL_SCHEMAS: list[dict[str, Any]] = canonical_tools([
           "it applies only after verification and approval.",
           ["key", "kind", "target", "payload"], {"key": STR, "kind": STR, "target": STR, "payload": OBJ}),
     _tool("delegate_subprocess", "Run a sub-task as a child process with narrower capabilities; "
-          "returns its verified summary and artifact paths.",
-          ["objective"], {"objective": STR, "inputs": OBJ, "capabilities": {"type": "array", "items": STR},
-                          "budget_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5}}),
+          "returns its verified summary and artifact paths. Give output_schema to get validated JSON instead. "
+          "lanes runs up to 10 sub-tasks in parallel, sharing budget_fraction.",
+          [], {**LANE, "budget_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5},
+               "lanes": {"type": "array", "minItems": 1, "maxItems": 10, "items": {
+                   "type": "object", "additionalProperties": False, "required": ["objective"], "properties": LANE}}}),
 ])
 
 
@@ -100,6 +105,8 @@ class WorkspaceTools:
         return json.dumps(result, ensure_ascii=False)
 
     def _contain(self, name: str, result: Any, hint: str) -> Any:
+        if name == "delegate_subprocess" and isinstance(result, dict) and "lanes" in result:
+            return result  # the reducer already holds a fan-out to its own limit
         if size(result) <= SPILL_BYTES:
             return result
         if name in ("workspace_exec", "workspace_fs") and isinstance(result, dict):
