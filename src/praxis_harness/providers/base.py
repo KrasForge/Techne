@@ -8,6 +8,7 @@ import httpx
 
 from praxis_harness.model import ModelTurn, ToolCall
 from praxis_harness.prefix import PrefixGuard
+from praxis_harness.tracing import TracedClient
 
 USAGE_KEYS = ("input_tokens", "output_tokens", "cache_read_input_tokens", "cache_creation_input_tokens")
 
@@ -64,7 +65,7 @@ class StreamingModel:
     def __init__(self, model: str, *, client: httpx.AsyncClient | None = None, limits: Limits = Limits(),
                  max_tokens: int = 4096):
         self.model = model
-        self.client = client or httpx.AsyncClient(follow_redirects=False)
+        self.client = client or TracedClient(forward=False, follow_redirects=False)
         self.limits = limits
         self.max_tokens = max_tokens
         self.guard = PrefixGuard()
