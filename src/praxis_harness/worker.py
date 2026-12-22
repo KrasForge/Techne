@@ -29,6 +29,7 @@ from praxis_harness.checkpoint import CheckpointError, CheckpointStore
 from praxis_harness.playbooks import PlaybookError
 from praxis_harness.executor import AgentExecutor
 from praxis_harness.fence import Fence
+from praxis_harness.limits import Limits
 from praxis_harness.model import Model
 from praxis_harness.playbooks import PlaybookLibrary
 from praxis_harness.routing import Price
@@ -112,7 +113,8 @@ class HarnessWorker:
                  clock: Callable[[], float] = time.monotonic, connectors: dict[str, Connector] | None = None,
                  secret_provider: SecretProvider | None = None, secret_bindings: dict[str, str] | None = None,
                  playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
-                 secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None):
+                 secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None,
+                 limits: Limits = Limits()):
         if not kernel_token:
             raise ValueError("kernel_token_required")
         if not 0 < heartbeat_seconds < lease_seconds:
@@ -138,6 +140,7 @@ class HarnessWorker:
         self.scrubber.register(kernel_token)
         for connector in self.connectors.values():
             self.scrubber.register(connector.bearer)
+        self.limits = limits
         self.incarnation = uuid.uuid4().hex
         self.sequence = 0
         self.renewed_at = 0.0
@@ -182,14 +185,15 @@ class HarnessWorker:
         return AgentExecutor(workspaces, self.fence, self.model_for, connectors=self.connectors,
                              secret_bindings=self.secret_bindings, redaction=self.redaction, checkpoints=checkpoints,
                              playbooks=self.playbooks, prices=self.prices, secret_hosts=self.secret_hosts,
-                             scrubber=self.scrubber)
+                             scrubber=self.scrubber, limits=self.limits)
 
     def _authenticate(self, credential: str) -> bool:
         return isinstance(credential, str) and hmac.compare_digest(
             credential.encode(), f"Bearer {self.kernel_token}".encode())
 
     def steer(self, data: dict[str, Any], credential: str) -> tuple[int, dict[str, Any]]:
-        """``POST /v1/worker/steer``: ``{process_id, generation, action: steer|pause|playbook, message|sha256}``.
+        """``POST /v1/worker/steer``: ``{process_id, generation, action, ...}`` with the action ``steer``
+        (``message``), ``pause`` or ``playbook`` (``sha256``).
 
         An unauthorized caller gets 403 and a superseded generation (or a revoked fence) 409, both
         ``worker_fenced``. Guidance lands as a tail message at the next turn boundary; ``pause``

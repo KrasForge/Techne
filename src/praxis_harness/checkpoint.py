@@ -93,11 +93,13 @@ class RunSnapshot:
             raise CheckpointError("checkpoint_integrity_failed", "not_canonical")
         return snapshot
 
-    def verify(self, prefix_sha256: str, workspace: Path) -> None:
-        """Fail closed unless the reconstructed head and the workspace match what was checkpointed."""
+    def verify(self, prefix_sha256: str, workspace: Path | None) -> None:
+        """Fail closed unless the reconstructed head and the workspace match what was checkpointed.
+
+        ``None``: the caller checked the workspace against the ledger, which is ahead of the checkpoint."""
         if prefix_sha256 != self.prefix_sha256:
             raise CheckpointError("checkpoint_integrity_failed", "head")
-        if workspace_digest(workspace) != self.workspace_sha256:
+        if workspace is not None and workspace_digest(workspace) != self.workspace_sha256:
             raise CheckpointError("checkpoint_integrity_failed", "workspace")
         for index, message in enumerate(self.messages):
             if not isinstance(message, dict) or message.get("role") not in ("user", "assistant", "tool"):

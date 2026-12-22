@@ -2,16 +2,19 @@
 
 import asyncio
 import json
+import re
+import shutil
+import time
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from praxis.executors.features import ExecutorFeatures
 from praxis.executors.outcomes import Outcome, OutcomeStatus
 from praxis.executors.protocol import Checkpoint, CheckpointResult, ControlResult, ExecutionRequest
 from praxis.observability.redaction import RedactionPolicy
 from praxis.storage.sqlite import SQLiteStore
-from praxis.workspaces.local import LocalWorkspaces
 from praxis.workspaces.protocol import WorkspaceHandle
 
 from praxis_harness.authority import GrantView
@@ -20,7 +23,9 @@ from praxis_harness.checkpoint import CheckpointError, CheckpointStore, RunSnaps
 from praxis_harness.egress import EgressProxy, Phantom
 from praxis_harness.fanout import INSTRUCTION, MAX_LANES, OutputError, parse_output, reduce_lanes, validator
 from praxis_harness.fence import Fence, FenceRevoked
-from praxis_harness.model import Model
+from praxis_harness.ledger import INTERRUPTED, Tail, TurnLedger, WorkspaceHasher
+from praxis_harness.limits import LimitError, Limits, Spent
+from praxis_harness.model import Model, ToolCall
 from praxis_harness.playbooks import PlaybookError, PlaybookLibrary, compose
 from praxis_harness.prefix import PrefixMutationError, freeze_head
 from praxis_harness.routing import Price, RoutingError, harness_options
@@ -44,6 +49,44 @@ def _loop_running() -> bool:
     return True
 
 
+class Workspaces(Protocol):
+    @property
+    def root(self) -> Path: ...
+
+    def path_for(self, handle: WorkspaceHandle, process_id: str) -> Path: ...
+
+
+@dataclass
+class _RunState:
+    """Where a run is. Everything here can be rebuilt from the checkpoint and the ledger."""
+
+    prefix: str
+    limits: Limits
+    messages: list[dict[str, Any]] = field(default_factory=list)
+    done: int = 0
+    steer_seq: int = 0
+    spent: Spent = field(default_factory=Spent)
+    pending: tuple[ToolCall, ...] = ()
+    results: list[str] = field(default_factory=list)  # of the current turn
+    assistant_at: int = 0
+    signature: str | None = None
+    answer: str | None = None
+    _lap: float = field(default_factory=time.monotonic)
+    _seen: float = field(default_factory=time.monotonic)
+
+    def lap(self) -> float:
+        """Seconds since the last journal entry that carried any."""
+        now = time.monotonic()
+        seconds, self._lap = now - self._lap, now
+        return round(seconds, 4)
+
+    def elapsed(self) -> float:
+        """Seconds since the last time the wall-clock ceiling was looked at."""
+        now = time.monotonic()
+        seconds, self._seen = now - self._seen, now
+        return seconds
+
+
 class AgentExecutor:
     """Praxis ``Executor`` running a tool-using model loop inside the staging Workspace.
 
@@ -56,18 +99,21 @@ class AgentExecutor:
     attempt at the next boundary with ``harness_paused``; a dispatch with
     ``metadata.harness.resume = true`` (or Praxis ``restore``) continues from it after verifying
     the frozen head and the workspace digest. Steering messages join the transcript tail at the next
-    boundary.
+    boundary. Between boundaries every model answer and tool result goes to the append-only ledger
+    (TECHNE-208), so a crashed run continues inside its turn without repeating a tool call.
     """
 
     name = "harness"
 
-    def __init__(self, workspaces: LocalWorkspaces, fence: Fence, model_for: Callable[[ExecutionRequest], Model | None],
+    def __init__(self, workspaces: Workspaces, fence: Fence, model_for: Callable[[ExecutionRequest], Model | None],
                  *, max_turns: int = 32, max_output: int = 64 * 1024,
                  sandbox_for: Callable[[ExecutionRequest, Any], Sandbox] | None = None,
                  connectors: dict[str, Connector] | None = None, secret_bindings: dict[str, str] | None = None,
                  redaction: RedactionPolicy | None = None, checkpoints: CheckpointStore | None = None,
                  playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
-                 secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None):
+                 secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None,
+                 limits: Limits = Limits(), keep_artifacts: int | None = KEEP_ARTIFACTS,
+                 on_step: Callable[[str], None] | None = None):
         self.workspaces = workspaces
         self.fence = fence
         self.model_for = model_for
@@ -88,9 +134,14 @@ class AgentExecutor:
         self.checkpoints = checkpoints or CheckpointStore(SQLiteStore(workspaces.root / "checkpoints.db"))
         self.playbooks = playbooks or PlaybookLibrary()
         self.prices = dict(prices or {})
+        self.ledger = TurnLedger(self.checkpoints.store)
         self.secret_hosts = dict(secret_hosts or {})
         self.scrubber = scrubber or SecretScrubber()
+        self.limits = limits
+        self.keep_artifacts = keep_artifacts
+        self.on_step = on_step
         self.tools: dict[str, WorkspaceTools] = {}
+        self.expired: set[str] = set()
         self.pausing: set[str] = set()
         self.snapshots: dict[str, RunSnapshot] = {}
         fence.on_revoke(self._revoked)
@@ -155,36 +206,46 @@ class AgentExecutor:
             grants = GrantView.from_json(request.authority_json)
         except ValueError:
             return ControlResult(True, False, "invalid_authority_view")
+        options = harness_options(request)
         try:
             # Everything that can be wrong with the request fails closed before turn 1.
+            limits = self.limits.strictest(Limits.parse(options.get("limits")))
             prefix = freeze_head(self.system_prompt(request), self.tool_schemas(request))
             model = self.model_for(request)
-        except (PlaybookError, RoutingError) as exc:
+        except (PlaybookError, LimitError, RoutingError) as exc:
             return ControlResult(True, False, exc.code)
         except PrefixMutationError:
             return ControlResult(True, False, "prompt_prefix_mutated")
         if model is None:
             return ControlResult(True, False, "model_unavailable")
+        if limits.cost_usd is not None and self._price(request, model)[1] is None:
+            return ControlResult(True, False, "price_not_configured")  # a ceiling nobody can measure is none
         try:
             sandbox = self.sandbox_for(request, path)
             sandbox.command(["true"])  # fail closed when Bubblewrap is unavailable
         except ValueError as exc:
             reason = str(exc) if str(exc).startswith(("secret_", "invalid_secret")) else "isolation_unavailable"
             return ControlResult(True, False, reason)
-        options = request.spec.metadata.get("harness", {})
+        run = _RunState(prefix, limits)
         try:
-            if snapshot is None and isinstance(options, dict) and options.get("resume") is True:
+            tail = None
+            if snapshot is None and options.get("resume") is True:
                 snapshot = self.checkpoints.load(request.process_id)
-                if snapshot is None:
+                if snapshot is not None:
+                    tail = self.ledger.tail(request.process_id, snapshot.turn)
+                elif request.parent_id is None:  # a child inherits the option from a resumed parent
                     return ControlResult(True, False, "checkpoint_not_found")
             if snapshot is not None:
                 if snapshot.process_id != request.process_id:
                     raise CheckpointError("checkpoint_integrity_failed", "process")
                 # Verified before any model request: same frozen head, same workspace bytes.
-                snapshot.verify(prefix, path)
+                self._recover_workspace(path, snapshot, tail)
+                snapshot.verify(prefix, path if tail is None else None)
                 prime = getattr(model, "prime", None)
                 if prime is not None:
                     prime(self.system_prompt(request), self.tool_schemas(request), list(snapshot.messages))
+                run.messages, run.done, run.steer_seq = list(snapshot.messages), snapshot.turn, snapshot.steer_seq
+                run.spent = self.ledger.spent(request.process_id)
         except (CheckpointError, PrefixMutationError):
             return ControlResult(True, False, "checkpoint_integrity_failed")
         self.requests[request.attempt_id] = request
@@ -195,89 +256,192 @@ class AgentExecutor:
         tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None,
                                scrubber=self.scrubber)
         self.tools[request.attempt_id] = tools
-        # A fresh run starts after every steer journaled so far (earlier attempts' guidance), fixed now so a
-        # steer arriving right after start() is never skipped.
-        cursor = snapshot.steer_seq if snapshot is not None else max(
-            (seq for seq, _ in self.checkpoints.steers_after(request.process_id, 0)), default=0)
-        self.tasks[request.attempt_id] = asyncio.create_task(self._run(request, model, tools, prefix, snapshot, cursor))
+        if snapshot is None:
+            run.messages = [{"role": "user", "content": json.dumps(self.scrubber.scrub(
+                {"objective": request.spec.objective, "inputs": request.spec.inputs}), sort_keys=True)}]
+            # A fresh run starts after every steer journaled so far (earlier attempts' guidance), fixed now so a
+            # steer arriving right after start() is never skipped.
+            run.steer_seq = max((seq for seq, _ in self.checkpoints.steers_after(request.process_id, 0)), default=0)
+        self._journal(request.process_id, run.done, "start", {
+            "attempt_id": request.attempt_id, "prefix_sha256": prefix, "limits": limits.to_dict(), "phase": None,
+            "workspace_path": str(path), "resumed": snapshot is not None})
+        if tail is not None and tail.assistant is not None:
+            self._continue_turn(request.process_id, run, tail, WorkspaceHasher(path).digest())
+        self.tasks[request.attempt_id] = asyncio.create_task(self._run(request, model, tools, run))
         return ControlResult(True, True, "restored" if snapshot is not None else "started")
 
-    async def _run(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools, prefix: str,
-                   snapshot: RunSnapshot | None = None, steer_seq: int = 0) -> Outcome:
-        system, schemas = self.system_prompt(request), self.tool_schemas(request)
-        if snapshot is None:
-            messages: list[dict[str, Any]] = [{"role": "user", "content": json.dumps(self.scrubber.scrub(
-                {"objective": request.spec.objective, "inputs": request.spec.inputs}), sort_keys=True)}]
-            done = 0
-        else:
-            messages, done = list(snapshot.messages), snapshot.turn
+    def _recover_workspace(self, path: Path, snapshot: RunSnapshot, tail: Tail | None) -> None:
+        """Get the workspace to where the run stopped, or raise.
+
+        A crashed attempt never handed its workspace back, so the kernel dispatches an older copy. The crashed
+        attempt's own directory is still on this worker; it is used if it has the recorded digest. When a tool was
+        running at the crash there is no digest for what it left, and only that directory itself will do. A run
+        that ended in order, whatever the reason, recorded the digest of what it handed back."""
+        if tail is None:
+            return
+
+        def matches(root: Path) -> bool:
+            if tail.workspace_sha256 is None:
+                return workspace_digest(root) == snapshot.workspace_sha256
+            return WorkspaceHasher(root).digest() == tail.workspace_sha256
+
+        crashed = Path(tail.workspace_path) if tail.workspace_path else path
+        torn = bool(tail.open) and not tail.ended
+        if (crashed == path and torn) or (not torn and matches(path)):
+            return
+        if crashed != path and crashed.is_dir() and self.workspaces.root.resolve() in crashed.resolve().parents \
+                and (torn or matches(crashed)):
+            workspace_digest(crashed)  # refuses symlinks
+            for item in path.iterdir():
+                shutil.rmtree(item) if item.is_dir() else item.unlink()
+            shutil.copytree(crashed, path, dirs_exist_ok=True)
+            return
+        raise CheckpointError("checkpoint_integrity_failed", "workspace")
+
+    def _continue_turn(self, process_id: str, run: "_RunState", tail: Tail, digest: str) -> None:
+        """Pick up a turn the crash cut short: finished calls keep their results, none runs twice."""
+        assert tail.assistant is not None
+        run.done, run.assistant_at = tail.turn, len(run.messages)
+        run.messages.append(tail.assistant)
+        calls = [ToolCall(c["call_id"], c["name"], c["arguments"]) for c in tail.assistant["tool_calls"]]
+        for position, call in enumerate(calls):
+            if call.call_id in tail.results:
+                run.messages.append(tail.results[call.call_id])
+                run.results.append(tail.results[call.call_id]["content"])
+            elif call.call_id in tail.open:
+                self._result(process_id, run, call, json.dumps(INTERRUPTED), digest)
+            else:
+                run.pending = tuple(calls[position:])
+                break
+        if not calls and not self.checkpoints.steers_after(process_id, run.steer_seq):
+            run.answer = tail.assistant["content"]  # with new guidance, the conversation goes on instead
+
+    def _journal(self, process_id: str, turn: int, kind: str, body: dict[str, Any]) -> None:
+        self.fence.check()  # never persist state after this generation was superseded
+        self.ledger.append(process_id, turn, kind, body)
+        if self.on_step is not None:
+            self.on_step(process_id)
+
+    async def _run(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools, run: "_RunState") -> Outcome:
+        timer = None
+        if run.limits.wall_seconds is not None:
+            def expire() -> None:
+                self.expired.add(request.attempt_id)
+                self._abort(request.attempt_id)
+            timer = asyncio.get_running_loop().call_later(
+                max(run.limits.wall_seconds - run.spent.wall_seconds, 0), expire)
         try:
-            while done < self.max_turns:
-                self.fence.check()
-                # Turn boundary: steering joins the tail, then the state is checkpointed.
-                for steer_seq, body in self.checkpoints.steers_after(request.process_id, steer_seq):
-                    messages.append({"role": "user", "content": self.scrubber.text(body)})
-                if request.attempt_id in self.pausing:
-                    prune(tools.workspace, KEEP_ARTIFACTS)  # before the digest that a resume has to match
-                boundary = RunSnapshot(request.process_id, done, prefix, tuple(messages),
-                                       workspace_digest(tools.workspace), steer_seq)
-                self.fence.check()  # never persist state after this generation was superseded
-                self.checkpoints.save(boundary)
-                self.snapshots[request.attempt_id] = boundary
-                if request.attempt_id in self.pausing:
-                    return Outcome(OutcomeStatus.PARTIAL, "harness_paused", stdout=json.dumps(
-                        {"turn": done, "prefix_sha256": prefix, "workspace_sha256": boundary.workspace_sha256}))
-                turn = await model.complete(system, schemas, messages)
-                done += 1
-                self.usage.setdefault(request.attempt_id, []).append(dict(turn.usage))
-                self._telemetry(request, model, tools, done, turn.usage, len(turn.tool_calls), not turn.tool_calls)
-                # The transcript is scrubbed; the calls run with the arguments the model gave.
-                text = self.scrubber.text(turn.text)
-                messages.append({"role": "assistant", "content": text, "tool_calls": [
-                    {"call_id": c.call_id, "name": c.name, "arguments": self.scrubber.scrub(c.arguments)}
-                    for c in turn.tool_calls]})
-                if not turn.tool_calls:
-                    prune(tools.workspace, KEEP_ARTIFACTS)
-                    return Outcome(OutcomeStatus.COMPLETED, "harness_completed", stdout=text[: self.max_output])
-                for call in turn.tool_calls:
-                    try:
-                        content = await tools.call(call.name, call.arguments)
-                    except ToolError as exc:
-                        content = json.dumps({"error": exc.code})
-                    messages.append({"role": "tool", "call_id": call.call_id, "name": call.name, "content": content})
-            prune(tools.workspace, KEEP_ARTIFACTS)
-            return Outcome(OutcomeStatus.PARTIAL, "harness_turn_limit")
+            outcome = await self._turns(request, model, tools, run)
         except PrefixMutationError as exc:
-            tools.sandbox.kill_all()
-            return Outcome(OutcomeStatus.FAILED, "prompt_prefix_mutated", stderr=exc.where)
+            outcome = Outcome(OutcomeStatus.FAILED, "prompt_prefix_mutated", stderr=exc.where)
         except FenceRevoked as exc:
-            return Outcome(OutcomeStatus.PARTIAL, "worker_fenced", stderr=exc.reason)
+            outcome = Outcome(OutcomeStatus.PARTIAL, "worker_fenced", stderr=exc.reason)
         except asyncio.CancelledError:
-            tools.sandbox.kill_all()
             if self.fence.revoked:
-                return Outcome(OutcomeStatus.PARTIAL, "worker_fenced", stderr=self.fence.reason or "")
-            return Outcome(OutcomeStatus.CANCELLED, "harness_cancelled")
+                outcome = Outcome(OutcomeStatus.PARTIAL, "worker_fenced", stderr=self.fence.reason or "")
+            elif request.attempt_id in self.expired and request.attempt_id not in self.cancelled:
+                outcome = Outcome(OutcomeStatus.PARTIAL, "harness_budget_exhausted", stderr="wall_seconds")
+            else:
+                outcome = Outcome(OutcomeStatus.CANCELLED, "harness_cancelled")
         except Exception:
-            tools.sandbox.kill_all()
-            return Outcome(OutcomeStatus.UNAVAILABLE, "harness_model_error", retryable=True)
+            outcome = Outcome(OutcomeStatus.UNAVAILABLE, "harness_model_error", retryable=True)
         finally:
+            if timer is not None:
+                timer.cancel()
             tools.closed = True
-            if tools.bridge is not None:
+            tools.sandbox.kill_all()
+            for close in (tools.bridge.aclose if tools.bridge is not None else None, tools.sandbox.aclose):
                 try:
-                    await tools.bridge.aclose()
+                    if close is not None:
+                        await close()
                 except BaseException:  # noqa: BLE001 - closing must not mask the outcome
                     pass
-            try:
-                await tools.sandbox.aclose()
-            except BaseException:  # noqa: BLE001 - closing must not mask the outcome
-                pass
+        if not self.fence.revoked:
+            if self.keep_artifacts is not None:
+                prune(tools.workspace, self.keep_artifacts)
+            self._journal(request.process_id, run.done, "outcome", {
+                "workspace_sha256": WorkspaceHasher(tools.workspace).digest(), "status": outcome.status.value, "reason": outcome.reason, "detail": outcome.stderr, "seconds": run.lap()})
+        return outcome
 
-    def _telemetry(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools, turn: int,
+    async def _turns(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools, run: "_RunState") -> Outcome:
+        system, schemas = self.system_prompt(request), self.tool_schemas(request)
+        process_id, messages = request.process_id, run.messages
+        hasher = WorkspaceHasher(tools.workspace)
+        while True:
+            for call in run.pending:
+                self._journal(process_id, run.done, "intent", {"call_id": call.call_id, "name": call.name})
+                try:
+                    content = await tools.call(call.name, call.arguments)
+                except ToolError as exc:
+                    content = json.dumps({"error": exc.code})
+                self._result(process_id, run, call, content, hasher.digest())
+            run.pending = ()
+            if run.answer is not None:
+                return Outcome(OutcomeStatus.COMPLETED, "harness_completed", stdout=run.answer[: self.max_output])
+            if run.results:
+                signature = json.dumps([[c["name"], c["arguments"]] for c in messages[run.assistant_at]["tool_calls"]]
+                                       + run.results)
+                failed = all(r.startswith('{"error"') for r in run.results)
+                run.spent.unproductive_turns = run.spent.unproductive_turns + 1 if failed or signature == run.signature else 0
+                run.signature = signature
+                run.results = []
+                self._journal(process_id, run.done, "progress", {"unproductive_turns": run.spent.unproductive_turns})
+            # Turn boundary: steering joins the tail, then the state is checkpointed.
+            for run.steer_seq, body in self.checkpoints.steers_after(process_id, run.steer_seq):
+                messages.append({"role": "user", "content": self.scrubber.text(body)})
+            run.spent.wall_seconds += run.elapsed()
+            exceeded = run.spent.exceeded(run.limits)
+            stopping = request.attempt_id in self.pausing or exceeded is not None or run.done >= self.max_turns
+            if stopping and self.keep_artifacts is not None:
+                prune(tools.workspace, self.keep_artifacts)  # before the digest that a resume has to match
+            boundary = RunSnapshot(process_id, run.done, run.prefix, tuple(messages),
+                                   workspace_digest(tools.workspace), run.steer_seq)
+            self.fence.check()
+            self.checkpoints.save(boundary)
+            self.snapshots[request.attempt_id] = boundary
+            if request.attempt_id in self.pausing:
+                return Outcome(OutcomeStatus.PARTIAL, "harness_paused", stdout=json.dumps(
+                    {"turn": run.done, "prefix_sha256": run.prefix, "workspace_sha256": boundary.workspace_sha256}))
+            if run.done >= self.max_turns:
+                return Outcome(OutcomeStatus.PARTIAL, "harness_turn_limit")
+            if exceeded is not None:
+                return Outcome(OutcomeStatus.PARTIAL, "harness_budget_exhausted", stderr=exceeded)
+            turn = await model.complete(system, schemas, messages)
+            run.done += 1
+            label, price = self._price(request, model)
+            cost = price.cost_usd(turn.usage) if price else 0.0
+            run.spent.add(turn.usage, cost)
+            self.usage.setdefault(request.attempt_id, []).append(dict(turn.usage))
+            # The transcript is scrubbed; the calls run with the arguments the model gave.
+            message: dict[str, Any] = {"role": "assistant", "content": self.scrubber.text(turn.text), "tool_calls": [
+                {"call_id": c.call_id, "name": c.name, "arguments": self.scrubber.scrub(c.arguments)}
+                for c in turn.tool_calls]}
+            self._journal(process_id, run.done, "model", {
+                "message": message, "model": label, "usage": dict(turn.usage), "cost_usd": cost, "seconds": run.lap(),
+                "workspace_sha256": hasher.digest()})
+            self._telemetry(request, label, price, tools, run.done, turn.usage, len(turn.tool_calls), not turn.tool_calls)
+            run.assistant_at = len(messages)
+            messages.append(message)
+            run.pending = turn.tool_calls
+            if not turn.tool_calls:
+                run.answer = message["content"]
+
+    def _result(self, process_id: str, run: "_RunState", call: ToolCall, content: str, digest: str) -> None:
+        message = {"role": "tool", "call_id": call.call_id, "name": call.name, "content": content}
+        run.results.append(content)
+        run.messages.append(message)
+        self._journal(process_id, run.done, "result", {
+            "message": message, "workspace_sha256": digest, "seconds": run.lap(),
+            "artifacts": sorted(set(re.findall(r"artifact://[0-9a-f]{64}", content)))})
+
+    def _price(self, request: ExecutionRequest, model: Model) -> tuple[str, Price | None]:
+        label = str(getattr(model, "label", None) or harness_options(request).get("model") or type(model).__name__)
+        return label, self.prices.get(label)
+
+    def _telemetry(self, request: ExecutionRequest, label: str, price: Price | None, tools: WorkspaceTools, turn: int,
                    usage: dict[str, int], tool_calls: int, final: bool) -> None:
         """Report one turn as a ``worker.usage`` event and append its record under ``.praxis/telemetry/``."""
         options = harness_options(request)
-        label = str(getattr(model, "label", None) or options.get("model") or type(model).__name__)
-        price = self.prices.get(label)
         outputs = tuple(sorted(p.relative_to(tools.workspace).as_posix() for p in tools.workspace.rglob("*")
                                if p.is_file() and not p.relative_to(tools.workspace).as_posix().startswith(".praxis/"))
                         ) if final else ()

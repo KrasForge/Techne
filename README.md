@@ -41,6 +41,26 @@ uv run praxis-harness check --config worker.toml
 uv run praxis-harness serve --config worker.toml
 ```
 
+### Ledger, ceilings and crash resume (TECHNE-208)
+
+- **Ledger:** every model answer, tool start and tool result is appended to `worker.db`, chained by SHA-256. The table refuses updates and deletes, so `worker.db` grows with every run; start over with a new `data_dir` between workers, not under a running one. `schemas/techne.session-v2.json` describes the document derived from it: turns, cost, phase, artifacts.
+- **Resume after a crash:** `metadata.harness.resume = true` continues inside the turn that was cut off. A tool call with a result does not run again. A call that had started without leaving a result is reported to the model as `interrupted`, never repeated. The crashed attempt's own workspace is used when the dispatched one is older.
+- **Ceilings:** `[limits]` in the config and `metadata.harness.limits` combine to the strictest: `input_tokens`, `cost_usd`, `wall_seconds`, `unproductive_turns` (turns in a row whose calls all failed or repeated the last turn). They hold across resumes. A run that reaches one ends as `partial` / `harness_budget_exhausted`, with the ceiling's name in `stderr`. `wall_seconds` also cuts into a running command. `cost_usd` needs a price for the model, else the run is refused (`price_not_configured`).
+
+### Runs without a kernel
+
+```sh
+uv run techne run "find the failing test" --config worker.toml --workspace ./repo --limit wall_seconds=600
+uv run techne resume PROCESS [--message "try the other branch"]
+uv run techne cost
+uv run techne replay PROCESS            # the verified ledger; --session for the techne.session-v2 document
+uv run techne eval ./repo/.praxis/telemetry
+uv run techne check --config worker.toml
+uv run techne skeleton src/main.rs      # signatures, with bodies cut out
+```
+
+`techne run` uses the same executor and sandbox. `--grant` is the whole authority of the run. State is kept in `~/.local/state/techne` (`--state`), never inside the workspace. The first Ctrl-C pauses at the next turn boundary, the second ends the run at once; both can be resumed. Limits of this mode: a workspace that holds symbolic links is refused, and `[secrets]` and delegation need a worker.
+
 ## Model driver (HARNESS-02)
 
 Providers are driven over raw streaming HTTP (httpx + SSE), so cancelling a run closes the connection immediately:
@@ -89,7 +109,7 @@ A process names secrets only by identifier; values stay on the worker. Configure
 - **Granted only:** Praxis `WorkerSecrets` resolves a binding only when the kernel's grant view gives the process `secret:read` for that name. Ungranted bindings are never resolved.
 - **Never in the sandbox (TECHNE-205):** a command gets a handle (`phantom_<hex>`) in the variable. The egress proxy ends TLS for the secret's hosts, with a certificate authority made for this attempt, and puts the value into `Authorization` (also Basic) or `x-api-key`. A handle in another header, for another host or behind a different `Host` gets `403 EgressForbidden`. The process also needs the `network:connect` grant for the host. All other hosts stay blind tunnels.
 - **What this rules out:** secrets for anything but HTTPS on port 443 (SSH keys, database passwords, request signing), and clients that pin certificates or ignore `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `GIT_SSL_CAINFO` and `NODE_EXTRA_CA_CERTS`. A binding without hosts is refused at startup.
-- **Scrubbed everywhere (TECHNE-206):** answers from those hosts, every tool result, the model's own text, steering and the final output. A finding becomes `[REDACTED:<kind>:<sha8>]`. Besides the values this worker holds, it finds common key formats, bearer tokens, private keys, RPC URLs with a key, BIP-39 mnemonics, and random values assigned to names such as `api_key`.
+- **Scrubbed everywhere (TECHNE-206):** answers from those hosts, every tool result, the model's own text, steering, the ledger and the final output. A finding becomes `[REDACTED:<kind>:<sha8>]`. Besides the values this worker holds, it finds common key formats, bearer tokens, private keys, RPC URLs with a key, BIP-39 mnemonics, and random values assigned to names such as `api_key`.
 
 ## Checkpoints and steering (HARNESS-05)
 
