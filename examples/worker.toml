@@ -1,5 +1,5 @@
 # praxis-harness worker. Secrets come from the environment, never from this file.
-worker_id = "harness-1"
+worker_id = "harness-1"                               # or worker_id_env = "POD_NAME"
 data_dir = "/var/lib/praxis-harness"
 registry_url = "https://praxis-host.internal:8443"   # Praxis RegistryRPC endpoint
 registry_token_env = "PRAXIS_HARNESS_REGISTRY_TOKEN"  # worker -> registry bearer
@@ -7,6 +7,11 @@ kernel_token_env = "PRAXIS_HARNESS_KERNEL_TOKEN"      # kernel -> worker bearer
 capacity = 1
 heartbeat_seconds = 5
 lease_seconds = 30
+drain_seconds = 90                                    # on SIGTERM: time to finish and hand over running work
+# Mutual TLS to the host; renewed files are picked up without a restart:
+# registry_ca_file = "/etc/praxis-harness/internal-ca.crt"
+# registry_client_certfile = "/etc/praxis-harness/worker.crt"
+# registry_client_keyfile = "/etc/praxis-harness/worker.key"
 default_model = "anthropic/claude-sonnet-5-5"
 
 [server]

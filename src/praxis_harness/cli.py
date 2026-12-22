@@ -3,14 +3,14 @@
 import argparse
 import asyncio
 import os
+import signal
 import ssl
 import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from types import FrameType
 from typing import Any
-
-from praxis.transport.http import HTTPTransport
 
 from praxis_harness.bridge import Connector
 from praxis_harness.playbooks import PlaybookEntry, PlaybookError, PlaybookLibrary
@@ -18,6 +18,7 @@ from praxis_harness.providers.registry import ProviderConfig, model_factory
 from praxis_harness.routing import Price, Route, RouteTable
 from praxis_harness.sandbox import Sandbox
 from praxis_harness.secrets import EnvironmentSecrets
+from praxis_harness.tls import ClientTLS, RegistryTransport, follow_server_certificate
 from praxis_harness.worker import HarnessWorker
 
 
@@ -34,6 +35,10 @@ class WorkerConfig:
     locality: str = ""
     heartbeat_seconds: float = 5.0
     lease_seconds: float = 30.0
+    drain_seconds: float = 90.0
+    registry_ca_file: str | None = None
+    registry_client_certfile: str | None = None
+    registry_client_keyfile: str | None = None
     tls_certfile: str | None = None
     tls_keyfile: str | None = None
     tls_client_ca: str | None = None
@@ -90,7 +95,13 @@ def load_config(path: Path, environ: dict[str, str] | None = None) -> WorkerConf
     for name in bindings.values():
         if name not in sources or not env.get(sources[name]):
             raise ValueError(f"secret {name} has no set source variable")
-    unknown = set(raw) - {"worker_id", "data_dir", "registry_url", "capacity", "locality",
+    id_env = raw.pop("worker_id_env", None)
+    if id_env is not None:
+        if "worker_id" in raw or not env.get(id_env):
+            raise ValueError("worker_id_env must name a set environment variable and replaces worker_id")
+        raw["worker_id"] = env[id_env]
+    unknown = set(raw) - {"drain_seconds", "registry_ca_file", "registry_client_certfile", "registry_client_keyfile",
+                          "worker_id", "data_dir", "registry_url", "capacity", "locality",
                           "heartbeat_seconds", "lease_seconds", "default_model"}
     if unknown:
         raise ValueError(f"unknown settings: {sorted(unknown)}")
@@ -113,6 +124,13 @@ def check(config: WorkerConfig) -> list[str]:
         problems.append("tls_client_ca requires a server certificate")
     if config.host not in ("127.0.0.1", "::1", "localhost") and not config.tls_client_ca:
         problems.append("a non-loopback listener requires mutual TLS (server.tls_client_ca)")
+    if (config.registry_client_certfile is None) != (config.registry_client_keyfile is None):
+        problems.append("registry_client_certfile and registry_client_keyfile must be set together")
+    if registry_tls(config) is not None and not config.registry_url.startswith("https://"):
+        problems.append("registry TLS files need an https registry_url")
+    files = (config.tls_certfile, config.tls_keyfile, config.tls_client_ca, config.registry_ca_file,
+             config.registry_client_certfile, config.registry_client_keyfile)
+    problems += [f"missing file: {f}" for f in dict.fromkeys(files) if f and not Path(f).is_file()]
     try:
         PlaybookLibrary.load(config.playbooks)
     except PlaybookError as exc:
@@ -120,10 +138,16 @@ def check(config: WorkerConfig) -> list[str]:
     return problems
 
 
-async def serve(config: WorkerConfig) -> None:
+def registry_tls(config: WorkerConfig) -> ClientTLS | None:
+    files = (config.registry_ca_file, config.registry_client_certfile, config.registry_client_keyfile)
+    return ClientTLS(*files) if any(files) else None
+
+
+async def serve(config: WorkerConfig) -> int:
+    """Serve until a signal has drained the worker (0) or its fence is lost (1: restart to register again)."""
     import uvicorn
 
-    registry = HTTPTransport(config.registry_url, headers={"Authorization": f"Bearer {config.registry_token}"})
+    registry = RegistryTransport(config.registry_url, config.registry_token, registry_tls(config))
     models = model_factory({p.name: p for p in config.providers}, config.default_model,
                            RouteTable(dict(config.routes)) if config.routes else None)
     worker = HarnessWorker(config.worker_id, config.data_dir, registry, config.kernel_token, models,
@@ -140,9 +164,46 @@ async def serve(config: WorkerConfig) -> None:
                               ssl_certfile=config.tls_certfile, ssl_keyfile=config.tls_keyfile,
                               ssl_ca_certs=config.tls_client_ca,
                               ssl_cert_reqs=ssl.CERT_REQUIRED if config.tls_client_ca else ssl.CERT_NONE)
+    settings.load()
+    loop = asyncio.get_running_loop()
+    drains: list[asyncio.Task[None]] = []
+
+    class Server(uvicorn.Server):
+        asked = False
+
+        def handle_exit(self, sig: int, frame: FrameType | None) -> None:
+            if self.asked or sig != signal.SIGTERM:
+                super().handle_exit(sig, frame)  # Ctrl-C, or a second signal: leave now
+                return
+            self.asked = True
+            loop.call_soon_threadsafe(lambda: drains.append(loop.create_task(drain())))
+
+    async def drain() -> None:
+        try:
+            print("draining", file=sys.stderr)
+            complete = await worker.drain(config.drain_seconds)
+            print("drained" if complete else "drain window over with work left", file=sys.stderr)
+        finally:
+            server.should_exit = True
+
+    server = Server(settings)
+    assert worker.fence is not None
+
+    def fenced(reason: str) -> None:
+        print(f"fence lost: {reason}", file=sys.stderr)
+        server.should_exit = True
+
+    # A superseded or expired generation never comes back by itself: end, so a supervisor starts a new one.
+    worker.fence.on_revoke(fenced)
+    follower = None
+    if settings.ssl is not None and config.tls_certfile and config.tls_keyfile:
+        follower = asyncio.create_task(follow_server_certificate(settings.ssl, config.tls_certfile, config.tls_keyfile))
     try:
-        await uvicorn.Server(settings).serve()
+        await server.serve()
+        return 1 if worker.fence.revoked else 0
     finally:
+        if follower is not None:
+            follower.cancel()
         await worker.stop()
 
 
@@ -165,5 +226,4 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "check":
         print("ok")
         return 0
-    asyncio.run(serve(config))
-    return 0
+    return asyncio.run(serve(config))

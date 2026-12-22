@@ -4,11 +4,13 @@ import asyncio
 import contextlib
 import os
 import signal
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 from praxis.executors.isolation import LinuxIsolation
 
+from praxis_harness.egress import MOUNT, PROXY_ENV, RELAY, EgressProxy
 
 # The only variables a sandboxed command sees, plus explicitly granted secret bindings. The worker's
 # own environment (kernel/registry tokens, provider API keys) never crosses into the sandbox.
@@ -29,12 +31,17 @@ class Sandbox:
     private ``/tmp``, all namespaces unshared) with the workspace as the only writable bind.
 
     The network stays unshared unless ``network`` is set, which the executor does only when
-    the process holds a Praxis ``network`` capability. Every child starts in its own session,
+    the process holds a Praxis ``network`` capability for everything. With ``egress`` it stays
+    unshared too, and commands reach the hosts that proxy allows through ``HTTPS_PROXY``. Every child starts in its own session,
     so ``kill_all`` can SIGKILL the whole process group.
     """
 
     def __init__(self, workspace: Path, *, network: bool = False, isolation: LinuxIsolation | None = None,
-                 output_limit: int = 64 * 1024, environment: dict[str, str] | None = None):
+                 output_limit: int = 64 * 1024, environment: dict[str, str] | None = None,
+                 egress: EgressProxy | None = None):
+        if network and egress is not None:
+            raise ValueError("egress_proxy_needs_an_unshared_network")
+        self.egress = egress
         self.workspace = workspace.resolve()
         self.network = network
         self.isolation = isolation or LinuxIsolation()
@@ -50,11 +57,26 @@ class Sandbox:
             command.insert(command.index("--unshare-all") + 1, "--share-net")
         return command
 
+    async def _spawn_command(self, argv: list[str]) -> list[str]:
+        if self.egress is None:
+            return self.command(argv)
+        plain = self.command(argv)
+        inner = plain[plain.index("--") + 1:]  # as Praxis resolved it for the sandbox
+        directory = await self.egress.start()
+        command = self.command([sys.executable, "-I", "-S", "-c", RELAY, *inner])
+        at = command.index("--")  # the end of bwrap's own options
+        return [*command[:at], "--ro-bind", str(directory), MOUNT, *command[at:]]
+
+    async def aclose(self) -> None:
+        self.kill_all()
+        if self.egress is not None:
+            await self.egress.aclose()
+
     async def run(self, argv: list[str], *, timeout: float = 60.0, stdin: bytes | None = None) -> ExecResult:
         process = await asyncio.create_subprocess_exec(
-            *self.command(argv), stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
+            *await self._spawn_command(argv), stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, start_new_session=True,
-            env=dict(self.environment))
+            env={**self.environment, **(PROXY_ENV if self.egress is not None else {})})
         self._running.add(process)
         try:
             try:

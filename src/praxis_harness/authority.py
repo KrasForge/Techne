@@ -10,6 +10,8 @@ import json
 from dataclasses import dataclass, field
 from typing import Any
 
+from praxis.kernel.capabilities import Resource, scope_contains
+
 
 @dataclass(frozen=True)
 class GrantView:
@@ -31,6 +33,14 @@ class GrantView:
     def allows_network(self) -> bool:
         # Bubblewrap can only share the whole network, so only an unrestricted grant opens it.
         return "*" in self._scopes("network", "connect")
+
+    def names_hosts(self) -> bool:
+        """Grants for single hosts, and none for the whole network: reached through the egress proxy."""
+        scopes = self._scopes("network", "connect")
+        return bool(scopes) and "*" not in scopes
+
+    def allows_host(self, host: str) -> bool:
+        return any(scope_contains(Resource.NETWORK, scope, host) for scope in self._scopes("network", "connect"))
 
     def allows_tool(self, server: str, tool: str) -> bool:
         scopes = self._scopes("executor", "execute")

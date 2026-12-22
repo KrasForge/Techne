@@ -16,6 +16,7 @@ from praxis.workspaces.protocol import WorkspaceHandle
 from praxis_harness.authority import GrantView
 from praxis_harness.bridge import Bridge, Connector
 from praxis_harness.checkpoint import CheckpointError, CheckpointStore, RunSnapshot, head_digest, workspace_digest
+from praxis_harness.egress import EgressProxy
 from praxis_harness.fence import Fence, FenceRevoked
 from praxis_harness.model import Model
 from praxis_harness.playbooks import PlaybookError, PlaybookLibrary, compose
@@ -69,9 +70,7 @@ class AgentExecutor:
         self.secret_bindings = dict(secret_bindings or {})
         self.redaction = redaction or RedactionPolicy()
         self.secrets: Callable[[ExecutionRequest, dict[str, str]], dict[str, str]] | None = None
-        self.sandbox_for = sandbox_for or (lambda request, path: Sandbox(
-            path, network=GrantView.from_json(request.authority_json).allows_network(),
-            environment=self._secret_environment(request)))
+        self.sandbox_for = sandbox_for or self._sandbox
         self.connectors = dict(connectors or {})
         self.reporter: Callable[[str, str, dict[str, int]], None] | None = None
         self.requester: Callable[[str, str, dict[str, Any]], Awaitable[dict[str, Any]]] | None = None
@@ -86,6 +85,11 @@ class AgentExecutor:
         self.pausing: set[str] = set()
         self.snapshots: dict[str, RunSnapshot] = {}
         fence.on_revoke(self._revoked)
+
+    def _sandbox(self, request: ExecutionRequest, path: Any) -> Sandbox:
+        grants = GrantView.from_json(request.authority_json)
+        return Sandbox(path, network=grants.allows_network(), environment=self._secret_environment(request),
+                       egress=EgressProxy(grants.allows_host) if grants.names_hosts() else None)
 
     @property
     def descriptor(self) -> ExecutorFeatures:
@@ -236,6 +240,10 @@ class AgentExecutor:
                     await tools.bridge.aclose()
                 except BaseException:  # noqa: BLE001 - closing must not mask the outcome
                     pass
+            try:
+                await tools.sandbox.aclose()
+            except BaseException:  # noqa: BLE001 - closing must not mask the outcome
+                pass
 
     def _telemetry(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools, turn: int,
                    usage: dict[str, int], tool_calls: int, final: bool) -> None:
