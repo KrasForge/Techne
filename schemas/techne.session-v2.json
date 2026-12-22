@@ -1,0 +1,189 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KrasForge/Techne/schemas/techne.session-v2.json",
+  "title": "One agent run, derived from its append-only ledger",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "process_id",
+    "prefix_sha256",
+    "phase",
+    "status",
+    "attempts",
+    "budget",
+    "turns",
+    "artifacts"
+  ],
+  "properties": {
+    "schema": {
+      "const": "techne.session-v2"
+    },
+    "process_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "prefix_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "phase": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "description": "running, or the reason the last attempt ended with"
+    },
+    "attempts": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "limits",
+        "spent"
+      ],
+      "properties": {
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "input_tokens": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "cost_usd": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "wall_seconds": {
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "unproductive_turns": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        },
+        "spent": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "input_tokens",
+            "output_tokens",
+            "cost_usd",
+            "wall_seconds",
+            "unproductive_turns"
+          ],
+          "properties": {
+            "input_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "output_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cost_usd": {
+              "type": "number",
+              "minimum": 0
+            },
+            "wall_seconds": {
+              "type": "number",
+              "minimum": 0
+            },
+            "unproductive_turns": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "turns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "turn",
+          "model",
+          "usage",
+          "cost_usd",
+          "cache_hit_ratio",
+          "tool_calls"
+        ],
+        "properties": {
+          "turn": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "model": {
+            "type": "string"
+          },
+          "usage": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "cost_usd": {
+            "type": "number",
+            "minimum": 0
+          },
+          "cache_hit_ratio": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "tool_calls": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "call_id",
+                "name",
+                "status"
+              ],
+              "properties": {
+                "call_id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "enum": [
+                    "pending",
+                    "started",
+                    "done"
+                  ]
+                },
+                "result_sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "artifacts": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^artifact://[0-9a-f]{64}$"
+      }
+    }
+  }
+}
