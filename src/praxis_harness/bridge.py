@@ -3,17 +3,14 @@
 Downstream servers (Noesis, Modulo, Laplace, audit-core, ...) are configured connectors. The model
 never sees their schemas up front: it discovers compact rows, asks for one schema on demand, and
 invokes by name. Every invocation is checked against the kernel's grant view before a connection
-opens. Results over ``SPILL_BYTES`` are written to a content-addressed file in the staging
-Workspace and replaced by a handle, so they never enter the transcript inline.
+opens. What a tool returns is held to 2 KiB by ``WorkspaceTools`` (TECHNE-202).
 """
 
-import hashlib
 import json
 import re
 import ssl
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Any
 
 import httpx
@@ -27,8 +24,6 @@ from praxis_harness.fence import Fence
 from praxis_harness.tls import ClientTLS
 from praxis_harness.tracing import TracedClient
 
-SPILL_BYTES = 2048
-SPILL_DIR = ".praxis/artifacts"  # under .praxis/: kept out of canonical publication by Praxis
 MAX_ROWS = 8
 
 
@@ -88,37 +83,12 @@ def http_client_factory(connector: Connector) -> McpHttpClientFactory:
     return create
 
 
-def schema_summary(value: Any) -> Any:
-    if isinstance(value, dict):
-        return {k: type(v).__name__ for k, v in list(value.items())[:20]}
-    if isinstance(value, list):
-        first = value[0] if value else None
-        return {"list": len(value), "item": schema_summary(first) if isinstance(first, dict) else type(first).__name__}
-    return type(value).__name__
-
-
-def spill(workspace: Path, fence: Fence, payload: Any) -> Any:
-    """Return ``payload`` itself if small, else write it under ``.praxis/artifacts/`` and return a handle."""
-    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()
-    if len(raw) <= SPILL_BYTES:
-        return payload
-    digest = hashlib.sha256(raw).hexdigest()
-    relative = f"{SPILL_DIR}/{digest}.json"
-    fence.check()
-    target = workspace / relative
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(raw)
-    return {"path": relative, "sha256": digest, "byte_size": len(raw), "schema_summary": schema_summary(payload),
-            "head_preview": raw[:400].decode(errors="replace")}
-
-
 class Bridge:
     """Per-attempt MCP sessions. Open lazily, close with ``aclose`` (same task)."""
 
-    def __init__(self, connectors: dict[str, Connector], grants: GrantView, workspace: Path, fence: Fence):
+    def __init__(self, connectors: dict[str, Connector], grants: GrantView, fence: Fence):
         self.connectors = connectors
         self.grants = grants
-        self.workspace = workspace
         self.fence = fence
         self.stack = AsyncExitStack()
         self.sessions: dict[str, ClientSession] = {}
@@ -171,7 +141,7 @@ class Bridge:
         if server not in self.connectors:
             raise BridgeError("unknown_server")
         self.fence.check()
-        return spill(self.workspace, self.fence, await self._call(server, tool, arguments))
+        return await self._call(server, tool, arguments)
 
     async def discover(self, query: str) -> dict[str, Any]:
         if not isinstance(query, str) or not _terms(query):
@@ -203,11 +173,9 @@ class Bridge:
             return {"error": "not_found"}
         for connector in self.connectors.values():
             if connector.discovery == "catalog" and server.startswith("noesis"):
-                return spill(self.workspace, self.fence, await self._call(
-                    connector.name, "catalog_schema", {"server": server, "tool_name": tool}))
+                return await self._call(connector.name, "catalog_schema", {"server": server, "tool_name": tool})
         if server in self.connectors:
             for item in await self._tools(server):
                 if item.name == tool:
-                    return spill(self.workspace, self.fence, {"server": server, "tool": tool,
-                                                              "input_schema": item.inputSchema})
+                    return {"server": server, "tool": tool, "input_schema": item.inputSchema}
         return {"error": "not_found"}

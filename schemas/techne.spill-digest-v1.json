@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KrasForge/Techne/schemas/techne.spill-digest-v1.json",
+  "title": "Handle of a tool result over 2 KiB",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "uri",
+    "path",
+    "sha256",
+    "byte_size",
+    "lines",
+    "schema_summary",
+    "head_preview"
+  ],
+  "properties": {
+    "schema": {
+      "const": "techne.spill-digest-v1"
+    },
+    "uri": {
+      "type": "string",
+      "pattern": "^artifact://[0-9a-f]{64}$"
+    },
+    "path": {
+      "type": "string",
+      "pattern": "^\\.praxis/artifacts/[0-9a-f]{64}\\.(json|txt)$"
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "byte_size": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "lines": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "schema_summary": {
+      "type": [
+        "object",
+        "string"
+      ],
+      "description": "Keys and types of JSON; kind, columns or error lines of a text"
+    },
+    "head_preview": {
+      "type": "string",
+      "description": "How the payload starts, or the skeleton of source code"
+    }
+  }
+}
