@@ -95,6 +95,13 @@ class WorkspaceTools:
         self.delegate = delegate
         self.scrubber = scrubber or SecretScrubber()
         self.saved = saved
+        self.closed = False
+
+    def check(self) -> None:
+        """Before a spill is written: a thread may still be at it when its run was cancelled."""
+        if self.closed:
+            raise SpillError("run_over")
+        self.fence.check()
 
     async def call(self, name: str, arguments: dict[str, Any]) -> str:
         """The result as the transcript gets it: scrubbed, and at most 2 KiB."""
@@ -119,10 +126,10 @@ class WorkspaceTools:
             share = room // max(len(keys), 1)
             for key in keys:  # a stream that needs less than its share leaves the rest to the other
                 others = sum(min(size(result[k]), share) for k in keys if k != key)
-                result = {**result, key: spill(self.workspace, self.fence, result[key], hint=hint, saved=self.saved,
+                result = {**result, key: spill(self.workspace, self, result[key], hint=hint, saved=self.saved,
                                                limit=room - others)}
             return result
-        return spill(self.workspace, self.fence, result, saved=self.saved)
+        return spill(self.workspace, self, result, saved=self.saved)
 
     async def _dispatch(self, name: str, arguments: dict[str, Any]) -> Any:
         self.fence.check()
