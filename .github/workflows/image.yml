@@ -16,11 +16,11 @@ jobs:
       # unprivileged user. The options stand in for what the pod gets from its seccomp profile.
       test: |
         docker run --rm "$IMAGE" techne --help >/dev/null
-        docker run --rm --read-only --tmpfs /tmp -v "$PWD/examples:/etc/techne:ro" \
+        docker run --rm --read-only --tmpfs /tmp -v "$PWD/examples:/etc/techne/config:ro" \
           -e PRAXIS_HARNESS_REGISTRY_TOKEN=registry-token-for-the-image-test-only \
           -e PRAXIS_HARNESS_KERNEL_TOKEN=kernel-token-for-the-image-test-only \
           -e ANTHROPIC_API_KEY=x -e NOESIS_MCP_TOKEN=x \
-          "$IMAGE" praxis-harness check --config /etc/techne/worker.toml
+          "$IMAGE" praxis-harness check --config /etc/techne/config/worker.toml
         sudo sysctl -qw kernel.apparmor_restrict_unprivileged_userns=0
         docker run --rm -i --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
           --security-opt seccomp=unconfined --security-opt apparmor=unconfined --security-opt systempaths=unconfined \
@@ -28,9 +28,9 @@ jobs:
         import asyncio, pathlib, tempfile
         from praxis_harness.sandbox import Sandbox
         workspace = pathlib.Path(tempfile.mkdtemp())
-        script = "import os; open('made', 'w').write('x'); print(os.listdir('/'))"
+        script = "import os, praxis_harness; open('made', 'w').write('x'); print(os.listdir('/'))"
         result = asyncio.run(Sandbox(workspace).run(["python3", "-c", script]))
         print(result)
         assert result.exit_code == 0 and (workspace / "made").exists()
-        assert "opt" not in result.stdout and "var" not in result.stdout, "the sandbox sees the image"
+        assert "home" not in result.stdout and "var" not in result.stdout, "the sandbox sees the image"
         PY
