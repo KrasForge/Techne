@@ -127,6 +127,43 @@ def test_the_reducer_spills_what_does_not_fit_its_share(tmp_path):
     assert "finding 7" in read_slice(tmp_path, handle["uri"])["content"]
 
 
+@requires_bwrap
+def test_a_child_works_in_the_phase_of_its_lead_even_when_the_lead_was_resumed(tmp_path):
+    from pathlib import Path
+
+    from praxis_harness.executor import AgentExecutor
+    from praxis_harness.profiles import ProfileLibrary
+    from praxis.executors.protocol import ExecutionRequest
+
+    profiles = ProfileLibrary.load(Path(__file__).parents[1] / "profiles")
+    asked, workspaces = [], LocalWorkspaces(tmp_path / "ws")
+
+    async def requester(attempt_id, kind, payload):
+        asked.append(payload)
+        return {"child_id": "c", "state": "done", "approved": True, "summary": "ok", "artifacts": []}
+    lead = ScriptedModel([ModelTurn(tool_calls=(ToolCall("1", "delegate_subprocess", {
+        "objective": "x", "inputs": {"harness_phase": "report"}}),)), ModelTurn(text="done")])
+    executor = AgentExecutor(workspaces, Fence(1), lambda r: lead if r.parent_id is None else ScriptedModel(
+        [ModelTurn(text="child")]), profiles=profiles)
+    executor.requester = requester
+
+    async def run(name, harness, inputs, parent=None):
+        handle = workspaces.create(name)
+        request = ExecutionRequest(name, f"a-{name}", ProcessSpec("x", "harness", inputs=inputs, metadata={"harness": harness}),
+                                   handle.workspace_id, workspaces.path_for(handle, name), parent_id=parent)
+        assert (control := await executor.start(request)).applied, control
+        await executor.collect_result(request.attempt_id)
+        return executor.runs[request.attempt_id].phase
+
+    async def go():
+        harness = {"profile": "security-auditor", "phase": "review"}
+        assert await run("lead", harness, {}) == "review"
+        inputs = asked[0]["inputs"]
+        assert inputs == {"harness_phase": "review"}  # what the model asked for does not count
+        return await run("child", {**harness, "phase": "orient", "resume": True}, inputs, parent="lead")
+    assert asyncio.run(go()) == "review"
+
+
 def test_output_parsing():
     check = validator(SCHEMA)
     assert parse_output(' ```json\n{"findings": ["a"]}\n``` ', check) == {"findings": ["a"]}

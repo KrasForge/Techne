@@ -1,0 +1,44 @@
+# Audits smart contracts with audit-core and proves findings with Logos.
+name = "security-auditor"
+version = "1"
+task_class = "security-auditor"
+description = "Audits smart contracts with audit-core and proves findings with Logos."
+first_phase = "orient"
+scopes = [
+    "audit-core/phase_status", "audit-core/scope_recon", "audit-core/surface_scan", "audit-core/skeleton",
+    "audit-core/graph_analysis", "audit-core/scan_all", "audit-core/add_suspicious_site",
+    "audit-core/promote_to_exploit_candidate", "audit-core/add_untested_invariant", "audit-core/add_finding",
+    "audit-core/prepare_refutations", "audit-core/apply_refutations", "audit-core/derive_invariants",
+    "audit-core/invariant_suite", "logos/run_z3_check", "logos/run_model_check", "logos/read_result",
+    "audit-core/validated_findings", "audit-core/coverage_dashboard",
+]
+
+[playbook]
+path = "playbooks/security-auditor.md"
+sha256 = "08fded1c5ed43e23850c4ff2e7dc210e00b4668d20d2a4c6ee4a611f37f4c85d"
+
+[phases]
+orient = [
+    "audit-core/phase_status", "audit-core/scope_recon", "audit-core/surface_scan", "audit-core/skeleton",
+    "audit-core/graph_analysis",
+]
+triage = [
+    "audit-core/phase_status", "audit-core/skeleton", "audit-core/scan_all", "audit-core/add_suspicious_site",
+]
+review = [
+    "audit-core/phase_status", "audit-core/skeleton", "audit-core/add_suspicious_site",
+    "audit-core/promote_to_exploit_candidate", "audit-core/add_untested_invariant", "audit-core/add_finding",
+    "audit-core/prepare_refutations", "audit-core/apply_refutations",
+]
+prove = [
+    "audit-core/phase_status", "audit-core/derive_invariants", "audit-core/invariant_suite",
+    "audit-core/add_finding", "logos/run_z3_check", "logos/run_model_check", "logos/read_result",
+]
+report = [
+    "audit-core/phase_status", "audit-core/validated_findings", "audit-core/coverage_dashboard",
+]
+
+[limits]
+input_tokens = 12000000
+wall_seconds = 14400
+unproductive_turns = 8

@@ -7,6 +7,7 @@ Praxis has no MCP resource type, so a tool grant is an ``executor`` capability w
 """
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -16,6 +17,7 @@ from praxis.kernel.capabilities import Resource, scope_contains
 @dataclass(frozen=True)
 class GrantView:
     grants: tuple[dict[str, Any], ...] = field(default_factory=tuple)
+    within: frozenset[str] | None = None  # a profile's MCP scopes: they narrow the grants, never widen them
 
     @classmethod
     def from_json(cls, raw: str | None) -> "GrantView":
@@ -42,17 +44,22 @@ class GrantView:
     def allows_host(self, host: str) -> bool:
         return any(scope_contains(Resource.NETWORK, scope, host) for scope in self._scopes("network", "connect"))
 
+    def narrowed(self, scopes: Iterable[str]) -> "GrantView":
+        return GrantView(self.grants, frozenset(scopes))
+
     @property
     def mcp_scopes(self) -> frozenset[str]:
-        """The granted scopes that reach MCP tools."""
+        """The granted scopes that reach MCP tools, before a profile narrows them."""
         return frozenset(s for s in self._scopes("executor", "execute") if s == "*" or s.startswith("mcp:"))
 
     def allows_tool(self, server: str, tool: str) -> bool:
         names = {"*", f"mcp:{server}", f"mcp:{server}/{tool}"}
-        return bool(self.mcp_scopes & names)
+        return bool(self.mcp_scopes & names) and (self.within is None or bool(self.within & names))
 
     def allows_server(self, server: str) -> bool:
-        return any(s in ("*", f"mcp:{server}") or s.startswith(f"mcp:{server}/") for s in self.mcp_scopes)
+        def reaches(scopes: frozenset[str]) -> bool:
+            return "*" in scopes or any(s == f"mcp:{server}" or s.startswith(f"mcp:{server}/") for s in scopes)
+        return reaches(self.mcp_scopes) and (self.within is None or reaches(self.within))
 
     def allows_provider(self, provider: str) -> bool:
         """Routing may pick a model provider only through ``executor:execute:provider:<name>`` or ``*``."""

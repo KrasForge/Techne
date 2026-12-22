@@ -17,6 +17,7 @@ from praxis.observability import spans
 from praxis_harness.bridge import Connector
 from praxis_harness.limits import Limits
 from praxis_harness.playbooks import PlaybookEntry, PlaybookError, PlaybookLibrary
+from praxis_harness.profiles import ProfileError, ProfileLibrary
 from praxis_harness.providers.registry import ProviderConfig, model_factory
 from praxis_harness.routing import Price, Route, RouteTable
 from praxis_harness.sandbox import Sandbox
@@ -56,6 +57,7 @@ class WorkerConfig:
     prices: tuple[tuple[str, Price], ...] = ()
     secret_hosts: tuple[tuple[str, tuple[str, ...]], ...] = ()
     limits: Limits = Limits()
+    profiles_dir: Path | None = None
 
     def scrubber(self) -> SecretScrubber:
         """Knows every credential of this worker, so none of them can reach a transcript or a log."""
@@ -116,6 +118,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
             raise ValueError(f'secret {name} needs its hosts: [secrets.hosts] "{name}" = ["api.example.org"]. Commands '
                              "get a handle, and only the egress proxy puts the value into requests to these hosts")
     limits = Limits.parse(raw.pop("limits", None))
+    profiles_dir = raw.pop("profiles_dir", None)
     if standalone:
         raw = {"worker_id": "local", "data_dir": ".", "registry_url": "", **raw}
     id_env = raw.pop("worker_id_env", None)
@@ -131,7 +134,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
     return WorkerConfig(data_dir=Path(raw.pop("data_dir")), **raw, **secrets, providers=tuple(providers), connectors=tuple(connectors),
                         secret_bindings=tuple(sorted(bindings.items())), secret_sources=tuple(sorted(sources.items())),
                         playbooks=playbooks, routes=routes, prices=prices, secret_hosts=tuple(sorted(hosts.items())),
-                        limits=limits,
+                        limits=limits, profiles_dir=Path(profiles_dir) if profiles_dir else None,
                         **{k: server[k] for k in ("host", "port", "tls_certfile", "tls_keyfile", "tls_client_ca")
                            if k in server})
 
@@ -157,7 +160,8 @@ def check(config: WorkerConfig) -> list[str]:
     problems += [f"missing file: {f}" for f in dict.fromkeys(files) if f and not Path(f).is_file()]
     try:
         PlaybookLibrary.load(config.playbooks)
-    except PlaybookError as exc:
+        ProfileLibrary.load(config.profiles_dir)
+    except (PlaybookError, ProfileError) as exc:
         problems.append(str(exc))
     return problems
 
@@ -181,7 +185,8 @@ async def serve(config: WorkerConfig) -> int:
                            secret_provider=EnvironmentSecrets(dict(config.secret_sources)) if config.secret_sources else None,
                            secret_bindings=dict(config.secret_bindings),
                            playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices),
-                           secret_hosts=dict(config.secret_hosts), scrubber=config.scrubber(), limits=config.limits)
+                           secret_hosts=dict(config.secret_hosts), scrubber=config.scrubber(), limits=config.limits,
+                           profiles=ProfileLibrary.load(config.profiles_dir))
     registered = await worker.register()
     print(f"registered {registered.worker_id} generation {registered.generation}", file=sys.stderr)
     worker.start_heartbeats()

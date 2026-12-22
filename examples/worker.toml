@@ -13,6 +13,9 @@ drain_seconds = 90                                    # on SIGTERM: time to fini
 # registry_client_certfile = "/etc/praxis-harness/worker.crt"
 # registry_client_keyfile = "/etc/praxis-harness/worker.key"
 default_model = "anthropic/claude-sonnet-5-5"
+# Specialist profiles: profiles/ in this repository, or this path in the image. A process picks one with
+# metadata.harness.profile = "<name>".
+# profiles_dir = "/usr/share/techne/profiles"
 
 [server]
 host = "127.0.0.1"
@@ -93,7 +96,7 @@ discovery = "none"
 # command = ["python", "-m", "tools.modulo_mcp.server"]
 # discovery = "live"
 
-# Hard ceilings for every run; metadata.harness.limits can only lower them.
+# Hard ceilings for every run; a profile or metadata.harness.limits can only lower them.
 # [limits]
 # input_tokens = 20_000_000
 # cost_usd = 25.0                  # needs [prices] for every model in use

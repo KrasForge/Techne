@@ -26,8 +26,9 @@ from praxis_harness.fence import Fence, FenceRevoked
 from praxis_harness.ledger import INTERRUPTED, Tail, TurnLedger, WorkspaceHasher
 from praxis_harness.limits import LimitError, Limits, Spent
 from praxis_harness.model import Model, ToolCall
-from praxis_harness.playbooks import PlaybookError, PlaybookLibrary, compose
+from praxis_harness.playbooks import Playbook, PlaybookError, PlaybookLibrary, compose
 from praxis_harness.prefix import PrefixMutationError, freeze_head
+from praxis_harness.profiles import Profile, ProfileError, ProfileLibrary
 from praxis_harness.routing import Price, RoutingError, harness_options
 from praxis_harness.sandbox import Sandbox
 from praxis_harness.scrub import SecretScrubber
@@ -38,6 +39,7 @@ from praxis_harness.tools import TOOL_SCHEMAS, ToolError, WorkspaceTools
 SYSTEM_PROMPT = ("You are a Praxis worker. Complete the objective using the workspace tools. "
                  "Work only inside the staging workspace; your result is verified independently before it is committed.")
 CANCEL_GRACE_S = 0.2
+PHASE_INPUT = "harness_phase"
 KEEP_ARTIFACTS = 4 * 1024 * 1024  # Praxis refuses a workspace bundle over 8 MiB, results included
 
 
@@ -56,12 +58,22 @@ class Workspaces(Protocol):
     def path_for(self, handle: WorkspaceHandle, process_id: str) -> Path: ...
 
 
+def phase_of(messages: list[dict[str, Any]], phase: str | None) -> str | None:
+    """The phase in force after ``messages``: the last switch in the transcript, else ``phase``."""
+    for message in reversed(messages):
+        if message["role"] == "user" and message["content"].startswith('{"phase"'):
+            return str(json.loads(message["content"])["phase"])
+    return phase
+
+
 @dataclass
 class _RunState:
     """Where a run is. Everything here can be rebuilt from the checkpoint and the ledger."""
 
     prefix: str
     limits: Limits
+    profile: Profile | None
+    phase: str | None
     messages: list[dict[str, Any]] = field(default_factory=list)
     done: int = 0
     steer_seq: int = 0
@@ -112,7 +124,8 @@ class AgentExecutor:
                  redaction: RedactionPolicy | None = None, checkpoints: CheckpointStore | None = None,
                  playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
                  secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None,
-                 limits: Limits = Limits(), keep_artifacts: int | None = KEEP_ARTIFACTS,
+                 limits: Limits = Limits(),
+                 profiles: ProfileLibrary | None = None, keep_artifacts: int | None = KEEP_ARTIFACTS,
                  on_step: Callable[[str], None] | None = None):
         self.workspaces = workspaces
         self.fence = fence
@@ -138,9 +151,11 @@ class AgentExecutor:
         self.secret_hosts = dict(secret_hosts or {})
         self.scrubber = scrubber or SecretScrubber()
         self.limits = limits
+        self.profiles = profiles or ProfileLibrary()
         self.keep_artifacts = keep_artifacts
         self.on_step = on_step
         self.tools: dict[str, WorkspaceTools] = {}
+        self.runs: dict[str, _RunState] = {}
         self.expired: set[str] = set()
         self.pausing: set[str] = set()
         self.snapshots: dict[str, RunSnapshot] = {}
@@ -162,7 +177,15 @@ class AgentExecutor:
 
     def system_prompt(self, request: ExecutionRequest) -> str:
         """The frozen constitution plus the run's pinned playbooks (HARNESS-06), identical every turn."""
-        return compose(SYSTEM_PROMPT, self.playbooks.resolve(harness_options(request).get("playbooks")))
+        return compose(SYSTEM_PROMPT, self._playbooks(request))
+
+    def _playbooks(self, request: ExecutionRequest) -> tuple[Playbook, ...]:
+        """The profile's playbook, then the ones the process asked for."""
+        options = harness_options(request)
+        profile = self.profiles.resolve(options.get("profile"))
+        asked = self.playbooks.resolve(options.get("playbooks"))
+        own = (profile.playbook,) if profile is not None else ()
+        return own + tuple(p for p in asked if p not in own)
 
     def tool_schemas(self, request: ExecutionRequest) -> list[dict[str, Any]]:
         return TOOL_SCHEMAS
@@ -209,10 +232,19 @@ class AgentExecutor:
         options = harness_options(request)
         try:
             # Everything that can be wrong with the request fails closed before turn 1.
+            profile = self.profiles.resolve(options.get("profile"))
+            phase = options.get("phase", profile.first_phase if profile else None)
+            if profile is not None and request.parent_id is not None:
+                phase = request.spec.inputs.get(PHASE_INPUT, phase)  # a child works in the phase its lead is in
+            if phase is not None and (profile is None or not isinstance(phase, str) or phase not in profile.phases):
+                return ControlResult(True, False, "unknown_phase")
             limits = self.limits.strictest(Limits.parse(options.get("limits")))
+            if profile is not None:
+                limits = limits.strictest(profile.limits)
+                grants = grants.narrowed(f"mcp:{scope}" for scope in profile.scopes)
             prefix = freeze_head(self.system_prompt(request), self.tool_schemas(request))
             model = self.model_for(request)
-        except (PlaybookError, LimitError, RoutingError) as exc:
+        except (PlaybookError, ProfileError, LimitError, RoutingError) as exc:
             return ControlResult(True, False, exc.code)
         except PrefixMutationError:
             return ControlResult(True, False, "prompt_prefix_mutated")
@@ -226,7 +258,7 @@ class AgentExecutor:
         except ValueError as exc:
             reason = str(exc) if str(exc).startswith(("secret_", "invalid_secret")) else "isolation_unavailable"
             return ControlResult(True, False, reason)
-        run = _RunState(prefix, limits)
+        run = _RunState(prefix, limits, profile, phase)
         try:
             tail = None
             if snapshot is None and options.get("resume") is True:
@@ -245,12 +277,15 @@ class AgentExecutor:
                 if prime is not None:
                     prime(self.system_prompt(request), self.tool_schemas(request), list(snapshot.messages))
                 run.messages, run.done, run.steer_seq = list(snapshot.messages), snapshot.turn, snapshot.steer_seq
+                run.phase = phase_of(run.messages, phase)
                 run.spent = self.ledger.spent(request.process_id)
         except (CheckpointError, PrefixMutationError):
             return ControlResult(True, False, "checkpoint_integrity_failed")
         self.requests[request.attempt_id] = request
+        self.runs[request.attempt_id] = run
         self.sandboxes[request.attempt_id] = sandbox
-        bridge = Bridge(self.connectors, grants, self.fence) if self.connectors else None
+        tools_of_phase = frozenset(profile.phases[run.phase]) if profile and run.phase else None
+        bridge = Bridge(self.connectors, grants, self.fence, tools_of_phase) if self.connectors else None
         async def delegate(arguments: dict[str, Any]) -> dict[str, Any]:
             return await self._delegate(request.attempt_id, arguments, path)
         tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None,
@@ -263,7 +298,7 @@ class AgentExecutor:
             # steer arriving right after start() is never skipped.
             run.steer_seq = max((seq for seq, _ in self.checkpoints.steers_after(request.process_id, 0)), default=0)
         self._journal(request.process_id, run.done, "start", {
-            "attempt_id": request.attempt_id, "prefix_sha256": prefix, "limits": limits.to_dict(), "phase": None,
+            "attempt_id": request.attempt_id, "prefix_sha256": prefix, "limits": limits.to_dict(), "phase": run.phase,
             "workspace_path": str(path), "resumed": snapshot is not None})
         if tail is not None and tail.assistant is not None:
             self._continue_turn(request.process_id, run, tail, WorkspaceHasher(path).digest())
@@ -389,6 +424,7 @@ class AgentExecutor:
             # Turn boundary: steering joins the tail, then the state is checkpointed.
             for run.steer_seq, body in self.checkpoints.steers_after(process_id, run.steer_seq):
                 messages.append({"role": "user", "content": self.scrubber.text(body)})
+                self._set_phase(process_id, tools, run, phase_of(messages[-1:], run.phase))
             run.spent.wall_seconds += run.elapsed()
             exceeded = run.spent.exceeded(run.limits)
             stopping = request.attempt_id in self.pausing or exceeded is not None or run.done >= self.max_turns
@@ -434,6 +470,14 @@ class AgentExecutor:
             "message": message, "workspace_sha256": digest, "seconds": run.lap(),
             "artifacts": sorted(set(re.findall(r"artifact://[0-9a-f]{64}", content)))})
 
+    def _set_phase(self, process_id: str, tools: WorkspaceTools, run: "_RunState", phase: str | None) -> None:
+        if phase is None or phase == run.phase or run.profile is None or phase not in run.profile.phases:
+            return
+        run.phase = phase
+        if tools.bridge is not None:
+            tools.bridge.phase = frozenset(run.profile.phases[phase])
+        self._journal(process_id, run.done, "phase", {"phase": phase})
+
     def _price(self, request: ExecutionRequest, model: Model) -> tuple[str, Price | None]:
         label = str(getattr(model, "label", None) or harness_options(request).get("model") or type(model).__name__)
         return label, self.prices.get(label)
@@ -447,7 +491,7 @@ class AgentExecutor:
                         ) if final else ()
         record = TurnTelemetry(request.process_id, request.attempt_id, turn, str(options.get("task_class", "")), label,
                                cache_hit_ratio(usage), price.cost_usd(usage) if price else 0.0, dict(usage),
-                               tuple(p.ref for p in self.playbooks.resolve(options.get("playbooks"))),
+                               tuple(p.ref for p in self._playbooks(request)),
                                final=final, outputs=outputs)
         self.fence.check()
         log = tools.workspace / TELEMETRY_DIR / f"{request.attempt_id}.jsonl"
@@ -513,6 +557,9 @@ class AgentExecutor:
             except OutputError as exc:
                 raise ToolError(exc.code) from None
             objective, inputs = objective + INSTRUCTION, {**inputs, "output_schema": arguments["output_schema"]}
+        inputs = {k: v for k, v in inputs.items() if k != PHASE_INPUT}  # never the model's choice
+        if self.runs[attempt_id].phase is not None:
+            inputs[PHASE_INPUT] = self.runs[attempt_id].phase
         capabilities = []
         for raw in arguments.get("capabilities", []):
             parts = raw.split(":", 2) if isinstance(raw, str) else []
@@ -602,6 +649,18 @@ class AgentExecutor:
         if self.running_attempt(process_id) is None and self.checkpoints.load(process_id) is None:
             raise CheckpointError("process_not_found")
         return self.checkpoints.attach(process_id, playbook.attachment())
+
+    def set_phase(self, process_id: str, phase: Any) -> int:
+        """Move a process to another phase of its profile, at the next turn boundary. The switch is a tail
+        message; the frozen head does not change."""
+        self.fence.check()
+        attempt_id = self.running_attempt(process_id)
+        if attempt_id is None:
+            raise CheckpointError("process_not_found")
+        profile = self.profiles.resolve(harness_options(self.requests[attempt_id]).get("profile"))
+        if profile is None or not isinstance(phase, str) or phase not in profile.phases:
+            raise CheckpointError("unknown_phase")
+        return self.checkpoints.attach(process_id, {"phase": phase})
 
     def pause(self, attempt_id: str) -> bool:
         task = self.tasks.get(attempt_id)

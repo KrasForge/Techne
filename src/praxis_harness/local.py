@@ -1,7 +1,7 @@
 """``techne run`` and ``techne resume``: one agent run on this machine, without a Praxis kernel (TECHNE-208).
 
-The person at the command line stands in for the kernel: ``--grant`` is the whole authority of the
-run. Everything else is the worker's own executor: the sandbox, the 2 KiB limit, the scrubber,
+The person at the command line stands in for the kernel: ``--grant`` and the chosen profile are the whole
+authority of the run. Everything else is the worker's own executor: the sandbox, the 2 KiB limit, the scrubber,
 the ceilings and the ledger. The state directory holds ``worker.db``, the manifest of every run, and its
 ``techne.session-v2`` document, which is rewritten after every model or tool step.
 """
@@ -29,6 +29,7 @@ from praxis_harness.executor import AgentExecutor
 from praxis_harness.fence import Fence
 from praxis_harness.ledger import TurnLedger
 from praxis_harness.playbooks import PlaybookLibrary
+from praxis_harness.profiles import ProfileLibrary
 from praxis_harness.providers.registry import model_factory
 from praxis_harness.routing import RouteTable
 
@@ -119,13 +120,17 @@ def plan(config: WorkerConfig, config_path: Path, state: Path, workspace: Path, 
         raise LocalError("workspace_symlink", f"{link}: a checkpoint cannot cover what a link points to")
     options = dict(harness or {})
     authority = list(grants or [])
+    profile = ProfileLibrary.load(config.profiles_dir).resolve(options.get("profile"))
+    if profile is not None:
+        authority += profile.capabilities()
+        options.setdefault("task_class", profile.task_class)
     authority += [{"resource": "executor", "actions": ["execute"], "scope": f"provider:{p.name}"} for p in config.providers]
     return LocalRun(process_id or uuid.uuid4().hex[:12], objective, str(root), str(config_path.resolve()), options,
                     dict(inputs or {}), authority)
 
 
-async def drive(config: WorkerConfig, state: Path, run: LocalRun, *, resume: bool = False, message: str | None = None,
-                models: Any = None) -> Outcome:
+async def drive(config: WorkerConfig, state: Path, run: LocalRun, *, resume: bool = False, phase: str | None = None,
+                message: str | None = None, models: Any = None) -> Outcome:
     """Run until the end, a ceiling or a signal. The first signal pauses at the next turn boundary, the second
     ends the run at once; ``techne resume`` continues after either."""
     state.mkdir(mode=0o700, parents=True, exist_ok=True)
@@ -134,14 +139,20 @@ async def drive(config: WorkerConfig, state: Path, run: LocalRun, *, resume: boo
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise LocalError("process_running", run.process_id) from None
-        return await _drive(config, state, run, resume, message, models)
+        return await _drive(config, state, run, resume, phase, message, models)
 
 
-async def _drive(config: WorkerConfig, state: Path, run: LocalRun, resume: bool, message: str | None,
-                 models: Any) -> Outcome:
+async def _drive(config: WorkerConfig, state: Path, run: LocalRun, resume: bool, phase: str | None,
+                 message: str | None, models: Any) -> Outcome:
     store = SQLiteStore(state / DATABASE)
     checkpoints = CheckpointStore(store)
     ledger = TurnLedger(store)
+    profiles = ProfileLibrary.load(config.profiles_dir)
+    if phase is not None:
+        profile = profiles.resolve(run.harness.get("profile"))
+        if profile is None or phase not in profile.phases:
+            raise LocalError("unknown_phase", phase)
+        checkpoints.attach(run.process_id, {"phase": phase})
     if message is not None:
         checkpoints.steer(run.process_id, message)
 
@@ -158,7 +169,7 @@ async def _drive(config: WorkerConfig, state: Path, run: LocalRun, resume: bool,
                                 RouteTable(dict(config.routes)) if config.routes else None),
         connectors={c.name: c for c in config.connectors}, checkpoints=checkpoints,
         playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices), scrubber=config.scrubber(),
-        limits=config.limits, keep_artifacts=None, on_step=write_session)
+        limits=config.limits, profiles=profiles, keep_artifacts=None, on_step=write_session)
     attempt = uuid.uuid4().hex
     harness = {**run.harness, "resume": True} if resume else run.harness
     request = ExecutionRequest(run.process_id, attempt, ProcessSpec(run.objective, "harness", inputs=run.inputs,
