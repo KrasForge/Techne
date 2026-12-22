@@ -47,6 +47,12 @@ uv run praxis-harness serve --config worker.toml
 - **Resume after a crash:** `metadata.harness.resume = true` continues inside the turn that was cut off. A tool call with a result does not run again. A call that had started without leaving a result is reported to the model as `interrupted`, never repeated. The crashed attempt's own workspace is used when the dispatched one is older.
 - **Ceilings:** `[limits]` in the config, a profile's `[limits]` and `metadata.harness.limits` combine to the strictest: `input_tokens`, `cost_usd`, `wall_seconds`, `unproductive_turns` (turns in a row whose calls all failed or repeated the last turn). They hold across resumes. A run that reaches one ends as `partial` / `harness_budget_exhausted`, with the ceiling's name in `stderr`. `wall_seconds` also cuts into a running command. `cost_usd` needs a price for the model, else the run is refused (`price_not_configured`).
 
+### Metrics (TECHNE-210)
+
+`GET /metrics` on the worker's listener is Prometheus text: `techne_prompt_cache_hit_ratio`, `techne_spill_bytes_saved_total`, `techne_cost_usd_total`, `techne_verified_commits_total`, `techne_cost_usd_per_verified_commit`, `techne_runs_open`, `techne_draining` and token counters. With `OTEL_EXPORTER_OTLP_ENDPOINT` set they are also pushed to `/v1/metrics` every 30 seconds and once when the worker ends.
+
+Praxis does not tell a worker whether a result was verified. Report it with `{"process_id", "generation", "action": "verdict", "approved": true}` to `/v1/worker/steer`; the two "verified commit" series mean nothing until something does.
+
 ### Runs without a kernel
 
 ```sh

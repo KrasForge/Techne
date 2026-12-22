@@ -1,9 +1,12 @@
-"""TECHNE-207: a revoked lease ends everything within 250 ms."""
+"""TECHNE-207 and TECHNE-210: revocation ends everything within 250 ms; metrics and a drain that drops nothing."""
 
 import asyncio
+import json
 import time
 
 import httpx
+import pytest
+from praxis.executors.outcomes import OutcomeStatus
 from praxis.executors.protocol import ExecutionRequest
 from praxis.executors.remote import RemoteExecutor
 from praxis.kernel.spec import ProcessSpec
@@ -13,10 +16,14 @@ from praxis.remote.workers import WorkerRegistry
 from praxis.storage.sqlite import SQLiteStore
 from praxis.workspaces.local import LocalWorkspaces
 
+from praxis_harness.metrics import HarnessMetrics, OTLPExporter
 from praxis_harness.model import ModelTurn, ScriptedModel, ToolCall
+from praxis_harness.providers.openai_chat import OpenAIChatModel
+from praxis_harness.routing import Price
 from praxis_harness.worker import HarnessWorker
 
 from conftest import ASGITransport, requires_bwrap
+from prefix_cache_server import PrefixCacheServer
 from test_sandbox import _in_group
 
 pytestmark = requires_bwrap
@@ -102,3 +109,105 @@ def test_a_revoked_lease_ends_a_model_stream_and_a_compiler_within_250_ms(tmp_pa
         return times
     times = asyncio.run(go())
     assert times[-1] < 0.25, times  # with 25 samples the p99 is the maximum
+
+
+def test_a_multi_turn_suite_reaches_the_cache_ratio_and_the_metrics_say_so(tmp_path):
+    """Three 12-turn runs with real tool results against a provider that caches by prefix."""
+    script = [("tool", "workspace_exec", {"argv": ["seq", str(100 * n), str(100 * n + 400)]}) for n in range(1, 12)]
+
+    async def go():
+        async with PrefixCacheServer([*script, ("text", "done")] * 3) as server:
+            _, worker = kernel(tmp_path, lambda request: OpenAIChatModel("m", None, base_url=server.url),
+                               prices={"OpenAIChatModel": Price(input=2.0, output=10.0, cache_read=0.2)})
+            registered = await worker.register()
+            await worker.heartbeat()
+            for n in range(3):
+                adapter, request = dispatch(tmp_path, registered, worker.app(), f"p{n}")
+                await adapter.start(request)
+                assert (await adapter.collect_result(f"a-p{n}")).status == OutcomeStatus.COMPLETED
+            absent = worker.render_metrics()
+            generation = registered.generation
+            for process, approved in (("p0", True), ("p0", True), ("p1", False)):
+                status, _ = worker.steer({"process_id": process, "generation": generation, "action": "verdict",
+                                          "approved": approved}, "Bearer kernel")
+                assert status == 200
+            sent = []
+
+            async def send(message):
+                sent.append(message)
+            await worker.app()({"type": "http", "method": "GET", "path": "/metrics", "headers": []}, None, send)
+            return absent, sent, worker.metrics
+    absent, sent, metrics = asyncio.run(go())
+    assert sent[0]["status"] == 200
+    values = {line.split()[0]: float(line.split()[1]) for line in sent[1]["body"].decode().splitlines() if line[0] != "#"}
+    assert values["techne_prompt_cache_hit_ratio"] >= 0.85
+    assert values["techne_turns_total"] == 36 and values["techne_runs_open"] == 0
+    assert values["techne_verified_commits_total"] == 1  # reported twice, counted once
+    assert values["techne_cost_usd_per_verified_commit"] == values["techne_cost_usd_total"] > 0
+    assert "techne_cost_usd_per_verified_commit" not in absent
+    otlp = {m["name"]: m for m in metrics.to_otlp("techne")["resourceMetrics"][0]["scopeMetrics"][0]["metrics"]}
+    assert otlp["techne_turns_total"]["sum"]["dataPoints"][0]["asDouble"] == 36 and "gauge" in otlp["techne_prompt_cache_hit_ratio"]
+
+
+def test_metrics_are_pushed_once_more_at_the_end_and_a_dead_collector_does_no_harm():
+    async def go():
+        got = []
+
+        async def collector(reader, writer):
+            head = (await reader.readuntil(b"\r\n\r\n")).decode()
+            length = next(int(x.split(":")[1]) for x in head.lower().split("\r\n") if x.startswith("content-length"))
+            got.append((head.split()[1], json.loads(await reader.readexactly(length))))
+            writer.write(b"HTTP/1.1 200 OK\r\ncontent-length: 2\r\n\r\n{}")
+            await writer.drain()
+            writer.close()
+        server = await asyncio.start_server(collector, "127.0.0.1", 0)
+        metrics = HarnessMetrics()
+        url = f"http://127.0.0.1:{server.sockets[0].getsockname()[1]}"
+        exporter = OTLPExporter.from_environment(metrics, {"OTEL_EXPORTER_OTLP_ENDPOINT": url})
+        exporter.start()
+        metrics.spilled(5000)
+        await exporter.aclose()
+        server.close()
+        await server.wait_closed()
+        await exporter.push()
+        assert exporter.failing and OTLPExporter.from_environment(metrics, {}) is None
+        return got
+    (path, body), = asyncio.run(go())
+    metrics = body["resourceMetrics"][0]["scopeMetrics"][0]["metrics"]
+    assert path == "/v1/metrics"
+    assert [m["sum"]["dataPoints"][0]["asDouble"] for m in metrics if m["name"] == "techne_spill_bytes_saved_total"] == [5000]
+
+
+@pytest.mark.parametrize("window", [10.0, 0.2])
+def test_scaling_down_drops_no_run(tmp_path, window):
+    """Four runs are under way at SIGTERM. Each result reaches the kernel: finished, or paused when time is short."""
+    class Slow(ScriptedModel):
+        async def complete(self, system, tools, messages):
+            await asyncio.sleep(0.15)
+            return await super().complete(system, tools, messages)
+
+    def model_for(request):
+        return Slow([ModelTurn(tool_calls=(ToolCall(f"{n}", "workspace_exec", {"argv": ["sh", "-c", f"echo {n} >> out"]}),))
+                     for n in range(4)] + [ModelTurn(text="done")])
+    _, worker = kernel(tmp_path, model_for, capacity=4)
+
+    async def go():
+        registered = await worker.register()
+        worker.start_heartbeats()
+        runs = [dispatch(tmp_path, registered, worker.app(), f"p{n}") for n in range(4)]
+        for adapter, request in runs:
+            assert (await adapter.start(request)).applied
+        collected = [asyncio.create_task(adapter.collect_result(request.attempt_id)) for adapter, request in runs]
+        await asyncio.sleep(0.1)
+        drained = asyncio.create_task(worker.drain(window))
+        await asyncio.sleep(0.05)
+        assert worker.capabilities().capacity == 0 and "techne_draining 1" in worker.render_metrics()
+        outcomes = await asyncio.gather(*collected)
+        complete = await drained
+        await worker.stop()
+        return complete, outcomes, [request.workspace_path for _, request in runs]
+    complete, outcomes, paths = asyncio.run(go())
+    assert complete and {o.reason for o in outcomes} == {"harness_completed" if window > 1 else "harness_paused"}
+    for outcome, path in zip(outcomes, paths):
+        done = 4 if window > 1 else json.loads(outcome.stdout)["turn"]
+        assert (path / "out").read_text().split() == [str(n) for n in range(done)] and done >= 1

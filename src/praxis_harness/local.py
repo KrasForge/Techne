@@ -28,6 +28,7 @@ from praxis_harness.cli import WorkerConfig
 from praxis_harness.executor import AgentExecutor
 from praxis_harness.fence import Fence
 from praxis_harness.ledger import TurnLedger
+from praxis_harness.metrics import HarnessMetrics
 from praxis_harness.playbooks import PlaybookLibrary
 from praxis_harness.profiles import ProfileLibrary
 from praxis_harness.providers.registry import model_factory
@@ -169,7 +170,7 @@ async def _drive(config: WorkerConfig, state: Path, run: LocalRun, resume: bool,
                                 RouteTable(dict(config.routes)) if config.routes else None),
         connectors={c.name: c for c in config.connectors}, checkpoints=checkpoints,
         playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices), scrubber=config.scrubber(),
-        limits=config.limits, profiles=profiles, keep_artifacts=None, on_step=write_session)
+        metrics=HarnessMetrics(), limits=config.limits, profiles=profiles, keep_artifacts=None, on_step=write_session)
     attempt = uuid.uuid4().hex
     harness = {**run.harness, "resume": True} if resume else run.harness
     request = ExecutionRequest(run.process_id, attempt, ProcessSpec(run.objective, "harness", inputs=run.inputs,
