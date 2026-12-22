@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 license = "MIT"
 dependencies = [
     "praxis-runtime",
+    "certifi>=2024.7.4",
     "httpx>=0.28,<1",
     "uvicorn>=0.34,<1",
     "mcp>=1.20,<2",
@@ -22,7 +23,7 @@ praxis-harness = "praxis_harness.cli:main"
 techne = "techne.cli:main"
 
 [tool.uv.sources]
-praxis-runtime = { git = "https://github.com/KrasForge/Praxis.git", rev = "bd251331f505930eceecce236f019898cbe27618" }
+praxis-runtime = { git = "https://github.com/KrasForge/Praxis.git", rev = "d4353adeeb10e58be4b896d97416ed4d62ada477" }
 
 [dependency-groups]
 dev = ["pytest==9.0.3", "ruff==0.13.0", "mypy==1.18.1", "tiktoken>=0.12,<1"]
