@@ -106,7 +106,7 @@ def test_a_bridge_outside_a_trace_sends_no_header(tmp_path, collected):
         server = remote(headers)
         task, url = await started(server)
         bridge = Bridge({"remote": Connector("remote", "http", url=url)},
-                        GrantView(({"resource": "executor", "actions": ["execute"], "scope": "*"},)), tmp_path, Fence(1))
+                        GrantView(({"resource": "executor", "actions": ["execute"], "scope": "*"},)), Fence(1))
         await bridge.invoke("remote", "double", {"number": 1})
         await bridge.aclose()
         server.should_exit = True

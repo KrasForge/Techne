@@ -37,7 +37,7 @@ class Sandbox:
     """
 
     def __init__(self, workspace: Path, *, network: bool = False, isolation: LinuxIsolation | None = None,
-                 output_limit: int = 64 * 1024, environment: dict[str, str] | None = None,
+                 output_limit: int = 32 * 1024 * 1024, environment: dict[str, str] | None = None,
                  egress: EgressProxy | None = None):
         if network and egress is not None:
             raise ValueError("egress_proxy_needs_an_unshared_network")

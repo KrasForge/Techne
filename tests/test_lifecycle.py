@@ -226,7 +226,7 @@ def test_a_connector_uses_its_private_ca_and_client_certificate(pki, tmp_path):
     grants = GrantView(({"resource": "executor", "actions": ["execute"], "scope": "mcp:remote"},))
 
     async def invoke(url, **tls):
-        bridge = Bridge({"remote": Connector("remote", "http", url=url, **tls)}, grants, tmp_path, Fence(1))
+        bridge = Bridge({"remote": Connector("remote", "http", url=url, **tls)}, grants, Fence(1))
         try:
             return await bridge.invoke("remote", "double", {"number": 21})
         finally:

@@ -36,7 +36,7 @@ The stack already separates human interface, execution authority, verifiable kno
 │  • Linux container + Bubblewrap     │ │ NOESIS — Evidence & Memory Engine  │
 │  • Raw HTTP/SSE LLM streams         │ │  • Default Gateway (:8100/mcp)     │
 │    (advertises cancel + checkpoint) │◄┤  • noesis-catalog + 28 MCP servers │
-│  • Cache-frozen prefix + 8 tools    │ │  • Portable Evidence Bundles       │
+│  • Cache-frozen prefix + 9 tools    │ │  • Portable Evidence Bundles       │
 │  • Authority-filtered MCP MetaBridge├─┼─►• noesis-memory & Intake Modes    │
 └─────────────────┬───────────────────┘ └────────────────────────────────────┘
                   │ On native crash / binary analysis (capability-gated)
@@ -56,14 +56,15 @@ Praxis's built-in `ClaudeExecutor` and `DeepSeekExecutor` advertise no cancellat
 
 - **Physical confinement:** praxis-harness runs in an unprivileged container/namespace and spawns local tool commands inside Bubblewrap (`bwrap`). That turns `isolated_worker=True` into a physical guarantee and keeps model SDKs and transports out of Praxis's stdlib-only core.
 - **Hard cancellation and fencing:** driving LLM APIs (Anthropic, OpenAI, Gemini, DeepSeek, local vLLM/llama.cpp) over raw streaming HTTP allows an immediate stream abort plus SIGKILL of active `bwrap` children when Praxis cancels a run or revokes a worker fence.
-- **Prompt-cache invariance:** the system prompt and the 8 primitive tool schemas stay byte-identical for the whole run. Plan recitations, capability discoveries and `SKILL.md` runbooks are appended to the message tail only.
+- **Prompt-cache invariance:** the system prompt and the 9 primitive tool schemas stay byte-identical for the whole run. Plan recitations, capability discoveries and `SKILL.md` runbooks are appended to the message tail only.
 
-The 8 fixed primitives:
+The 9 fixed primitives:
 
 | Tool | Purpose |
 | --- | --- |
 | `workspace_exec` | Run an argv/command inside Bubblewrap over the staging Workspace. |
 | `workspace_fs` | Read, patch or hash files inside the staging Workspace. |
+| `read_artifact_slice` | Read any part of a result over 2 KiB by line or byte range. |
 | `noesis_gateway` | Everyday Noesis tools (ask, search, claims, coverage, memory). |
 | `discover_capabilities` | Query `noesis-catalog`, `modulo_mcp`, `laplace-mcp` and audit-core, filtered by the active Praxis Authority token. |
 | `invoke_capability` | Call any authorized MCP tool; outputs over 2 KiB spill to content-addressed Workspace files and return `{path, sha256, bytes, preview}`. |

@@ -12,7 +12,7 @@ It is a separate repository so that Praxis keeps zero runtime dependencies outsi
 
 - **HARNESS-01:** fenced RemoteExecutor worker daemon with hard cancel and Bubblewrap confinement.
 - **HARNESS-02:** prompt-cache-invariant LLM driver loop with frozen prefix assertions.
-- **HARNESS-03:** Authority-filtered 8-tool MCP meta-bridge with a workspace spill for large results.
+- **HARNESS-03:** Authority-filtered 9-tool MCP meta-bridge with a workspace spill for large results.
 - **HARNESS-04:** disposable subagent delegation through child ProcessSpec submission.
 - **HARNESS-05:** checkpointable runs and live mid-flight steering.
 - **HARNESS-06:** versioned playbook loader and model-routing telemetry.
@@ -59,11 +59,12 @@ A process picks its model with `metadata.harness.model = "<provider>/<model id>"
 
 ## Meta-bridge (HARNESS-03)
 
-The model always sees the same 8 tools (587 tokens, cl100k): `workspace_exec`, `workspace_fs`, `noesis_gateway`, `discover_capabilities`, `invoke_capability`, `attach_evidence`, `stage_effect`, `delegate_subprocess`. Their schemas are part of the frozen prefix, so connecting more servers never changes them.
+The model always sees the same 9 tools (768 tokens, cl100k): `workspace_exec`, `workspace_fs`, `read_artifact_slice`, `noesis_gateway`, `discover_capabilities`, `invoke_capability`, `attach_evidence`, `stage_effect`, `delegate_subprocess`. Their schemas are part of the frozen prefix, so connecting more servers never changes them.
 
 - **Discovery and invocation:** downstream MCP servers are `[mcp.<name>]` connectors over streamable HTTP or stdio. `discover_capabilities` searches them: a Noesis catalog through `catalog_search` (NOESIS-03), other servers through their own `tools/list`. A server behind a private CA gets `ca_file`, `client_certfile` and `client_keyfile` (mutual TLS). It returns compact rows; with `server` and `tool` it returns one input schema. `invoke_capability` calls a tool by name.
 - **Authority:** the kernel's grant view (Praxis `authority_json`) decides. A tool is reachable only through an `executor` grant with action `execute` and scope `mcp:<server>/<tool>`, `mcp:<server>` or `*`. Ungranted tools never appear in discovery, and invoking one fails with `capability_not_granted` before any connection opens.
-- **Spill:** a result over 2 KiB is written to `.praxis/artifacts/<sha256>.json` in the staging Workspace. The model gets `{path, sha256, byte_size, schema_summary, head_preview}` instead.
+- **Spill (TECHNE-202):** no tool result takes more than 2 KiB of the transcript, whichever tool it comes from. A larger one is written to `.praxis/artifacts/<sha256>.json` or `.txt` in the staging Workspace, and the model gets a `techne.spill-digest-v1` handle: `artifact://<sha256>`, size, a summary (keys, columns, or the lines with errors) and a preview, which for source code is its skeleton. `read_artifact_slice` reads any part of it (`artifact://<sha256>#lines=a..b` or `#bytes=a..b`). Before a workspace goes back to the kernel, the oldest artifacts over 4 MiB in total are dropped, because Praxis refuses bundles over 8 MiB. Commands may print up to 32 MiB.
+- **Skeletons:** `workspace_fs` with `op = "skeleton"` returns Python, Rust, C, C++, Java or Solidity source with each function body replaced by its line count.
 - **Records the kernel reads after verification:** `stage_effect` writes a `praxis.effect-proposal` v1 document to `.praxis/effects/`, validated with Praxis's own parser (ADR 0001). `attach_evidence` writes a claim with its citation locators to `.praxis/evidence/`. Praxis keeps everything under `.praxis/` out of canonical publication.
 - **Network:** `workspace_exec` gets the whole network only for a `network:connect` grant with scope `*`. For grants that name hosts (`api.example.org`, `*.example.org`) the sandbox keeps its empty network namespace and gets `HTTPS_PROXY`: a proxy in the worker, reached over a UNIX socket, that opens `CONNECT` tunnels to port 443 of exactly those hosts (`SSL_CERT_FILE` points at the public CAs) and answers `403 egress_not_granted` for everything else.
 - **Usage:** each turn reports `tokens`, `tool_calls`, `cache_read_input_tokens` and `cache_creation_input_tokens` to the kernel as `worker.usage` events, so they land in `ProcessResult.usage` and count against budgets. The executor advertises `resource_reporting`.

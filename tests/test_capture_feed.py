@@ -19,6 +19,7 @@ import pytest
 from praxis_harness.authority import GrantView
 from praxis_harness.bridge import Bridge, BridgeError, Connector
 from praxis_harness.fence import Fence
+from praxis_harness.tools import WorkspaceTools
 from techne.capture.archive import Archive
 from techne.capture.extract import AudioPipeline, SpectralDiarizer, extract_pdf
 from techne.capture.feed import Feed, FeedApplication, SQLiteSink
@@ -119,10 +120,11 @@ def test_techne_reads_a_bounded_verified_span_and_a_spilled_clip_over_mcp(tmp_pa
     workspace.mkdir()
 
     async def go():
-        bridge = Bridge({connector.name: connector}, grants, workspace, Fence(1))
+        bridge = Bridge({connector.name: connector}, grants, Fence(1))
         try:
             span = await bridge.invoke("techne-capture", "get_span", {"derived_id": paragraphs[0]["derived_id"]})
-            clip = await bridge.invoke("techne-capture", "extract_clip", {"derived_id": segments[1]["derived_id"]})
+            clip = json.loads(await WorkspaceTools(workspace, None, Fence(1), bridge).call("invoke_capability", {
+                "server": "techne-capture", "tool": "extract_clip", "arguments": {"derived_id": segments[1]["derived_id"]}}))
             try:
                 await bridge.invoke("techne-capture", "search_captures", {"query": "tariff"})
                 denied = None

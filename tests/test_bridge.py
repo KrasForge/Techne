@@ -8,12 +8,13 @@ import tiktoken
 from praxis.kernel.proposals import proposals_from_files
 
 from praxis_harness.authority import GrantView
-from praxis_harness.bridge import SPILL_BYTES, Bridge, BridgeError, Connector
+from praxis_harness.bridge import Bridge, BridgeError, Connector
 from praxis_harness.fence import Fence
 from praxis_harness.prefix import canonical
 from praxis_harness.providers.anthropic import AnthropicModel
 from praxis_harness.records import RecordError, attach_evidence, stage_effect
-from praxis_harness.tools import TOOL_SCHEMAS
+from praxis_harness.spill import SPILL_BYTES
+from praxis_harness.tools import TOOL_SCHEMAS, WorkspaceTools
 
 FIXTURE = str(Path(__file__).parent / "fixtures" / "fake_mcp.py")
 
@@ -37,7 +38,7 @@ def calls(log):
 def test_fixed_tool_footprint_stays_under_1800_tokens_whatever_is_connected():
     encoding = tiktoken.get_encoding("cl100k_base")
     tokens = len(encoding.encode(canonical(TOOL_SCHEMAS).decode()))
-    assert len(TOOL_SCHEMAS) == 8 and tokens < 1800, tokens
+    assert len(TOOL_SCHEMAS) == 9 and tokens < 1800, tokens
     head_alone, _ = AnthropicModel("m", "k").encode("SYS", TOOL_SCHEMAS, [{"role": "user", "content": "x"}])
     many = {f"server-{i}": Connector(f"server-{i}", "http", url=f"http://h/{i}") for i in range(40)}
     assert len(many) == 40  # connectors never change the schemas the model sees
@@ -48,7 +49,7 @@ def test_fixed_tool_footprint_stays_under_1800_tokens_whatever_is_connected():
 def test_discovery_hides_ungranted_tools_and_invocation_rejects_them_before_dispatch(tmp_path):
     log = tmp_path / "calls.log"
     grants = GrantView((grant("mcp:noesis-knowledge-engine"),))
-    bridge = Bridge(connectors(log), grants, tmp_path, Fence(1))
+    bridge = Bridge(connectors(log), grants, Fence(1))
 
     async def go():
         try:
@@ -71,15 +72,18 @@ def test_discovery_hides_ungranted_tools_and_invocation_rejects_them_before_disp
 
 def test_large_results_spill_to_a_content_addressed_workspace_file(tmp_path):
     log = tmp_path / "calls.log"
-    bridge = Bridge(connectors(log), GrantView((grant("*"),)), tmp_path, Fence(1))
+    bridge = Bridge(connectors(log), GrantView((grant("*"),)), Fence(1))
+
+    tools = WorkspaceTools(tmp_path, None, Fence(1), bridge)
 
     async def go():
         try:
-            return await bridge.invoke("noesis-knowledge-engine", "big_table", {})
+            return json.loads(await tools.call("invoke_capability", {
+                "server": "noesis-knowledge-engine", "tool": "big_table", "arguments": {}}))
         finally:
             await bridge.aclose()
     handle = asyncio.run(go())
-    assert set(handle) == {"path", "sha256", "byte_size", "schema_summary", "head_preview"}
+    assert set(handle) == {"schema", "uri", "path", "sha256", "byte_size", "lines", "schema_summary", "head_preview"}
     assert handle["path"].startswith(".praxis/artifacts/") and handle["byte_size"] > 190_000
     stored = (tmp_path / handle["path"]).read_bytes()
     assert len(json.loads(stored)["rows"]) == 1000
@@ -90,7 +94,7 @@ def test_large_results_spill_to_a_content_addressed_workspace_file(tmp_path):
 def test_a_revoked_fence_blocks_invocation(tmp_path):
     fence = Fence(1)
     fence.revoke("stale_worker_generation")
-    bridge = Bridge(connectors(tmp_path / "log"), GrantView((grant("*"),)), tmp_path, fence)
+    bridge = Bridge(connectors(tmp_path / "log"), GrantView((grant("*"),)), fence)
     with pytest.raises(Exception, match="stale_worker_generation"):
         asyncio.run(bridge.invoke("noesis-knowledge-engine", "search_datasets", {}))
 

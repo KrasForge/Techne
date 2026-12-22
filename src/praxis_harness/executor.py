@@ -23,12 +23,14 @@ from praxis_harness.playbooks import PlaybookError, PlaybookLibrary, compose
 from praxis_harness.prefix import PrefixMutationError, freeze_head
 from praxis_harness.routing import Price, RoutingError, harness_options
 from praxis_harness.sandbox import Sandbox
+from praxis_harness.spill import prune
 from praxis_harness.telemetry import TELEMETRY_DIR, TurnTelemetry, cache_hit_ratio
 from praxis_harness.tools import TOOL_SCHEMAS, ToolError, WorkspaceTools
 
 SYSTEM_PROMPT = ("You are a Praxis worker. Complete the objective using the workspace tools. "
                  "Work only inside the staging workspace; your result is verified independently before it is committed.")
 CANCEL_GRACE_S = 0.2
+KEEP_ARTIFACTS = 4 * 1024 * 1024  # Praxis refuses a workspace bundle over 8 MiB, results included
 
 
 def _loop_running() -> bool:
@@ -168,7 +170,7 @@ class AgentExecutor:
             return ControlResult(True, False, "checkpoint_integrity_failed")
         self.requests[request.attempt_id] = request
         self.sandboxes[request.attempt_id] = sandbox
-        bridge = Bridge(self.connectors, grants, path, self.fence) if self.connectors else None
+        bridge = Bridge(self.connectors, grants, self.fence) if self.connectors else None
         async def delegate(arguments: dict[str, Any]) -> dict[str, Any]:
             return await self._delegate(request.attempt_id, arguments)
         tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None)
@@ -194,6 +196,8 @@ class AgentExecutor:
                 # Turn boundary: steering joins the tail, then the state is checkpointed.
                 for steer_seq, body in self.checkpoints.steers_after(request.process_id, steer_seq):
                     messages.append({"role": "user", "content": body})
+                if request.attempt_id in self.pausing:
+                    prune(tools.workspace, KEEP_ARTIFACTS)  # before the digest that a resume has to match
                 boundary = RunSnapshot(request.process_id, done, prefix, tuple(messages),
                                        workspace_digest(tools.workspace), steer_seq)
                 self.fence.check()  # never persist state after this generation was superseded
@@ -210,6 +214,7 @@ class AgentExecutor:
                                  "tool_calls": [{"call_id": c.call_id, "name": c.name, "arguments": c.arguments}
                                                 for c in turn.tool_calls]})
                 if not turn.tool_calls:
+                    prune(tools.workspace, KEEP_ARTIFACTS)
                     return Outcome(OutcomeStatus.COMPLETED, "harness_completed",
                                    stdout=self.redaction.scrub(turn.text[: self.max_output]))
                 for call in turn.tool_calls:
@@ -219,6 +224,7 @@ class AgentExecutor:
                         content = json.dumps({"error": exc.code})
                     content = self.redaction.scrub(content)  # a printed secret never reaches the model
                     messages.append({"role": "tool", "call_id": call.call_id, "name": call.name, "content": content})
+            prune(tools.workspace, KEEP_ARTIFACTS)
             return Outcome(OutcomeStatus.PARTIAL, "harness_turn_limit")
         except PrefixMutationError as exc:
             tools.sandbox.kill_all()
