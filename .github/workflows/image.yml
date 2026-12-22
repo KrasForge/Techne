@@ -9,7 +9,7 @@ permissions: {}
 jobs:
   image:
     permissions: {contents: read, packages: write, id-token: write}
-    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@roadmap/supply
+    uses: KrasForge/Oikos/.github/workflows/publish-image.yml@main
     with:
       image: techne
       # The example configuration is accepted, and a command really runs inside Bubblewrap as the
