@@ -10,17 +10,22 @@ Workspace and replaced by a handle, so they never enter the transcript inline.
 import hashlib
 import json
 import re
+import ssl
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+import httpx
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamablehttp_client
+from mcp.shared._httpx_utils import McpHttpClientFactory
 
 from praxis_harness.authority import GrantView
 from praxis_harness.fence import Fence
+from praxis_harness.tls import ClientTLS
+from praxis_harness.tracing import TracedClient
 
 SPILL_BYTES = 2048
 SPILL_DIR = ".praxis/artifacts"  # under .praxis/: kept out of canonical publication by Praxis
@@ -44,8 +49,15 @@ class Connector:
     command: tuple[str, ...] = ()
     bearer: str | None = None
     discovery: str = "live"
+    ca_file: str | None = None  # private CA and client certificate for mutual TLS
+    client_certfile: str | None = None
+    client_keyfile: str | None = None
 
     def __post_init__(self) -> None:
+        if (self.client_certfile is None) != (self.client_keyfile is None):
+            raise ValueError(f"connector {self.name}: client_certfile and client_keyfile go together")
+        if self.tls_files and not (self.url or "").startswith("https://"):
+            raise ValueError(f"connector {self.name}: TLS files need an https url")
         if self.transport not in ("http", "stdio"):
             raise ValueError(f"connector {self.name}: transport must be http or stdio")
         if self.transport == "http" and not self.url:
@@ -55,9 +67,25 @@ class Connector:
         if self.discovery not in ("catalog", "live", "none"):
             raise ValueError(f"connector {self.name}: discovery must be catalog, live or none")
 
+    @property
+    def tls_files(self) -> tuple[str, ...]:
+        return tuple(f for f in (self.ca_file, self.client_certfile, self.client_keyfile) if f)
+
 
 def _terms(query: str) -> list[str]:
     return [t for t in re.split(r"[^a-z0-9]+", query.lower()) if len(t) > 1]
+
+
+def http_client_factory(connector: Connector) -> McpHttpClientFactory:
+    """The MCP SDK's own settings, plus the connector's certificates as they are now, and a span per request."""
+    def create(headers: dict[str, str] | None = None, timeout: httpx.Timeout | None = None,
+               auth: httpx.Auth | None = None) -> httpx.AsyncClient:
+        verify: ssl.SSLContext | bool = True
+        if connector.tls_files:
+            verify = ClientTLS(connector.ca_file, connector.client_certfile, connector.client_keyfile).context()
+        return TracedClient(forward=True, headers=headers, timeout=timeout or httpx.Timeout(30.0, read=300.0),
+                            auth=auth, verify=verify)
+    return create
 
 
 def schema_summary(value: Any) -> Any:
@@ -108,7 +136,8 @@ class Bridge:
         if connector.transport == "http":
             assert connector.url is not None
             headers = {"Authorization": f"Bearer {connector.bearer}"} if connector.bearer else None
-            read, write, _ = await self.stack.enter_async_context(streamablehttp_client(connector.url, headers=headers))
+            read, write, _ = await self.stack.enter_async_context(streamablehttp_client(
+                connector.url, headers=headers, httpx_client_factory=http_client_factory(connector)))
         else:
             params = StdioServerParameters(command=connector.command[0], args=list(connector.command[1:]))
             read, write = await self.stack.enter_async_context(stdio_client(params))

@@ -16,6 +16,7 @@ from praxis.remote.asgi import WorkerApplication
 from praxis.remote.heartbeat import WorkerCapabilities
 from praxis.kernel.secrets import SecretProvider
 from praxis.observability.redaction import RedactionPolicy
+from praxis.observability.spans import ServerSpans, pattern
 from praxis.remote.node import WorkerNode
 from praxis.remote.secrets import WorkerSecrets
 from praxis.remote.workers import Worker
@@ -34,6 +35,29 @@ from praxis_harness.routing import Price
 
 WORKER_FEATURES = frozenset({"dispatch", "events", "results", "cancel", "reconnect"})
 STEER_ROUTE = "/v1/worker/steer"
+PAUSE_GRACE_S = 15.0
+ROUTE_WORDS = frozenset({"v1", "worker", "steer"})
+QUIET_PATHS = frozenset({"/v1/worker"})
+
+
+class LedgerNode(WorkerNode):
+    """Praxis's worker node, which also knows what the kernel still has to fetch.
+
+    An execution is open from its dispatch until a poll has carried its result, so a worker that
+    drains does not leave with a finished result nobody read.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any):
+        super().__init__(*args, **kwargs)
+        self.open: set[str] = set()
+
+    async def rpc(self, data: dict[str, Any], credential: str) -> dict[str, Any]:
+        reply = await super().rpc(data, credential)
+        if data.get("operation") == "dispatch" and not reply.get("duplicate"):
+            self.open.add(str(reply["execution_id"]))
+        elif data.get("operation") == "poll" and reply.get("result") is not None:
+            self.open.discard(str(reply["execution_id"]))
+        return reply
 
 
 class HarnessApplication:
@@ -113,7 +137,9 @@ class HarnessWorker:
         self.worker: Worker | None = None
         self.fence: Fence | None = None
         self.executor: AgentExecutor | None = None
-        self.node: WorkerNode | None = None
+        self.node: LedgerNode | None = None
+        self.draining = False
+        self._beat = asyncio.Lock()
         self.store: SQLiteStore | None = None
         self._task: asyncio.Task[None] | None = None
 
@@ -138,7 +164,7 @@ class HarnessWorker:
         workspaces = LocalWorkspaces(self.data_dir / "workspaces")
         self.store = SQLiteStore(self.data_dir / "worker.db")
         self.executor = self.build_executor(workspaces, CheckpointStore(self.store))
-        self.node = WorkerNode(worker, self.store, workspaces,
+        self.node = LedgerNode(worker, self.store, workspaces,
                                {self.executor.name: self.executor}, self._authenticate,
                                secrets=self.secrets, redaction=self.redaction)
         self.renewed_at = self.clock()
@@ -190,12 +216,17 @@ class HarnessWorker:
 
     def capabilities(self) -> WorkerCapabilities:
         assert self.executor is not None
-        capacity = 0 if self.fence is None or self.fence.revoked else self.capacity
+        capacity = 0 if self.fence is None or self.fence.revoked or self.draining else self.capacity
+        # Praxis fences a worker whose advertisement changes under the same version.
         return WorkerCapabilities((self.executor.descriptor,), frozenset({"local"}), capacity,
-                                  self.locality, WORKER_FEATURES)
+                                  self.locality, WORKER_FEATURES, version=2 if self.draining else 1)
 
     async def heartbeat(self) -> bool:
         """Renew the lease once. Returns False once the fence is revoked."""
+        async with self._beat:  # one at a time: Praxis refuses sequences that arrive out of order
+            return await self._heartbeat()
+
+    async def _heartbeat(self) -> bool:
         if self.worker is None or self.fence is None:
             raise RuntimeError("worker_not_registered")
         if self.fence.revoked:
@@ -217,10 +248,33 @@ class HarnessWorker:
         while await self.heartbeat():
             await asyncio.sleep(self.heartbeat_seconds)
 
-    def app(self) -> HarnessApplication:
+    def app(self) -> ServerSpans:
         if self.node is None:
             raise RuntimeError("worker_not_registered")
-        return HarnessApplication(self, WorkerApplication(self.node))
+        # Polls carry no trace and get no span; the dispatch does.
+        return ServerSpans(HarnessApplication(self, WorkerApplication(self.node)), pattern(ROUTE_WORDS), QUIET_PATHS)
+
+    async def drain(self, seconds: float) -> bool:
+        """Stop taking work, and keep the lease until the kernel has every result.
+
+        After ``seconds``, attempts still running are paused: each ends at its next turn boundary with
+        ``harness_paused`` and a stored checkpoint. Returns whether everything was handed over.
+        """
+        assert self.node is not None and self.executor is not None
+        self.draining = True
+        await self.heartbeat()  # capacity 0, now rather than at the next beat
+        if await self._handed_over(seconds):
+            return True
+        for dispatch in list(self.node.running.values()):
+            self.executor.pause(dispatch.attempt_id)
+        return await self._handed_over(PAUSE_GRACE_S)
+
+    async def _handed_over(self, seconds: float) -> bool:
+        assert self.node is not None and self.fence is not None
+        until = self.clock() + seconds
+        while self.node.open and not self.fence.revoked and self.clock() < until:
+            await asyncio.sleep(0.05)
+        return not self.node.open
 
     def start_heartbeats(self) -> None:
         self._task = asyncio.create_task(self.run_heartbeats())

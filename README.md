@@ -28,6 +28,12 @@ A worker hosts the `harness` executor behind Praxis's own worker node (`praxis.r
 - **Isolation:** `workspace_exec` runs under Praxis's `LinuxIsolation` (Bubblewrap): empty root, read-only runtime mounts, private `/tmp`, all namespaces unshared, the staging Workspace as the only writable bind.
 - **Hard cancel:** `cancel` SIGKILLs every sandbox process group and cancels the run task, which aborts the in-flight model request. Tests assert both happen within 250 ms.
 
+- **Drain:** on SIGTERM the worker advertises no capacity, keeps renewing its lease and stays up until the kernel has fetched every result, for at most `drain_seconds` (default 90). Attempts still running then are paused at their next turn boundary (`harness_paused`, checkpoint stored), with another 15 seconds for that. Give the supervisor a longer stop timeout, for example 120 seconds. A second signal ends the worker at once.
+- **Exit code:** 0 after a drain. 1 when the fence is lost, because that generation never comes back: let a supervisor restart the worker, and keep `data_dir`, which holds the generation to replace.
+- **Mutual TLS:** `registry_ca_file`, `registry_client_certfile` and `registry_client_keyfile` for the connection to the host, `[server]` `tls_*` for the listener. Renewed certificate files are used without a restart; a changed `tls_client_ca` needs one.
+- **Traces:** the worker continues the W3C trace of a dispatch: a server span for it, and a client span for every MCP and model request of the run. MCP servers get the `traceparent` header, model providers do not. Spans are exported to `OTEL_EXPORTER_OTLP_ENDPOINT` (OTLP/HTTP) when it is set. Commands in the sandbox are not traced.
+- **Identity:** `worker_id`, or `worker_id_env` to take it from a variable such as a pod's name.
+
 ```sh
 uv sync
 cp examples/worker.toml worker.toml   # edit, then export the two token variables
@@ -55,11 +61,11 @@ A process picks its model with `metadata.harness.model = "<provider>/<model id>"
 
 The model always sees the same 8 tools (587 tokens, cl100k): `workspace_exec`, `workspace_fs`, `noesis_gateway`, `discover_capabilities`, `invoke_capability`, `attach_evidence`, `stage_effect`, `delegate_subprocess`. Their schemas are part of the frozen prefix, so connecting more servers never changes them.
 
-- **Discovery and invocation:** downstream MCP servers are `[mcp.<name>]` connectors over streamable HTTP or stdio. `discover_capabilities` searches them: a Noesis catalog through `catalog_search` (NOESIS-03), other servers through their own `tools/list`. It returns compact rows; with `server` and `tool` it returns one input schema. `invoke_capability` calls a tool by name.
+- **Discovery and invocation:** downstream MCP servers are `[mcp.<name>]` connectors over streamable HTTP or stdio. `discover_capabilities` searches them: a Noesis catalog through `catalog_search` (NOESIS-03), other servers through their own `tools/list`. A server behind a private CA gets `ca_file`, `client_certfile` and `client_keyfile` (mutual TLS). It returns compact rows; with `server` and `tool` it returns one input schema. `invoke_capability` calls a tool by name.
 - **Authority:** the kernel's grant view (Praxis `authority_json`) decides. A tool is reachable only through an `executor` grant with action `execute` and scope `mcp:<server>/<tool>`, `mcp:<server>` or `*`. Ungranted tools never appear in discovery, and invoking one fails with `capability_not_granted` before any connection opens.
 - **Spill:** a result over 2 KiB is written to `.praxis/artifacts/<sha256>.json` in the staging Workspace. The model gets `{path, sha256, byte_size, schema_summary, head_preview}` instead.
 - **Records the kernel reads after verification:** `stage_effect` writes a `praxis.effect-proposal` v1 document to `.praxis/effects/`, validated with Praxis's own parser (ADR 0001). `attach_evidence` writes a claim with its citation locators to `.praxis/evidence/`. Praxis keeps everything under `.praxis/` out of canonical publication.
-- **Network:** `workspace_exec` gets the network only for a `network:connect` grant with scope `*`. Bubblewrap can't restrict it to one host, so a host-scoped grant stays closed.
+- **Network:** `workspace_exec` gets the whole network only for a `network:connect` grant with scope `*`. For grants that name hosts (`api.example.org`, `*.example.org`) the sandbox keeps its empty network namespace and gets `HTTPS_PROXY`: a proxy in the worker, reached over a UNIX socket, that opens `CONNECT` tunnels to port 443 of exactly those hosts (`SSL_CERT_FILE` points at the public CAs) and answers `403 egress_not_granted` for everything else.
 - **Usage:** each turn reports `tokens`, `tool_calls`, `cache_read_input_tokens` and `cache_creation_input_tokens` to the kernel as `worker.usage` events, so they land in `ProcessResult.usage` and count against budgets. The executor advertises `resource_reporting`.
 
 ## Delegation (HARNESS-04)
