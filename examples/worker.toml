@@ -60,6 +60,16 @@ api_key_env = "ANTHROPIC_API_KEY"
 # sha256 = "<sha256 of the file>"
 # version = "3"
 
+# The hardware-engineer profile: this playbook, the morphe connector below, a route for its task class, and
+# grants for mcp:morphe/<tool> (leave out verify_and_pack_fabrication unless the process may pack files).
+# [playbooks.hardware-engineer]
+# path = "/etc/praxis-harness/playbooks/hardware-engineer.md"      # examples/playbooks/hardware-engineer.md
+# sha256 = "0b0544f185f0fcd02988de3276b39f5ffcb59428c2c71ba5aa0c541daff9d10b"
+# version = "1"
+#
+# [routing.hardware-engineer]
+# models = ["anthropic/claude-sonnet-5-5"]
+
 # Downstream MCP servers for the meta-bridge. A process reaches a tool only through a Praxis
 # executor grant with scope "mcp:<server>/<tool>", "mcp:<server>" or "*".
 [mcp.noesis-catalog]              # discovery for every Noesis server (catalog_search / catalog_schema)
@@ -90,3 +100,9 @@ discovery = "none"
 # GITHUB_TOKEN = "service/github"
 # [secrets.sources]                # secret name -> worker environment variable holding the value
 # "service/github" = "PRAXIS_HARNESS_SECRET_GITHUB"
+
+# [mcp.morphe]                    # hardware gates (KrasForge/Morphe, morphe-mcp)
+# transport = "http"
+# url = "http://127.0.0.1:8250/mcp"
+# bearer_env = "MORPHE_MCP_TOKEN"
+# discovery = "live"
