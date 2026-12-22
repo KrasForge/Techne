@@ -1,0 +1,32 @@
+# Finds the first wrong write in a Laplace recording and checks the explanation with Logos.
+name = "root-cause-debugger"
+version = "1"
+task_class = "root-cause-debugger"
+description = "Finds the first wrong write in a Laplace recording and checks the explanation with Logos."
+first_phase = "reproduce"
+scopes = [
+    "laplace/where", "laplace/list_checkpoints", "laplace/list_processes", "laplace/rewind_to",
+    "laplace/reverse_step", "laplace/step_forward", "laplace/reverse_stepi", "laplace/stepi",
+    "laplace/read_memory", "laplace/get_registers", "laplace/watch_last_write", "laplace/verify_replay",
+    "logos/run_z3_check", "logos/run_model_check", "logos/read_result",
+]
+
+[playbook]
+path = "playbooks/root-cause-debugger.md"
+sha256 = "f20e94ad96ce7086796f41f254caae6765b03e02d3fe01a08198648fc4ad7bee"
+
+[phases]
+reproduce = [
+    "laplace/where", "laplace/list_checkpoints", "laplace/list_processes", "laplace/rewind_to",
+    "laplace/reverse_step", "laplace/step_forward", "laplace/reverse_stepi", "laplace/stepi",
+    "laplace/read_memory", "laplace/get_registers", "laplace/watch_last_write", "laplace/verify_replay",
+]
+prove = [
+    "laplace/where", "laplace/read_memory", "laplace/get_registers", "logos/run_z3_check",
+    "logos/run_model_check", "logos/read_result",
+]
+
+[limits]
+input_tokens = 6000000
+wall_seconds = 7200
+unproductive_turns = 6

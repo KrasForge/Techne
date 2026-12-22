@@ -297,7 +297,8 @@ def _run(args: argparse.Namespace) -> int:
     from praxis_harness.local import drive, parse_grant, plan
 
     config = _harness_config(args.config)
-    harness: dict[str, Any] = {} if args.model is None else {"model": args.model}
+    harness: dict[str, Any] = {k: v for k, v in (("profile", args.profile), ("phase", args.phase), ("model", args.model))
+                               if v is not None}
     if args.limit:
         harness["limits"] = _pairs(args.limit)
     run = plan(config, args.config, args.state, args.workspace, args.objective, process_id=args.id, harness=harness,
@@ -311,7 +312,8 @@ def _resume(args: argparse.Namespace) -> int:
 
     run = LocalRun.load(args.state, args.process)
     config = _harness_config(args.config or Path(run.config))
-    return _report(run, asyncio.run(drive(config, args.state, run, resume=True, message=args.message)), args.state)
+    return _report(run, asyncio.run(drive(config, args.state, run, resume=True, phase=args.phase, message=args.message)),
+                   args.state)
 
 
 def _cost(args: argparse.Namespace) -> int:
@@ -411,6 +413,8 @@ def _add_harness(commands: Any, handlers: dict[tuple[str, str], Handler]) -> Non
     run.add_argument("--config", type=Path, required=True, help="worker.toml; registry and kernel settings are not needed")
     run.add_argument("--workspace", type=Path, default=Path("."))
     run.add_argument("--id", help="process id (default: random)")
+    run.add_argument("--profile", help="a profile of the config's profiles_dir; its tools are granted to the run")
+    run.add_argument("--phase", help="phase of the profile to start in")
     run.add_argument("--model", help="<provider>/<model id>")
     run.add_argument("--grant", action="append", default=[], metavar="RESOURCE:ACTION:SCOPE",
                      help="e.g. executor:execute:mcp:noesis/search or network:connect:api.example.org")
@@ -421,6 +425,7 @@ def _add_harness(commands: Any, handlers: dict[tuple[str, str], Handler]) -> Non
     resume = add("resume", _resume, "continue a run where it stopped; no finished tool call runs again")
     resume.add_argument("process")
     resume.add_argument("--config", type=Path, help="default: the one the run was started with")
+    resume.add_argument("--phase", help="go on in another phase of the profile")
     resume.add_argument("--message", help="guidance to add")
     state(resume)
     cost = add("cost", _cost, "tokens, cache use and USD per run")
@@ -431,7 +436,7 @@ def _add_harness(commands: Any, handlers: dict[tuple[str, str], Handler]) -> Non
     replay.add_argument("process")
     replay.add_argument("--session", action="store_true", help="print its techne.session-v2 document instead")
     state(replay)
-    add("check", _check, "check a config: sandbox, TLS files, playbooks").add_argument(
+    add("check", _check, "check a config: sandbox, TLS files, playbooks, profiles").add_argument(
         "--config", type=Path, required=True)
     evaluate = add("eval", _eval, "rank models from the runs' telemetry files, offline")
     evaluate.add_argument("telemetry", type=Path, nargs="+", help=".jsonl files, or directories to search")

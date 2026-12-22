@@ -1,0 +1,20 @@
+# Changes a parametric design until its Morphe checks pass.
+# Chora has no published server to take tool names from, so none of its tools are listed. Packing files for
+# fabrication (morphe/verify_and_pack_fabrication) is a release step and left out on purpose.
+name = "hardware-engineer"
+version = "1"
+task_class = "hardware-engineer"
+description = "Changes a parametric design until its Morphe checks pass."
+scopes = [
+    "morphe/build_parametric_cad", "morphe/check_assembly_interference", "morphe/render_orthographic_views",
+    "morphe/run_eda_checks", "morphe/audit_bom",
+]
+
+[playbook]
+path = "playbooks/hardware-engineer.md"
+sha256 = "0b0544f185f0fcd02988de3276b39f5ffcb59428c2c71ba5aa0c541daff9d10b"
+
+[limits]
+input_tokens = 4000000
+wall_seconds = 7200
+unproductive_turns = 4

@@ -1,6 +1,6 @@
 """Hard ceilings for a run (TECHNE-208): input tokens, USD, wall-clock time and turns without progress.
 
-The worker's ``[limits]`` and the process's ``metadata.harness.limits`` combine to the strictest.
+The worker's ``[limits]``, a profile's and the process's ``metadata.harness.limits`` combine to the strictest.
 Token and cost ceilings are checked before a model request. The transcript only grows, so the next request
 costs at least the input of the last one: a request that cannot fit is never sent.
 """

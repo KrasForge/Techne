@@ -6,10 +6,13 @@ import signal
 import subprocess
 import sys
 import time
+from pathlib import Path
 
 from conftest import requires_bwrap
 from prefix_cache_server import PrefixCacheServer
 
+ROOT = Path(__file__).parents[1]
+SUITE = Path(__file__).parent / "fixtures" / "suite_mcp.py"
 
 
 def techne(*argv, cwd, state=True):
@@ -26,12 +29,18 @@ def config(tmp_path, url, extra=""):
     (tmp_path / "work").mkdir(exist_ok=True)
     (tmp_path / "worker.toml").write_text(f"""
 default_model = "mock/m"
+profiles_dir = "{ROOT / 'profiles'}"
 [providers.mock]
 kind = "openai_chat"
 base_url = "{url}"
 [prices."mock/m"]
 input = 1000.0
-{extra}""")
+{extra}""" + "".join(f"""
+[mcp.{name}]
+transport = "stdio"
+command = ["{sys.executable}", "{SUITE}", "{name}", "{tmp_path / 'log'}"]
+discovery = "live"
+""" for name in ("laplace", "logos")))
 
 
 def served(tmp_path, script, use, extra=""):
@@ -40,6 +49,28 @@ def served(tmp_path, script, use, extra=""):
             config(tmp_path, server.url, extra)
             return await asyncio.to_thread(use, server)
     return asyncio.run(go())
+
+
+def invoke(server, tool):
+    return ("tool", "invoke_capability", {"server": server, "tool": tool, "arguments": {}})
+
+
+@requires_bwrap
+def test_a_profile_run_moves_to_its_next_phase_on_resume(tmp_path):
+    script = [invoke("laplace", "where"), invoke("logos", "run_z3_check"), ("text", "reproduced"),
+              invoke("logos", "run_z3_check"), ("text", "proved")]
+
+    def use(server):
+        first = finished(techne("run", "why did it crash", "--config", "worker.toml", "--workspace", "work", "--id", "j",
+                                "--profile", "root-cause-debugger", cwd=tmp_path))
+        second = finished(techne("resume", "j", "--phase", "prove", cwd=tmp_path))
+        return first, second, server.bodies
+    first, second, bodies = served(tmp_path, script, use)
+    assert first[:2] == (0, "reproduced\n") and second[:2] == (0, "proved\n"), (first, second)
+    results = [json.loads(m["content"]) for m in bodies[-1]["messages"] if m["role"] == "tool"]
+    assert results == [{"ok": "where"}, {"error": "capability_not_in_phase"}, {"ok": "run_z3_check"}]
+    assert len({json.dumps([b["tools"], b["messages"][0]]) for b in bodies}) == 1  # one frozen head for both
+    assert finished(techne("run", "again", "--config", "worker.toml", "--workspace", "work", "--id", "j", cwd=tmp_path))[0] == 2
 
 
 @requires_bwrap

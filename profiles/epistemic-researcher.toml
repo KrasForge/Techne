@@ -1,0 +1,19 @@
+# Answers questions from Noesis evidence and published Metron data, read-only.
+name = "epistemic-researcher"
+version = "1"
+task_class = "epistemic-researcher"
+description = "Answers questions from Noesis evidence and published Metron data, read-only."
+scopes = [
+    "noesis/search", "noesis/documents", "noesis/claims", "noesis/coverage", "noesis/inspect_source",
+    "noesis/ask", "metron/list_assets_and_lineage", "metron/get_contract_and_schema",
+    "metron/query_published_vintage",
+]
+
+[playbook]
+path = "playbooks/epistemic-researcher.md"
+sha256 = "29ada597247687a1457a7b99578d8ba8c81bea3d85b9df22ef74bea67262ad4b"
+
+[limits]
+input_tokens = 4000000
+wall_seconds = 3600
+unproductive_turns = 5
