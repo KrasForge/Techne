@@ -88,7 +88,7 @@ A process names secrets only by identifier; values stay on the worker. Configure
 
 - **Granted only:** Praxis `WorkerSecrets` resolves a binding only when the kernel's grant view gives the process `secret:read` for that name. Ungranted bindings are never resolved.
 - **Sandbox only:** values go into the environment of `workspace_exec` commands, which otherwise see only `PATH`, `HOME`, `LANG` and `TMPDIR` and never the worker's own tokens.
-- **Scrubbed everywhere else:** they're removed from every tool result before it enters the transcript, and from outcomes and events before the worker journals or sends them.
+- **Scrubbed everywhere (TECHNE-206):** every tool result, the model's own text, steering and the final output. A finding becomes `[REDACTED:<kind>:<sha8>]`. Besides the values this worker holds, it finds common key formats, bearer tokens, private keys, RPC URLs with a key, BIP-39 mnemonics, and random values assigned to names such as `api_key`.
 
 ## Checkpoints and steering (HARNESS-05)
 

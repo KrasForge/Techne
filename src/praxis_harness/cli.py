@@ -19,6 +19,7 @@ from praxis_harness.playbooks import PlaybookEntry, PlaybookError, PlaybookLibra
 from praxis_harness.providers.registry import ProviderConfig, model_factory
 from praxis_harness.routing import Price, Route, RouteTable
 from praxis_harness.sandbox import Sandbox
+from praxis_harness.scrub import SecretScrubber
 from praxis_harness.secrets import EnvironmentSecrets
 from praxis_harness.tls import ClientTLS, RegistryTransport, follow_server_certificate
 from praxis_harness.worker import HarnessWorker
@@ -52,6 +53,11 @@ class WorkerConfig:
     playbooks: tuple[PlaybookEntry, ...] = ()
     routes: tuple[tuple[str, Route], ...] = ()
     prices: tuple[tuple[str, Price], ...] = ()
+
+    def scrubber(self) -> SecretScrubber:
+        """Knows every credential of this worker, so none of them can reach a transcript or a log."""
+        return SecretScrubber(s for s in (self.registry_token, self.kernel_token, *(p.api_key for p in self.providers),
+                                          *(c.bearer for c in self.connectors)) if s)
 
 
 def load_config(path: Path, environ: dict[str, str] | None = None) -> WorkerConfig:
@@ -158,7 +164,8 @@ async def serve(config: WorkerConfig) -> int:
                            connectors={c.name: c for c in config.connectors},
                            secret_provider=EnvironmentSecrets(dict(config.secret_sources)) if config.secret_sources else None,
                            secret_bindings=dict(config.secret_bindings),
-                           playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices))
+                           playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices),
+                           scrubber=config.scrubber())
     registered = await worker.register()
     print(f"registered {registered.worker_id} generation {registered.generation}", file=sys.stderr)
     worker.start_heartbeats()

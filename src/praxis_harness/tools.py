@@ -1,4 +1,4 @@
-"""The fixed tools of a run. Whatever one returns is held to 2 KiB."""
+"""The fixed tools of a run. Whatever one returns is scrubbed of secrets and then held to 2 KiB."""
 
 import asyncio
 import hashlib
@@ -12,11 +12,12 @@ from praxis_harness.fence import Fence
 from praxis_harness.prefix import canonical_tools
 from praxis_harness.records import RecordError, attach_evidence, stage_effect
 from praxis_harness.sandbox import Sandbox
+from praxis_harness.scrub import SecretScrubber
 from praxis_harness.skeleton import SkeletonError, language_of, skeletonize
 from praxis_harness.spill import SPILL_BYTES, SpillError, read_slice, size, spill
 
 MAX_READ = 32 * 1024 * 1024
-IN_THREAD = 64 * 1024  # larger results are spilled off the event loop, which has to stay cancellable
+IN_THREAD = 64 * 1024  # larger results are scrubbed and spilled off the event loop, which has to stay cancellable
 MAX_WRITE = 4 * 1024 * 1024
 
 OBJ: dict[str, Any] = {"type": "object"}
@@ -86,16 +87,17 @@ def _weight(value: Any) -> int:
 class WorkspaceTools:
     def __init__(self, workspace: Path, sandbox: Sandbox, fence: Fence, bridge: Bridge | None = None,
                  delegate: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]] | None = None, *,
-                 saved: Callable[[int], None] | None = None):
+                 scrubber: SecretScrubber | None = None, saved: Callable[[int], None] | None = None):
         self.workspace = workspace.resolve()
         self.sandbox = sandbox
         self.fence = fence
         self.bridge = bridge
         self.delegate = delegate
+        self.scrubber = scrubber or SecretScrubber()
         self.saved = saved
 
     async def call(self, name: str, arguments: dict[str, Any]) -> str:
-        """The result as the transcript gets it: at most 2 KiB."""
+        """The result as the transcript gets it: scrubbed, and at most 2 KiB."""
         result = await self._dispatch(name, arguments)
         hint = str(arguments.get("path", "")) if name == "workspace_fs" else ""
         if _weight(result) > IN_THREAD:
@@ -105,6 +107,7 @@ class WorkspaceTools:
         return json.dumps(result, ensure_ascii=False)
 
     def _contain(self, name: str, result: Any, hint: str) -> Any:
+        result = self.scrubber.scrub(result)
         if name == "delegate_subprocess" and isinstance(result, dict) and "lanes" in result:
             return result  # the reducer already holds a fan-out to its own limit
         if size(result) <= SPILL_BYTES:

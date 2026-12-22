@@ -25,6 +25,7 @@ from praxis_harness.playbooks import PlaybookError, PlaybookLibrary, compose
 from praxis_harness.prefix import PrefixMutationError, freeze_head
 from praxis_harness.routing import Price, RoutingError, harness_options
 from praxis_harness.sandbox import Sandbox
+from praxis_harness.scrub import SecretScrubber
 from praxis_harness.spill import prune
 from praxis_harness.telemetry import TELEMETRY_DIR, TurnTelemetry, cache_hit_ratio
 from praxis_harness.tools import TOOL_SCHEMAS, ToolError, WorkspaceTools
@@ -65,7 +66,8 @@ class AgentExecutor:
                  sandbox_for: Callable[[ExecutionRequest, Any], Sandbox] | None = None,
                  connectors: dict[str, Connector] | None = None, secret_bindings: dict[str, str] | None = None,
                  redaction: RedactionPolicy | None = None, checkpoints: CheckpointStore | None = None,
-                 playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None):
+                 playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
+                 scrubber: SecretScrubber | None = None):
         self.workspaces = workspaces
         self.fence = fence
         self.model_for = model_for
@@ -86,6 +88,7 @@ class AgentExecutor:
         self.checkpoints = checkpoints or CheckpointStore(SQLiteStore(workspaces.root / "checkpoints.db"))
         self.playbooks = playbooks or PlaybookLibrary()
         self.prices = dict(prices or {})
+        self.scrubber = scrubber or SecretScrubber()
         self.pausing: set[str] = set()
         self.snapshots: dict[str, RunSnapshot] = {}
         fence.on_revoke(self._revoked)
@@ -114,7 +117,10 @@ class AgentExecutor:
     def _secret_environment(self, request: ExecutionRequest) -> dict[str, str]:
         if self.secrets is None or not self.secret_bindings:
             return {}
-        return self.secrets(request, self.secret_bindings)
+        values = self.secrets(request, self.secret_bindings)
+        for value in values.values():
+            self.scrubber.register(value)
+        return values
 
     def bind_kernel_requests(self, requester: Callable[[str, str, dict[str, Any]], Awaitable[dict[str, Any]]]) -> None:
         """Praxis ``KernelRequests``: delegate_subprocess asks the kernel for a child process."""
@@ -175,7 +181,8 @@ class AgentExecutor:
         bridge = Bridge(self.connectors, grants, self.fence) if self.connectors else None
         async def delegate(arguments: dict[str, Any]) -> dict[str, Any]:
             return await self._delegate(request.attempt_id, arguments, path)
-        tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None)
+        tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None,
+                               scrubber=self.scrubber)
         # A fresh run starts after every steer journaled so far (earlier attempts' guidance), fixed now so a
         # steer arriving right after start() is never skipped.
         cursor = snapshot.steer_seq if snapshot is not None else max(
@@ -187,8 +194,8 @@ class AgentExecutor:
                    snapshot: RunSnapshot | None = None, steer_seq: int = 0) -> Outcome:
         system, schemas = self.system_prompt(request), self.tool_schemas(request)
         if snapshot is None:
-            messages: list[dict[str, Any]] = [{"role": "user", "content": json.dumps(
-                {"objective": request.spec.objective, "inputs": request.spec.inputs}, sort_keys=True)}]
+            messages: list[dict[str, Any]] = [{"role": "user", "content": json.dumps(self.scrubber.scrub(
+                {"objective": request.spec.objective, "inputs": request.spec.inputs}), sort_keys=True)}]
             done = 0
         else:
             messages, done = list(snapshot.messages), snapshot.turn
@@ -197,7 +204,7 @@ class AgentExecutor:
                 self.fence.check()
                 # Turn boundary: steering joins the tail, then the state is checkpointed.
                 for steer_seq, body in self.checkpoints.steers_after(request.process_id, steer_seq):
-                    messages.append({"role": "user", "content": body})
+                    messages.append({"role": "user", "content": self.scrubber.text(body)})
                 if request.attempt_id in self.pausing:
                     prune(tools.workspace, KEEP_ARTIFACTS)  # before the digest that a resume has to match
                 boundary = RunSnapshot(request.process_id, done, prefix, tuple(messages),
@@ -212,19 +219,19 @@ class AgentExecutor:
                 done += 1
                 self.usage.setdefault(request.attempt_id, []).append(dict(turn.usage))
                 self._telemetry(request, model, tools, done, turn.usage, len(turn.tool_calls), not turn.tool_calls)
-                messages.append({"role": "assistant", "content": turn.text,
-                                 "tool_calls": [{"call_id": c.call_id, "name": c.name, "arguments": c.arguments}
-                                                for c in turn.tool_calls]})
+                # The transcript is scrubbed; the calls run with the arguments the model gave.
+                text = self.scrubber.text(turn.text)
+                messages.append({"role": "assistant", "content": text, "tool_calls": [
+                    {"call_id": c.call_id, "name": c.name, "arguments": self.scrubber.scrub(c.arguments)}
+                    for c in turn.tool_calls]})
                 if not turn.tool_calls:
                     prune(tools.workspace, KEEP_ARTIFACTS)
-                    return Outcome(OutcomeStatus.COMPLETED, "harness_completed",
-                                   stdout=self.redaction.scrub(turn.text[: self.max_output]))
+                    return Outcome(OutcomeStatus.COMPLETED, "harness_completed", stdout=text[: self.max_output])
                 for call in turn.tool_calls:
                     try:
                         content = await tools.call(call.name, call.arguments)
                     except ToolError as exc:
                         content = json.dumps({"error": exc.code})
-                    content = self.redaction.scrub(content)  # a printed secret never reaches the model
                     messages.append({"role": "tool", "call_id": call.call_id, "name": call.name, "content": content})
             prune(tools.workspace, KEEP_ARTIFACTS)
             return Outcome(OutcomeStatus.PARTIAL, "harness_turn_limit")
@@ -314,7 +321,7 @@ class AgentExecutor:
         finally:
             for task in tasks:
                 task.cancel()
-        return reduce_lanes(replies, workspace, self.fence)
+        return reduce_lanes(self.scrubber.scrub(replies), workspace, self.fence)
 
     async def _child(self, attempt_id: str, arguments: dict[str, Any], fraction: Any) -> dict[str, Any]:
         """Ask the kernel for a child process. Only its verified answer comes back to the transcript."""
