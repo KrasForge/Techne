@@ -32,6 +32,7 @@ from praxis_harness.fence import Fence
 from praxis_harness.model import Model
 from praxis_harness.playbooks import PlaybookLibrary
 from praxis_harness.routing import Price
+from praxis_harness.scrub import SecretScrubber
 
 WORKER_FEATURES = frozenset({"dispatch", "events", "results", "cancel", "reconnect"})
 STEER_ROUTE = "/v1/worker/steer"
@@ -110,7 +111,8 @@ class HarnessWorker:
                  heartbeat_seconds: float = 5.0, lease_seconds: float = 30.0,
                  clock: Callable[[], float] = time.monotonic, connectors: dict[str, Connector] | None = None,
                  secret_provider: SecretProvider | None = None, secret_bindings: dict[str, str] | None = None,
-                 playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None):
+                 playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
+                 scrubber: SecretScrubber | None = None):
         if not kernel_token:
             raise ValueError("kernel_token_required")
         if not 0 < heartbeat_seconds < lease_seconds:
@@ -131,6 +133,10 @@ class HarnessWorker:
         self.secret_bindings = dict(secret_bindings or {})
         self.playbooks = playbooks
         self.prices = dict(prices or {})
+        self.scrubber = scrubber or SecretScrubber()
+        self.scrubber.register(kernel_token)
+        for connector in self.connectors.values():
+            self.scrubber.register(connector.bearer)
         self.incarnation = uuid.uuid4().hex
         self.sequence = 0
         self.renewed_at = 0.0
@@ -174,7 +180,7 @@ class HarnessWorker:
         assert self.fence is not None
         return AgentExecutor(workspaces, self.fence, self.model_for, connectors=self.connectors,
                              secret_bindings=self.secret_bindings, redaction=self.redaction, checkpoints=checkpoints,
-                             playbooks=self.playbooks, prices=self.prices)
+                             playbooks=self.playbooks, prices=self.prices, scrubber=self.scrubber)
 
     def _authenticate(self, credential: str) -> bool:
         return isinstance(credential, str) and hmac.compare_digest(

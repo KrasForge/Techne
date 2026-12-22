@@ -191,7 +191,7 @@ def test_granted_secrets_reach_the_sandbox_but_never_the_transcript(tmp_path):
         return await adapter.collect_result("a"), adapter
     outcome, adapter = asyncio.run(go())
     granted, ungranted = (json.loads(m["content"]) for m in model.calls[1][-2:])
-    assert granted["exit_code"] == 0 and granted["stdout"].strip() == "[REDACTED]"   # usable, never shown
+    assert granted["exit_code"] == 0 and granted["stdout"].startswith("[REDACTED:secret:")   # usable, never shown
     assert ungranted["exit_code"] == 1 and "deploy-key-value" not in json.dumps(model.calls)
     assert value not in json.dumps(model.calls) and value not in json.dumps(
         [json.loads(e.to_json()) for e in adapter.events])

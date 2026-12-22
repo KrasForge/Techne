@@ -3,8 +3,8 @@
 Downstream servers (Noesis, Modulo, Laplace, audit-core, ...) are configured connectors. The model
 never sees their schemas up front: it discovers compact rows, asks for one schema on demand, and
 invokes by name. Every invocation is checked against the kernel's grant view, and against the tools of the
-run's phase, before a connection opens (TECHNE-203). What a tool returns is held to
-2 KiB by ``WorkspaceTools``.
+run's phase, before a connection opens (TECHNE-203). What a tool returns is scrubbed and, over 2 KiB, spilled
+by ``WorkspaceTools``.
 """
 
 import asyncio
