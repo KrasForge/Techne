@@ -190,6 +190,8 @@ async def serve(config: WorkerConfig) -> int:
     assert worker.fence is not None
 
     def fenced(reason: str) -> None:
+        if reason == "worker_stopped":
+            return  # our own stop, after the server ended
         print(f"fence lost: {reason}", file=sys.stderr)
         server.should_exit = True
 

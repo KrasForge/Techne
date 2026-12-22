@@ -203,7 +203,7 @@ asyncio.run(main())
         worker.send_signal(signal.SIGTERM)
         rest = worker.stderr.read()
         assert worker.wait(20) == 0, rest
-        assert "drained" in rest
+        assert "drained" in rest and "fence lost" not in rest
     finally:
         kernel.terminate()
         kernel.wait(10)
