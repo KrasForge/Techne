@@ -12,6 +12,8 @@ from pathlib import Path
 from types import FrameType
 from typing import Any
 
+from praxis.observability import spans
+
 from praxis_harness.bridge import Connector
 from praxis_harness.playbooks import PlaybookEntry, PlaybookError, PlaybookLibrary
 from praxis_harness.providers.registry import ProviderConfig, model_factory
@@ -165,6 +167,7 @@ async def serve(config: WorkerConfig) -> int:
                               ssl_ca_certs=config.tls_client_ca,
                               ssl_cert_reqs=ssl.CERT_REQUIRED if config.tls_client_ca else ssl.CERT_NONE)
     settings.load()
+    spans.configure("techne")
     loop = asyncio.get_running_loop()
     drains: list[asyncio.Task[None]] = []
 

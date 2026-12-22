@@ -10,6 +10,7 @@ Workspace and replaced by a handle, so they never enter the transcript inline.
 import hashlib
 import json
 import re
+import ssl
 from contextlib import AsyncExitStack
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,11 +20,12 @@ import httpx
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamablehttp_client
-from mcp.shared._httpx_utils import McpHttpClientFactory, create_mcp_http_client
+from mcp.shared._httpx_utils import McpHttpClientFactory
 
 from praxis_harness.authority import GrantView
 from praxis_harness.fence import Fence
 from praxis_harness.tls import ClientTLS
+from praxis_harness.tracing import TracedClient
 
 SPILL_BYTES = 2048
 SPILL_DIR = ".praxis/artifacts"  # under .praxis/: kept out of canonical publication by Praxis
@@ -75,13 +77,14 @@ def _terms(query: str) -> list[str]:
 
 
 def http_client_factory(connector: Connector) -> McpHttpClientFactory:
-    """The MCP SDK's own client, plus the connector's certificates as they are now."""
+    """The MCP SDK's own settings, plus the connector's certificates as they are now, and a span per request."""
     def create(headers: dict[str, str] | None = None, timeout: httpx.Timeout | None = None,
                auth: httpx.Auth | None = None) -> httpx.AsyncClient:
-        if not connector.tls_files:
-            return create_mcp_http_client(headers, timeout, auth)
-        context = ClientTLS(connector.ca_file, connector.client_certfile, connector.client_keyfile).context()
-        return httpx.AsyncClient(headers=headers, timeout=timeout or httpx.Timeout(30.0), auth=auth, verify=context)
+        verify: ssl.SSLContext | bool = True
+        if connector.tls_files:
+            verify = ClientTLS(connector.ca_file, connector.client_certfile, connector.client_keyfile).context()
+        return TracedClient(forward=True, headers=headers, timeout=timeout or httpx.Timeout(30.0, read=300.0),
+                            auth=auth, verify=verify)
     return create
 
 

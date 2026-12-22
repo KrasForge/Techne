@@ -31,6 +31,7 @@ A worker hosts the `harness` executor behind Praxis's own worker node (`praxis.r
 - **Drain:** on SIGTERM the worker advertises no capacity, keeps renewing its lease and stays up until the kernel has fetched every result, for at most `drain_seconds` (default 90). Attempts still running then are paused at their next turn boundary (`harness_paused`, checkpoint stored), with another 15 seconds for that. Give the supervisor a longer stop timeout, for example 120 seconds. A second signal ends the worker at once.
 - **Exit code:** 0 after a drain. 1 when the fence is lost, because that generation never comes back: let a supervisor restart the worker, and keep `data_dir`, which holds the generation to replace.
 - **Mutual TLS:** `registry_ca_file`, `registry_client_certfile` and `registry_client_keyfile` for the connection to the host, `[server]` `tls_*` for the listener. Renewed certificate files are used without a restart; a changed `tls_client_ca` needs one.
+- **Traces:** the worker continues the W3C trace of a dispatch: a server span for it, and a client span for every MCP and model request of the run. MCP servers get the `traceparent` header, model providers do not. Spans are exported to `OTEL_EXPORTER_OTLP_ENDPOINT` (OTLP/HTTP) when it is set. Commands in the sandbox are not traced.
 - **Identity:** `worker_id`, or `worker_id_env` to take it from a variable such as a pod's name.
 
 ```sh

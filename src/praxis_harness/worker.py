@@ -16,6 +16,7 @@ from praxis.remote.asgi import WorkerApplication
 from praxis.remote.heartbeat import WorkerCapabilities
 from praxis.kernel.secrets import SecretProvider
 from praxis.observability.redaction import RedactionPolicy
+from praxis.observability.spans import ServerSpans, pattern
 from praxis.remote.node import WorkerNode
 from praxis.remote.secrets import WorkerSecrets
 from praxis.remote.workers import Worker
@@ -35,6 +36,8 @@ from praxis_harness.routing import Price
 WORKER_FEATURES = frozenset({"dispatch", "events", "results", "cancel", "reconnect"})
 STEER_ROUTE = "/v1/worker/steer"
 PAUSE_GRACE_S = 15.0
+ROUTE_WORDS = frozenset({"v1", "worker", "steer"})
+QUIET_PATHS = frozenset({"/v1/worker"})
 
 
 class LedgerNode(WorkerNode):
@@ -245,10 +248,11 @@ class HarnessWorker:
         while await self.heartbeat():
             await asyncio.sleep(self.heartbeat_seconds)
 
-    def app(self) -> HarnessApplication:
+    def app(self) -> ServerSpans:
         if self.node is None:
             raise RuntimeError("worker_not_registered")
-        return HarnessApplication(self, WorkerApplication(self.node))
+        # Polls carry no trace and get no span; the dispatch does.
+        return ServerSpans(HarnessApplication(self, WorkerApplication(self.node)), pattern(ROUTE_WORDS), QUIET_PATHS)
 
     async def drain(self, seconds: float) -> bool:
         """Stop taking work, and keep the lease until the kernel has every result.
