@@ -16,6 +16,7 @@ from praxis.observability import spans
 
 from praxis_harness.bridge import Connector
 from praxis_harness.limits import Limits
+from praxis_harness.metrics import OTLPExporter
 from praxis_harness.playbooks import PlaybookEntry, PlaybookError, PlaybookLibrary
 from praxis_harness.profiles import ProfileError, ProfileLibrary
 from praxis_harness.providers.registry import ProviderConfig, model_factory
@@ -196,6 +197,9 @@ async def serve(config: WorkerConfig) -> int:
                               ssl_cert_reqs=ssl.CERT_REQUIRED if config.tls_client_ca else ssl.CERT_NONE)
     settings.load()
     spans.configure("techne")
+    exporter = OTLPExporter.from_environment(worker.metrics)
+    if exporter is not None:
+        exporter.start()
     loop = asyncio.get_running_loop()
     drains: list[asyncio.Task[None]] = []
 
@@ -238,6 +242,8 @@ async def serve(config: WorkerConfig) -> int:
         if follower is not None:
             follower.cancel()
         await worker.stop()
+        if exporter is not None:
+            await exporter.aclose()  # a worker scaled to zero still reports its last run
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -25,6 +25,7 @@ from praxis_harness.fanout import INSTRUCTION, MAX_LANES, OutputError, parse_out
 from praxis_harness.fence import Fence, FenceRevoked
 from praxis_harness.ledger import INTERRUPTED, Tail, TurnLedger, WorkspaceHasher
 from praxis_harness.limits import LimitError, Limits, Spent
+from praxis_harness.metrics import HarnessMetrics
 from praxis_harness.model import Model, ToolCall
 from praxis_harness.playbooks import Playbook, PlaybookError, PlaybookLibrary, compose
 from praxis_harness.prefix import PrefixMutationError, freeze_head
@@ -124,7 +125,7 @@ class AgentExecutor:
                  redaction: RedactionPolicy | None = None, checkpoints: CheckpointStore | None = None,
                  playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
                  secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None,
-                 limits: Limits = Limits(),
+                 metrics: HarnessMetrics | None = None, limits: Limits = Limits(),
                  profiles: ProfileLibrary | None = None, keep_artifacts: int | None = KEEP_ARTIFACTS,
                  on_step: Callable[[str], None] | None = None):
         self.workspaces = workspaces
@@ -150,6 +151,7 @@ class AgentExecutor:
         self.ledger = TurnLedger(self.checkpoints.store)
         self.secret_hosts = dict(secret_hosts or {})
         self.scrubber = scrubber or SecretScrubber()
+        self.metrics = metrics or HarnessMetrics()
         self.limits = limits
         self.profiles = profiles or ProfileLibrary()
         self.keep_artifacts = keep_artifacts
@@ -289,7 +291,7 @@ class AgentExecutor:
         async def delegate(arguments: dict[str, Any]) -> dict[str, Any]:
             return await self._delegate(request.attempt_id, arguments, path)
         tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None,
-                               scrubber=self.scrubber)
+                               scrubber=self.scrubber, saved=self.metrics.spilled)
         self.tools[request.attempt_id] = tools
         if snapshot is None:
             run.messages = [{"role": "user", "content": json.dumps(self.scrubber.scrub(
@@ -447,6 +449,7 @@ class AgentExecutor:
             label, price = self._price(request, model)
             cost = price.cost_usd(turn.usage) if price else 0.0
             run.spent.add(turn.usage, cost)
+            self.metrics.turn(turn.usage, cost)
             self.usage.setdefault(request.attempt_id, []).append(dict(turn.usage))
             # The transcript is scrubbed; the calls run with the arguments the model gave.
             message: dict[str, Any] = {"role": "assistant", "content": self.scrubber.text(turn.text), "tool_calls": [
