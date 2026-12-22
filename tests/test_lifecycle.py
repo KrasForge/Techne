@@ -207,3 +207,47 @@ asyncio.run(main())
     finally:
         kernel.terminate()
         kernel.wait(10)
+
+
+def test_a_connector_uses_its_private_ca_and_client_certificate(pki, tmp_path):
+    from mcp.server.fastmcp import FastMCP
+
+    from praxis_harness.authority import GrantView
+    from praxis_harness.bridge import Bridge, Connector
+    from praxis_harness.fence import Fence
+
+    root, _ = pki
+    server = FastMCP("remote", stateless_http=True)
+
+    @server.tool()
+    def double(number: int) -> dict:
+        return {"result": number * 2}
+
+    grants = GrantView(({"resource": "executor", "actions": ["execute"], "scope": "mcp:remote"},))
+
+    async def invoke(url, **tls):
+        bridge = Bridge({"remote": Connector("remote", "http", url=url, **tls)}, grants, tmp_path, Fence(1))
+        try:
+            return await bridge.invoke("remote", "double", {"number": 21})
+        finally:
+            await bridge.aclose()
+
+    async def go():
+        settings = uvicorn.Config(server.streamable_http_app(), host="127.0.0.1", port=0, log_level="error",
+                                  ssl_certfile=str(root / "server.crt"), ssl_keyfile=str(root / "server.key"),
+                                  ssl_ca_certs=str(root / "ca.crt"), ssl_cert_reqs=ssl.CERT_REQUIRED)
+        running = uvicorn.Server(settings)
+        task = asyncio.create_task(running.serve())
+        while not running.started:
+            await asyncio.sleep(0.01)
+        url = f"https://127.0.0.1:{running.servers[0].sockets[0].getsockname()[1]}/mcp"
+        ca = {"ca_file": str(root / "ca.crt")}
+        answer = await invoke(url, **ca, client_certfile=str(root / "client.crt"), client_keyfile=str(root / "client.key"))
+        assert answer["result"] == 42
+        with pytest.raises(BaseException):  # an exception group of the transport's task group
+            await invoke(url, **ca)
+        running.should_exit = True
+        await task
+    asyncio.run(asyncio.wait_for(go(), 30))
+    with pytest.raises(ValueError):
+        Connector("remote", "http", url="http://remote", ca_file="/ca.pem")

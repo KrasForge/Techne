@@ -128,7 +128,7 @@ def check(config: WorkerConfig) -> list[str]:
         problems.append("registry_client_certfile and registry_client_keyfile must be set together")
     if registry_tls(config) is not None and not config.registry_url.startswith("https://"):
         problems.append("registry TLS files need an https registry_url")
-    files = (config.tls_certfile, config.tls_keyfile, config.tls_client_ca, config.registry_ca_file,
+    files = (*(f for c in config.connectors for f in c.tls_files), config.tls_certfile, config.tls_keyfile, config.tls_client_ca, config.registry_ca_file,
              config.registry_client_certfile, config.registry_client_keyfile)
     problems += [f"missing file: {f}" for f in dict.fromkeys(files) if f and not Path(f).is_file()]
     try:

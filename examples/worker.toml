@@ -73,6 +73,10 @@ transport = "http"
 url = "http://127.0.0.1:8100/mcp"
 bearer_env = "NOESIS_MCP_TOKEN"
 discovery = "none"
+# Mutual TLS to a server behind a private CA:
+# ca_file = "/etc/praxis-harness/internal-ca.crt"
+# client_certfile = "/etc/praxis-harness/worker.crt"
+# client_keyfile = "/etc/praxis-harness/worker.key"
 
 # [mcp.modulo]                    # read + draft-only (MODULO-03)
 # transport = "stdio"
