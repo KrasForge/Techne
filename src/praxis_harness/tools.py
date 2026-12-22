@@ -8,6 +8,7 @@ from typing import Any
 
 from praxis_harness.bridge import Bridge, BridgeError
 from praxis_harness.fence import Fence
+from praxis_harness.prefix import canonical_tools
 from praxis_harness.records import RecordError, attach_evidence, stage_effect
 from praxis_harness.sandbox import Sandbox
 
@@ -23,9 +24,9 @@ def _tool(name: str, description: str, required: list[str], properties: dict[str
         "type": "object", "additionalProperties": False, "required": required, "properties": properties}}
 
 
-# The 8 fixed primitives. Frozen byte-for-byte for the whole run: never add, reorder or reword
-# at runtime (prompt-cache invariance). Downstream tools are reached through discovery instead.
-TOOL_SCHEMAS: list[dict[str, Any]] = [
+# The 8 fixed primitives, in canonical order. Frozen byte-for-byte for the whole run: never add, reorder or
+# reword at runtime (prompt-cache invariance). Downstream tools are reached through discovery instead.
+TOOL_SCHEMAS: list[dict[str, Any]] = canonical_tools([
     _tool("workspace_exec", "Run argv in the sandboxed staging workspace (no network unless granted).",
           ["argv"], {"argv": {"type": "array", "items": STR, "minItems": 1},
                      "timeout_s": {"type": "number", "minimum": 1, "maximum": 600}}),
@@ -50,7 +51,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
           "returns its verified summary and artifact paths.",
           ["objective"], {"objective": STR, "inputs": OBJ, "capabilities": {"type": "array", "items": STR},
                           "budget_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5}}),
-]
+])
 
 
 class ToolError(ValueError):

@@ -15,12 +15,12 @@ from praxis.workspaces.protocol import WorkspaceHandle
 
 from praxis_harness.authority import GrantView
 from praxis_harness.bridge import Bridge, Connector
-from praxis_harness.checkpoint import CheckpointError, CheckpointStore, RunSnapshot, head_digest, workspace_digest
+from praxis_harness.checkpoint import CheckpointError, CheckpointStore, RunSnapshot, workspace_digest
 from praxis_harness.egress import EgressProxy
 from praxis_harness.fence import Fence, FenceRevoked
 from praxis_harness.model import Model
 from praxis_harness.playbooks import PlaybookError, PlaybookLibrary, compose
-from praxis_harness.prefix import PrefixMutation
+from praxis_harness.prefix import PrefixMutationError, freeze_head
 from praxis_harness.routing import Price, RoutingError, harness_options
 from praxis_harness.sandbox import Sandbox
 from praxis_harness.telemetry import TELEMETRY_DIR, TurnTelemetry, cache_hit_ratio
@@ -135,13 +135,13 @@ class AgentExecutor:
         except ValueError:
             return ControlResult(True, False, "invalid_authority_view")
         try:
-            self.system_prompt(request)  # unknown or unpinned playbooks fail closed before turn 1
-        except PlaybookError as exc:
-            return ControlResult(True, False, exc.code)
-        try:
+            # Everything that can be wrong with the request fails closed before turn 1.
+            prefix = freeze_head(self.system_prompt(request), self.tool_schemas(request))
             model = self.model_for(request)
-        except RoutingError as exc:
+        except (PlaybookError, RoutingError) as exc:
             return ControlResult(True, False, exc.code)
+        except PrefixMutationError:
+            return ControlResult(True, False, "prompt_prefix_mutated")
         if model is None:
             return ControlResult(True, False, "model_unavailable")
         try:
@@ -160,11 +160,11 @@ class AgentExecutor:
                 if snapshot.process_id != request.process_id:
                     raise CheckpointError("checkpoint_integrity_failed", "process")
                 # Verified before any model request: same frozen head, same workspace bytes.
-                snapshot.verify(head_digest(self.system_prompt(request), self.tool_schemas(request)), path)
+                snapshot.verify(prefix, path)
                 prime = getattr(model, "prime", None)
                 if prime is not None:
                     prime(self.system_prompt(request), self.tool_schemas(request), list(snapshot.messages))
-        except (CheckpointError, PrefixMutation):
+        except (CheckpointError, PrefixMutationError):
             return ControlResult(True, False, "checkpoint_integrity_failed")
         self.requests[request.attempt_id] = request
         self.sandboxes[request.attempt_id] = sandbox
@@ -176,13 +176,12 @@ class AgentExecutor:
         # steer arriving right after start() is never skipped.
         cursor = snapshot.steer_seq if snapshot is not None else max(
             (seq for seq, _ in self.checkpoints.steers_after(request.process_id, 0)), default=0)
-        self.tasks[request.attempt_id] = asyncio.create_task(self._run(request, model, tools, snapshot, cursor))
+        self.tasks[request.attempt_id] = asyncio.create_task(self._run(request, model, tools, prefix, snapshot, cursor))
         return ControlResult(True, True, "restored" if snapshot is not None else "started")
 
-    async def _run(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools,
+    async def _run(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools, prefix: str,
                    snapshot: RunSnapshot | None = None, steer_seq: int = 0) -> Outcome:
         system, schemas = self.system_prompt(request), self.tool_schemas(request)
-        prefix = head_digest(system, schemas)
         if snapshot is None:
             messages: list[dict[str, Any]] = [{"role": "user", "content": json.dumps(
                 {"objective": request.spec.objective, "inputs": request.spec.inputs}, sort_keys=True)}]
@@ -221,7 +220,7 @@ class AgentExecutor:
                     content = self.redaction.scrub(content)  # a printed secret never reaches the model
                     messages.append({"role": "tool", "call_id": call.call_id, "name": call.name, "content": content})
             return Outcome(OutcomeStatus.PARTIAL, "harness_turn_limit")
-        except PrefixMutation as exc:
+        except PrefixMutationError as exc:
             tools.sandbox.kill_all()
             return Outcome(OutcomeStatus.FAILED, "prompt_prefix_mutated", stderr=exc.where)
         except FenceRevoked as exc:

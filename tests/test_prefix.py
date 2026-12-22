@@ -1,6 +1,6 @@
 import pytest
 
-from praxis_harness.prefix import PrefixGuard, PrefixMutation, canonical
+from praxis_harness.prefix import PrefixGuard, PrefixMutationError, canonical
 
 
 def test_canonical_is_key_order_independent():
@@ -30,5 +30,5 @@ def test_any_change_before_the_boundary_fails_closed(change):
         messages = [{"role": "user", "content": "a (clock 12:01)"}, messages[1], {"role": "user", "content": "c"}]
     else:
         messages = messages[:1]
-    with pytest.raises(PrefixMutation):
+    with pytest.raises(PrefixMutationError):
         guard.check(head, messages)
