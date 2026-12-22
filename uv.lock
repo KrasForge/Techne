@@ -582,6 +582,7 @@ name = "praxis-harness"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "certifi" },
     { name = "httpx" },
     { name = "mcp" },
     { name = "praxis-runtime" },
@@ -599,6 +600,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "certifi", specifier = ">=2024.7.4" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "mcp", specifier = ">=1.20,<2" },
     { name = "praxis-runtime", git = "https://github.com/KrasForge/Praxis.git?rev=d4353adeeb10e58be4b896d97416ed4d62ada477" },

@@ -15,6 +15,7 @@ pytestmark = requires_bwrap
 # What a command does with HTTPS_PROXY, without TLS: CONNECT, then talk to the peer.
 CLIENT = f"""
 import os, socket, sys
+assert "BEGIN CERTIFICATE" in open(os.environ["SSL_CERT_FILE"]).read()
 assert os.environ["HTTPS_PROXY"] == "http://127.0.0.1:{RELAY_PORT}"
 s = socket.create_connection(("127.0.0.1", {RELAY_PORT}))
 s.sendall(f"CONNECT {{sys.argv[1]}} HTTP/1.1\\r\\nHost: x\\r\\n\\r\\n".encode())

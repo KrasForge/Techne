@@ -14,12 +14,16 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
+import certifi
+
 HEAD_LIMIT = 8 * 1024
 CONNECT_TIMEOUT_S = 15.0
 MOUNT = "/run/praxis-egress"
 RELAY_PORT = 3128
 PROXY_URL = f"http://127.0.0.1:{RELAY_PORT}"
-PROXY_ENV = {name: PROXY_URL for name in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy")}
+# The sandbox has no /etc, so it also gets the certificates to check the far end with.
+PROXY_ENV = {**{name: PROXY_URL for name in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy")},
+             "SSL_CERT_FILE": f"{MOUNT}/ca.pem"}
 
 # Runs inside the sandbox as `python -I -S -c RELAY argv...`: forwards 127.0.0.1:3128 to the socket
 # while the command runs, then exits with the command's own code (128+n for a signal, as a shell does).
@@ -73,6 +77,7 @@ class EgressProxy:
         async with self._lock:
             if self.directory is None:
                 directory = Path(tempfile.mkdtemp(prefix="egress-"))  # 0700, and short: a socket path has 108 bytes
+                shutil.copyfile(certifi.where(), directory / "ca.pem")
                 self._server = await asyncio.start_unix_server(self._accept, directory / "proxy.sock", limit=HEAD_LIMIT)
                 self.directory = directory
             return self.directory
