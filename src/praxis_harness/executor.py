@@ -17,7 +17,7 @@ from praxis.workspaces.protocol import WorkspaceHandle
 from praxis_harness.authority import GrantView
 from praxis_harness.bridge import Bridge, Connector
 from praxis_harness.checkpoint import CheckpointError, CheckpointStore, RunSnapshot, workspace_digest
-from praxis_harness.egress import EgressProxy
+from praxis_harness.egress import EgressProxy, Phantom
 from praxis_harness.fanout import INSTRUCTION, MAX_LANES, OutputError, parse_output, reduce_lanes, validator
 from praxis_harness.fence import Fence, FenceRevoked
 from praxis_harness.model import Model
@@ -67,7 +67,7 @@ class AgentExecutor:
                  connectors: dict[str, Connector] | None = None, secret_bindings: dict[str, str] | None = None,
                  redaction: RedactionPolicy | None = None, checkpoints: CheckpointStore | None = None,
                  playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
-                 scrubber: SecretScrubber | None = None):
+                 secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None):
         self.workspaces = workspaces
         self.fence = fence
         self.model_for = model_for
@@ -88,6 +88,7 @@ class AgentExecutor:
         self.checkpoints = checkpoints or CheckpointStore(SQLiteStore(workspaces.root / "checkpoints.db"))
         self.playbooks = playbooks or PlaybookLibrary()
         self.prices = dict(prices or {})
+        self.secret_hosts = dict(secret_hosts or {})
         self.scrubber = scrubber or SecretScrubber()
         self.pausing: set[str] = set()
         self.snapshots: dict[str, RunSnapshot] = {}
@@ -95,8 +96,12 @@ class AgentExecutor:
 
     def _sandbox(self, request: ExecutionRequest, path: Any) -> Sandbox:
         grants = GrantView.from_json(request.authority_json)
-        return Sandbox(path, network=grants.allows_network(), environment=self._secret_environment(request),
-                       egress=EgressProxy(grants.allows_host) if grants.names_hosts() else None)
+        phantoms = self._phantoms(request)
+        # A handle only works through the proxy, so a process with secrets gets the proxy for "*" as well.
+        proxied = grants.names_hosts() or (bool(phantoms) and grants.allows_network())
+        return Sandbox(path, network=grants.allows_network() and not proxied,
+                       environment={variable: phantom.handle for variable, phantom in phantoms.items()},
+                       egress=EgressProxy(grants.allows_host, phantoms=phantoms.values()) if proxied else None)
 
     @property
     def descriptor(self) -> ExecutorFeatures:
@@ -111,16 +116,21 @@ class AgentExecutor:
         return TOOL_SCHEMAS
 
     def bind_secrets(self, resolver: Callable[[ExecutionRequest, dict[str, str]], dict[str, str]]) -> None:
-        """Praxis ``SecretConsumer``: granted secrets reach sandboxed commands, nothing else."""
+        """Praxis ``SecretConsumer``. The values stay here: a sandboxed command only gets handles."""
         self.secrets = resolver
 
-    def _secret_environment(self, request: ExecutionRequest) -> dict[str, str]:
+    def _phantoms(self, request: ExecutionRequest) -> dict[str, Phantom]:
+        """The granted secrets as variable -> handle (TECHNE-205). One without hosts could never be used."""
         if self.secrets is None or not self.secret_bindings:
             return {}
-        values = self.secrets(request, self.secret_bindings)
-        for value in values.values():
+        phantoms = {}
+        for variable, value in self.secrets(request, self.secret_bindings).items():
             self.scrubber.register(value)
-        return values
+            hosts = self.secret_hosts.get(self.secret_bindings[variable])
+            if not hosts:
+                raise ValueError("secret_hosts_not_configured")
+            phantoms[variable] = Phantom.issue(value, hosts)
+        return phantoms
 
     def bind_kernel_requests(self, requester: Callable[[str, str, dict[str, Any]], Awaitable[dict[str, Any]]]) -> None:
         """Praxis ``KernelRequests``: delegate_subprocess asks the kernel for a child process."""

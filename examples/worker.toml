@@ -93,13 +93,15 @@ discovery = "none"
 # command = ["python", "-m", "tools.modulo_mcp.server"]
 # discovery = "live"
 
-# Secrets: a process gets a binding only with a Praxis secret:read grant for its name. Values stay
-# on the worker (never in a dispatch), reach sandboxed commands only, and are scrubbed from the
-# transcript, outcomes and events.
+# Secrets: a process gets a binding only with a Praxis secret:read grant for its name. Values never
+# enter the sandbox: a command sees a handle, and the egress proxy puts the value into Authorization or
+# x-api-key of HTTPS requests to the hosts named here.
 # [secrets.bindings]               # variable seen by sandboxed commands -> secret name
 # GITHUB_TOKEN = "service/github"
 # [secrets.sources]                # secret name -> worker environment variable holding the value
 # "service/github" = "PRAXIS_HARNESS_SECRET_GITHUB"
+# [secrets.hosts]                  # secret name -> the only hosts it is sent to
+# "service/github" = ["api.github.com"]
 
 # [mcp.morphe]                    # hardware gates (KrasForge/Morphe, morphe-mcp)
 # transport = "http"

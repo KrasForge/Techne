@@ -583,6 +583,8 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "certifi" },
+    { name = "cryptography" },
+    { name = "h11" },
     { name = "httpx" },
     { name = "jsonschema" },
     { name = "mcp" },
@@ -610,6 +612,8 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "certifi", specifier = ">=2024.7.4" },
+    { name = "cryptography", specifier = ">=43" },
+    { name = "h11", specifier = ">=0.16,<1" },
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "jsonschema", specifier = ">=4.23,<5" },
     { name = "mcp", specifier = ">=1.20,<2" },

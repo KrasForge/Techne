@@ -53,6 +53,7 @@ class WorkerConfig:
     playbooks: tuple[PlaybookEntry, ...] = ()
     routes: tuple[tuple[str, Route], ...] = ()
     prices: tuple[tuple[str, Price], ...] = ()
+    secret_hosts: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
     def scrubber(self) -> SecretScrubber:
         """Knows every credential of this worker, so none of them can reach a transcript or a log."""
@@ -98,11 +99,16 @@ def load_config(path: Path, environ: dict[str, str] | None = None) -> WorkerConf
     secrets_section = raw.pop("secrets", {})
     bindings = dict(secrets_section.get("bindings", {}))
     sources = dict(secrets_section.get("sources", {}))
-    if set(secrets_section) - {"bindings", "sources"}:
-        raise ValueError("secrets supports only bindings and sources")
+    hosts = {name: tuple(found) if isinstance(found, list) else () for name, found in
+             dict(secrets_section.get("hosts", {})).items()}
+    if set(secrets_section) - {"bindings", "sources", "hosts"}:
+        raise ValueError("secrets supports only bindings, sources and hosts")
     for name in bindings.values():
         if name not in sources or not env.get(sources[name]):
             raise ValueError(f"secret {name} has no set source variable")
+        if not hosts.get(name) or not all(isinstance(h, str) and h.strip("*.") for h in hosts[name]):
+            raise ValueError(f'secret {name} needs its hosts: [secrets.hosts] "{name}" = ["api.example.org"]. Commands '
+                             "get a handle, and only the egress proxy puts the value into requests to these hosts")
     id_env = raw.pop("worker_id_env", None)
     if id_env is not None:
         if "worker_id" in raw or not env.get(id_env):
@@ -115,7 +121,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None) -> WorkerConf
         raise ValueError(f"unknown settings: {sorted(unknown)}")
     return WorkerConfig(data_dir=Path(raw.pop("data_dir")), **raw, **secrets, providers=tuple(providers), connectors=tuple(connectors),
                         secret_bindings=tuple(sorted(bindings.items())), secret_sources=tuple(sorted(sources.items())),
-                        playbooks=playbooks, routes=routes, prices=prices,
+                        playbooks=playbooks, routes=routes, prices=prices, secret_hosts=tuple(sorted(hosts.items())),
                         **{k: server[k] for k in ("host", "port", "tls_certfile", "tls_keyfile", "tls_client_ca")
                            if k in server})
 
@@ -165,7 +171,7 @@ async def serve(config: WorkerConfig) -> int:
                            secret_provider=EnvironmentSecrets(dict(config.secret_sources)) if config.secret_sources else None,
                            secret_bindings=dict(config.secret_bindings),
                            playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices),
-                           scrubber=config.scrubber())
+                           secret_hosts=dict(config.secret_hosts), scrubber=config.scrubber())
     registered = await worker.register()
     print(f"registered {registered.worker_id} generation {registered.generation}", file=sys.stderr)
     worker.start_heartbeats()
