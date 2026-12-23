@@ -51,7 +51,11 @@ def test_drain_finishes_the_run_hands_it_over_and_keeps_the_fence(tmp_path):
         await asyncio.sleep(0.6)
         assert not drain.done()             # the run is over, but the kernel has not read the result yet
         outcome = await adapter.collect_result("a")
+        await asyncio.sleep(0.3)
+        assert not drain.done()             # the kernel is still verifying
+        await adapter.report_verdict("a", True)
         handed_over = await asyncio.wait_for(drain, 2)
+        assert worker.metrics.values()["techne_verified_commits_total"] == 1
         revoked = worker.fence.revoked
         await worker.stop()
         return outcome, handed_over, revoked
