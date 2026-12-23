@@ -9,6 +9,7 @@ from praxis_harness.executor import AgentExecutor
 from praxis_harness.fence import Fence
 from praxis_harness.prefix import canonical
 from praxis_harness.providers.anthropic import AnthropicModel
+from praxis_harness.providers.gemini import GeminiModel
 
 from conftest import requires_bwrap
 from sse_server import SSEServer, anthropic_stream
@@ -62,6 +63,31 @@ def test_multi_turn_requests_are_byte_identical_prefixes_with_cache_usage(tmp_pa
     assert executor.cache_summary("a") == {"input_tokens": 80, "output_tokens": 28,
                                            "cache_read_input_tokens": 3000, "cache_creation_input_tokens": 120}
     assert len(prefix) == 64
+
+
+def test_gemini_gets_every_call_back_with_its_id_and_signature(tmp_path):
+    """Gemini 3 and later answer 400 when the first call of a step comes back without its thoughtSignature."""
+    def step(*parts):
+        return [("message", {"candidates": [{"content": {"parts": list(parts)}}]})]
+
+    def call(call_id, name, args, signature=None):
+        return {"functionCall": {"id": call_id, "name": name, "args": args},
+                **({"thoughtSignature": signature} if signature else {})}
+    first = [call("c1", "workspace_fs", {"op": "write", "path": "a.txt", "content": "x"}, "c2lnLTE="),
+             call("c2", "workspace_fs", {"op": "list", "path": "."})]       # parallel: only the first one is signed
+    second = [call("c3", "workspace_exec", {"argv": ["cat", "a.txt"]}, "c2lnLTI=")]
+
+    async def serve():
+        async with SSEServer([step(*first), step(*second), step({"text": "done"})]) as server:
+            model = GeminiModel("gemini-x", "k", base_url=server.url)
+            _, outcome, _ = await asyncio.get_running_loop().run_in_executor(None, run_executor, tmp_path, model)
+            return outcome, server.bodies
+    outcome, bodies = asyncio.run(serve())
+    assert outcome.status == OutcomeStatus.COMPLETED and outcome.stdout == "done"
+    contents = bodies[-1]["contents"]
+    assert [c["role"] for c in contents] == ["user", "model", "user", "model", "user"]
+    assert contents[1]["parts"] == first and contents[3]["parts"] == second
+    assert [[p["functionResponse"]["id"] for p in contents[i]["parts"]] for i in (2, 4)] == [["c1", "c2"], ["c3"]]
 
 
 class MutatingModel(AnthropicModel):

@@ -32,6 +32,11 @@ port = 8710
 kind = "anthropic"
 api_key_env = "ANTHROPIC_API_KEY"
 
+# [providers.gemini]
+# kind = "gemini"
+# api_key_env = "GEMINI_API_KEY"
+# max_tokens = 32768           # thinking counts too, so the default of 4096 would cut answers off
+#
 # [providers.deepseek]
 # kind = "openai_chat"
 # base_url = "https://api.deepseek.com"
