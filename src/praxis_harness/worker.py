@@ -38,6 +38,7 @@ from praxis_harness.routing import Price
 from praxis_harness.scrub import SecretScrubber
 
 WORKER_FEATURES = frozenset({"dispatch", "events", "results", "cancel", "reconnect"})
+NEWER_FEATURES = frozenset({"verdict"})  # advertised only to a kernel that knows them: an older one refuses the heartbeat
 STEER_ROUTE = "/v1/worker/steer"
 METRICS_ROUTE = "/metrics"
 PAUSE_GRACE_S = 15.0
@@ -159,6 +160,7 @@ class HarnessWorker:
         self.fence: Fence | None = None
         self.executor: AgentExecutor | None = None
         self.node: LedgerNode | None = None
+        self.features = WORKER_FEATURES
         self.draining = False
         self._beat = asyncio.Lock()
         self.store: SQLiteStore | None = None
@@ -180,6 +182,7 @@ class HarnessWorker:
         if worker.worker_id != self.worker_id or worker.incarnation != self.incarnation:
             raise ValueError("registry_identity_mismatch")
         self.state_file.write_text(json.dumps({"worker_id": worker.worker_id, "generation": worker.generation}))
+        self.features = WORKER_FEATURES | (NEWER_FEATURES & await self._kernel_features())
         self.worker = worker
         self.fence = Fence(worker.generation)
         workspaces = LocalWorkspaces(self.data_dir / "workspaces")
@@ -190,6 +193,16 @@ class HarnessWorker:
                                secrets=self.secrets, redaction=self.redaction)
         self.renewed_at = self.clock()
         return worker
+
+    async def _kernel_features(self) -> frozenset[str]:
+        try:
+            reply = await self.registry.request("POST", "/v1/worker", {"operation": "features"})
+        except TransportError as exc:
+            if exc.status == 409:  # unsupported_registry_operation: a kernel from before the question
+                return frozenset()
+            raise
+        known = reply.get("features")
+        return frozenset(f for f in known if isinstance(f, str)) if isinstance(known, list) else frozenset()
 
     def build_executor(self, workspaces: LocalWorkspaces, checkpoints: CheckpointStore) -> AgentExecutor:
         assert self.fence is not None
@@ -252,7 +265,7 @@ class HarnessWorker:
         capacity = 0 if self.fence is None or self.fence.revoked or self.draining else self.capacity
         # Praxis fences a worker whose advertisement changes under the same version.
         return WorkerCapabilities((self.executor.descriptor,), frozenset({"local"}), capacity,
-                                  self.locality, WORKER_FEATURES, version=2 if self.draining else 1)
+                                  self.locality, self.features, version=2 if self.draining else 1)
 
     async def heartbeat(self) -> bool:
         """Renew the lease once. Returns False once the fence is revoked."""
