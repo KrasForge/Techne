@@ -115,11 +115,17 @@ class Debugger:
 
     async def complete(self, system, tools, messages):
         answers = [m["content"] for m in messages if m["role"] == "tool"]
+        if answers:
+            print("answer:", answers[-1][:1500])  # pytest shows these when a test fails
         try:
             step = self.steps.send(json.loads(answers[-1]) if self.calls else None)
         except StopIteration as end:
             return ModelTurn(text=end.value)
+        except Exception as error:
+            print("the model gave up:", repr(error)[:1500])  # the harness reports only harness_model_error
+            raise
         name, arguments = step
+        print("call:", name, json.dumps(arguments))
         self.calls.append((name, arguments.get("tool", "")))
         return ModelTurn(tool_calls=(ToolCall(f"c{len(self.calls)}", name, arguments),))
 
