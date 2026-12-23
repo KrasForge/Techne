@@ -1,0 +1,337 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "techne.playbook-v1",
+ "title": "Playbook file, playbook_api = \"v1\"",
+ "description": "The shape of a playbook file. `techne playbook lint` also checks what a schema cannot: digests, phases against scopes, defaults against types.",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "playbook_api",
+  "name",
+  "version",
+  "task_class",
+  "description",
+  "playbook",
+  "scopes"
+ ],
+ "properties": {
+  "playbook_api": {
+   "const": "v1"
+  },
+  "name": {
+   "type": "string",
+   "pattern": "^[a-z0-9][a-z0-9._-]{0,62}$"
+  },
+  "version": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 100
+  },
+  "task_class": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 100
+  },
+  "description": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 1000
+  },
+  "playbook": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "path",
+    "sha256"
+   ],
+   "properties": {
+    "path": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  },
+  "scopes": {
+   "type": "array",
+   "uniqueItems": true,
+   "items": {
+    "type": "string",
+    "pattern": "^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9_]*$"
+   }
+  },
+  "command": {
+   "type": "string",
+   "pattern": "^/[a-z][a-z-]{0,30}$"
+  },
+  "tools": {
+   "type": "array",
+   "uniqueItems": true,
+   "items": {
+    "enum": [
+     "attach_evidence",
+     "delegate_subprocess",
+     "discover_capabilities",
+     "invoke_capability",
+     "noesis_gateway",
+     "read_artifact_slice",
+     "stage_effect",
+     "workspace_exec",
+     "workspace_fs"
+    ]
+   }
+  },
+  "phases": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "array",
+    "minItems": 1,
+    "items": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9_]*$"
+    }
+   }
+  },
+  "first_phase": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 100
+  },
+  "limits": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "input_tokens": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "cost_usd": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "wall_seconds": {
+     "type": "number",
+     "exclusiveMinimum": 0
+    },
+    "unproductive_turns": {
+     "type": "integer",
+     "minimum": 1
+    }
+   }
+  },
+  "result": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "path",
+    "sha256"
+   ],
+   "properties": {
+    "path": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    }
+   }
+  },
+  "critic": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "playbook"
+   ],
+   "properties": {
+    "playbook": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "path",
+      "sha256"
+     ],
+     "properties": {
+      "path": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 300
+      },
+      "sha256": {
+       "type": "string",
+       "pattern": "^[0-9a-f]{64}$"
+      }
+     }
+    },
+    "scopes": {
+     "type": "array",
+     "uniqueItems": true,
+     "items": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9_]*$"
+     }
+    }
+   }
+  },
+  "inputs": {
+   "type": "object",
+   "propertyNames": {
+    "pattern": "^(?!harness_)[a-z][a-z0-9_]{0,62}$"
+   },
+   "additionalProperties": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "type",
+     "description"
+    ],
+    "properties": {
+     "type": {
+      "enum": [
+       "string",
+       "integer",
+       "number",
+       "boolean",
+       "json"
+      ]
+     },
+     "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1000
+     },
+     "required": {
+      "type": "boolean"
+     },
+     "default": {},
+     "choices": {
+      "type": "array"
+     },
+     "max_length": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000000
+     }
+    }
+   }
+  },
+  "depths": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "recon": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "input_tokens",
+      "wall_seconds",
+      "subagents"
+     ],
+     "properties": {
+      "input_tokens": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "cost_usd": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "wall_seconds": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "unproductive_turns": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "subagents": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 12
+      }
+     }
+    },
+    "deep": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "input_tokens",
+      "wall_seconds",
+      "subagents"
+     ],
+     "properties": {
+      "input_tokens": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "cost_usd": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "wall_seconds": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "unproductive_turns": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "subagents": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 12
+      }
+     }
+    },
+    "campaign": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "input_tokens",
+      "wall_seconds",
+      "subagents"
+     ],
+     "properties": {
+      "input_tokens": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "cost_usd": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "wall_seconds": {
+       "type": "number",
+       "exclusiveMinimum": 0
+      },
+      "unproductive_turns": {
+       "type": "integer",
+       "minimum": 1
+      },
+      "subagents": {
+       "type": "integer",
+       "minimum": 0,
+       "maximum": 12
+      }
+     }
+    }
+   }
+  }
+ },
+ "dependentRequired": {
+  "critic": [
+   "result"
+  ],
+  "phases": [
+   "first_phase"
+  ],
+  "first_phase": [
+   "phases"
+  ]
+ }
+}

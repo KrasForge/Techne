@@ -289,6 +289,10 @@ def _report(run: Any, outcome: Any, state: Path) -> int:
     if outcome.reason == "harness_completed":
         print(outcome.stdout)
         return 0
+    if outcome.reason == "harness_result_unreviewed":
+        print("No critic has checked this result: that needs a run through Praxis.", file=sys.stderr)
+        print(outcome.stdout)
+        return 4
     print(f"continue with: techne resume {run.process_id} --state {state}", file=sys.stderr)
     return 3
 
@@ -297,7 +301,8 @@ def _run(args: argparse.Namespace) -> int:
     from praxis_harness.local import drive, parse_grant, plan
 
     config = _harness_config(args.config)
-    harness: dict[str, Any] = {k: v for k, v in (("profile", args.profile), ("phase", args.phase), ("model", args.model))
+    harness: dict[str, Any] = {k: v for k, v in (("profile", args.profile), ("phase", args.phase), ("model", args.model),
+                                               ("depth", args.depth))
                                if v is not None}
     if args.limit:
         harness["limits"] = _pairs(args.limit)
@@ -385,6 +390,30 @@ def _eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def _playbook_lint(args: argparse.Namespace) -> int:
+    import json
+
+    from praxis_harness.profiles import lint
+
+    found = lint(args.paths)
+    if args.json:
+        print(json.dumps(found, indent=1, sort_keys=True))
+    else:
+        for row in found:
+            print(f"{row['file']}: " + (f"ok {row['digest']}" if row["ok"] else f"{row['code']}: {row['detail']}"),
+                  file=sys.stdout if row["ok"] else sys.stderr)
+    return 0 if all(row["ok"] for row in found) else 1
+
+
+def _playbook_list(args: argparse.Namespace) -> int:
+    import json
+
+    from praxis_harness.profiles import ProfileLibrary
+
+    print(json.dumps(ProfileLibrary.load(args.directory).catalogue(), indent=1, sort_keys=True))
+    return 0
+
+
 def _skeleton(args: argparse.Namespace) -> int:
     from praxis_harness.skeleton import language_of, skeletonize
 
@@ -415,6 +444,7 @@ def _add_harness(commands: Any, handlers: dict[tuple[str, str], Handler]) -> Non
     run.add_argument("--id", help="process id (default: random)")
     run.add_argument("--profile", help="a profile of the config's profiles_dir; its tools are granted to the run")
     run.add_argument("--phase", help="phase of the profile to start in")
+    run.add_argument("--depth", choices=("recon", "deep", "campaign"), help="run the playbook as a mission with these limits")
     run.add_argument("--model", help="<provider>/<model id>")
     run.add_argument("--grant", action="append", default=[], metavar="RESOURCE:ACTION:SCOPE",
                      help="e.g. executor:execute:mcp:noesis/search or network:connect:api.example.org")
@@ -452,6 +482,15 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
     planes = parser.add_subparsers(dest="plane", required=True)
     handlers: dict[tuple[str, str], Handler] = {}
     _add_harness(planes, handlers)
+
+    playbook = planes.add_parser("playbook", help="playbook files, offline").add_subparsers(dest="command", required=True)
+    linted = playbook.add_parser("lint", help="check playbook files or directories; exit 1 on any problem")
+    linted.add_argument("paths", type=Path, nargs="+")
+    linted.add_argument("--json", action="store_true")
+    handlers["playbook", "lint"] = _playbook_lint
+    listed = playbook.add_parser("list", help="print the catalogue of a directory as JSON")
+    listed.add_argument("directory", type=Path)
+    handlers["playbook", "list"] = _playbook_list
 
     model = planes.add_parser("model", help="local weights (MODEL-01..04)").add_subparsers(dest="command", required=True)
     check = model.add_parser("check", help="verify every pinned weight digest; exit 1 on any mismatch")

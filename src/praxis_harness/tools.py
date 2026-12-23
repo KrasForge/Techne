@@ -87,7 +87,9 @@ def _weight(value: Any) -> int:
 class WorkspaceTools:
     def __init__(self, workspace: Path, sandbox: Sandbox, fence: Fence, bridge: Bridge | None = None,
                  delegate: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]] | None = None, *,
-                 scrubber: SecretScrubber | None = None, saved: Callable[[int], None] | None = None):
+                 scrubber: SecretScrubber | None = None, saved: Callable[[int], None] | None = None,
+                 allowed: frozenset[str] | None = None):
+        self.allowed = allowed  # by the playbook of the run; None is every tool
         self.workspace = workspace.resolve()
         self.sandbox = sandbox
         self.fence = fence
@@ -133,6 +135,8 @@ class WorkspaceTools:
 
     async def _dispatch(self, name: str, arguments: dict[str, Any]) -> Any:
         self.fence.check()
+        if self.allowed is not None and name not in self.allowed:
+            raise ToolError("tool_not_in_playbook")
         try:
             if name == "workspace_exec":
                 return await self._exec(arguments)

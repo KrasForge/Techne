@@ -1,0 +1,46 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "first_wrong_step",
+  "chain",
+  "invariant",
+  "check",
+  "fix"
+ ],
+ "properties": {
+  "first_wrong_step": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 4000
+  },
+  "chain": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 50,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 4000
+   }
+  },
+  "invariant": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 4000
+  },
+  "check": {
+   "enum": [
+    "proved",
+    "refuted",
+    "unknown",
+    "timeout"
+   ]
+  },
+  "fix": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 8000
+  }
+ }
+}

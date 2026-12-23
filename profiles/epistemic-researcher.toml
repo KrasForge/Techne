@@ -1,6 +1,8 @@
 # Answers questions from Noesis evidence and published Metron data, read-only.
+playbook_api = "v1"
 name = "epistemic-researcher"
-version = "1"
+version = "2"
+command = "/research"
 task_class = "epistemic-researcher"
 description = "Answers questions from Noesis evidence and published Metron data, read-only."
 scopes = [
@@ -17,3 +19,39 @@ sha256 = "29ada597247687a1457a7b99578d8ba8c81bea3d85b9df22ef74bea67262ad4b"
 input_tokens = 4000000
 wall_seconds = 3600
 unproductive_turns = 5
+
+[result]
+path = "results/epistemic-researcher.json"
+sha256 = "ad9cb731fabea80bf2e2423f03eeb1ea2099d9f8f2429ac71f003694b2100349"
+
+[critic]
+scopes = ["noesis/inspect_source", "noesis/claims", "metron/query_published_vintage"]
+playbook = { path = "critics/epistemic-researcher.md", sha256 = "b17fe3067ea40306ce1f4782b98a26027a637c5ddbd65cbd098827dbb0c0aca0" }
+
+[inputs.question]
+type = "string"
+description = "What you want to know"
+
+[inputs.scope]
+type = "string"
+description = "What to include and what to leave out"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 1.0
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2000000
+cost_usd = 6.0
+wall_seconds = 1800
+subagents = 4
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 15.0
+wall_seconds = 3600
+subagents = 12

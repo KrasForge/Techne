@@ -19,8 +19,8 @@ class AnthropicModel(StreamingModel):
     def encode(self, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]) -> tuple[Any, list[Any]]:
         head = {"model": self.model, "max_tokens": self.max_tokens,
                 "system": [{"type": "text", "text": system, "cache_control": EPHEMERAL}],
-                "tools": [{"name": t["name"], "description": t["description"], "input_schema": t["input_schema"]}
-                          for t in tools]}
+                **({"tools": [{"name": t["name"], "description": t["description"], "input_schema": t["input_schema"]}
+                              for t in tools]} if tools else {})}
         encoded: list[dict[str, Any]] = []
         for message in messages:
             role = message["role"]

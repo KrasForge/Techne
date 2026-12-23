@@ -41,10 +41,11 @@ WORKER_FEATURES = frozenset({"dispatch", "events", "results", "cancel", "reconne
 NEWER_FEATURES = frozenset({"verdict"})  # advertised only to a kernel that knows them: an older one refuses the heartbeat
 STEER_ROUTE = "/v1/worker/steer"
 METRICS_ROUTE = "/metrics"
+PLAYBOOKS_ROUTE = "/v1/playbooks"
 PAUSE_GRACE_S = 15.0
 MOVED = 421  # a host with [worker_server] answers this on the port that workers used before
 VERDICT_WAIT_S = 60.0  # how long after a result was fetched its verdict is still expected
-ROUTE_WORDS = frozenset({"v1", "worker", "steer", "metrics"})
+ROUTE_WORDS = frozenset({"v1", "worker", "steer", "metrics", "playbooks"})
 QUIET_PATHS = frozenset({"/v1/worker", METRICS_ROUTE})
 
 
@@ -94,6 +95,13 @@ class HarnessApplication:
                         "headers": [(b"content-type", b"text/plain; version=0.0.4; charset=utf-8")]})
             await send({"type": "http.response.body", "body": self.worker.render_metrics().encode() if found else b""})
             return
+        if scope["type"] == "http" and scope.get("path") == PLAYBOOKS_ROUTE:
+            sent = {key.lower(): value for key, value in scope.get("headers", [])}
+            status, found = self.worker.catalogue(sent.get(b"authorization", b"")) if scope.get("method") == "GET" \
+                else (405, {"error": {"code": "method_not_allowed"}})
+            await send({"type": "http.response.start", "status": status, "headers": [(b"content-type", b"application/json")]})
+            await send({"type": "http.response.body", "body": json.dumps(found).encode()})
+            return
         if scope["type"] != "http" or scope.get("path") != STEER_ROUTE:
             await self.inner(scope, receive, send)
             return
@@ -138,7 +146,8 @@ class HarnessWorker:
                  secret_provider: SecretProvider | None = None, secret_bindings: dict[str, str] | None = None,
                  playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
                  secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None,
-                 limits: Limits = Limits(), profiles: ProfileLibrary | None = None):
+                 limits: Limits = Limits(), profiles: ProfileLibrary | None = None,
+                 catalogue_token: str | None = None):
         if not kernel_token:
             raise ValueError("kernel_token_required")
         if not 0 < heartbeat_seconds < lease_seconds:
@@ -166,6 +175,8 @@ class HarnessWorker:
             self.scrubber.register(connector.bearer)
         self.limits = limits
         self.profiles = profiles
+        self.catalogue_token = catalogue_token
+        self.scrubber.register(catalogue_token)
         self.metrics = HarnessMetrics()
         self.incarnation = uuid.uuid4().hex
         self.sequence = 0
@@ -233,6 +244,13 @@ class HarnessWorker:
     def _authenticate(self, credential: str) -> bool:
         return isinstance(credential, str) and hmac.compare_digest(
             credential.encode(), f"Bearer {self.kernel_token}".encode())
+
+    def catalogue(self, credential: bytes) -> tuple[int, dict[str, Any]]:
+        """``GET /v1/playbooks``: for the kernel, or for a client whose token opens nothing else."""
+        known = [f"Bearer {t}".encode() for t in (self.kernel_token, self.catalogue_token) if t]
+        if not any([hmac.compare_digest(credential, k) for k in known]):
+            return 403, {"error": {"code": "not_authorized"}}
+        return 200, (self.profiles or ProfileLibrary()).catalogue()
 
     def steer(self, data: dict[str, Any], credential: str) -> tuple[int, dict[str, Any]]:
         """``POST /v1/worker/steer``: ``{process_id, generation, action, ...}`` with the action ``steer``

@@ -65,3 +65,22 @@ def attach_evidence(workspace: Path, fence: Fence, statement: Any, locators: Any
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(raw)
     return {"recorded": relative}
+
+
+def evidence_records(workspace: Path, limit: int = 32 * 1024) -> dict[str, Any]:
+    """What ``attach_evidence`` recorded, for a reviewer. What does not fit is counted, not dropped in silence."""
+    records: list[dict[str, Any]] = []
+    left_out = 0
+    for path in sorted((workspace / EVIDENCE_PREFIX).glob("*.json")):
+        try:
+            raw = json.loads(path.read_text())
+            record = {key: raw[key] for key in ("statement", "locators", "status")}
+        except (OSError, ValueError, KeyError, TypeError):
+            left_out += 1
+            continue
+        limit -= len(json.dumps(record))
+        if limit < 0:
+            left_out += 1
+        else:
+            records.append(record)
+    return {"records": records, "left_out": left_out}

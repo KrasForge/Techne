@@ -1,0 +1,32 @@
+# Summarises one note that it is given. No server, no tools: a note cannot make it do anything.
+playbook_api = "v1"
+name = "note-summary"
+version = "1"
+task_class = "note-summary"
+description = "Summarises one note in a few sentences."
+scopes = []
+tools = []
+
+[playbook]
+path = "playbooks/note-summary.md"
+sha256 = "fb0628658a23e4c23d1d24c8f0c9b282a1d199a05922a731fd2fc2f0564aa94f"
+
+[limits]
+input_tokens = 200000
+wall_seconds = 180
+
+[result]
+path = "results/note-summary.json"
+sha256 = "1ca3d22aff235a04cdfaaeaeea73fb842e47c5de81fd9f79fa4a8ef4c77ac1f8"
+
+[inputs.note]
+type = "string"
+description = "The text of the note"
+max_length = 200000
+
+[inputs.sentences]
+type = "integer"
+description = "The most sentences the summary may have"
+required = false
+default = 3
+choices = [1, 2, 3, 5, 8]

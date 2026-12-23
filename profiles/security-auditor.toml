@@ -1,6 +1,8 @@
 # Audits smart contracts with audit-core and proves findings with Logos.
+playbook_api = "v1"
 name = "security-auditor"
-version = "1"
+version = "2"
+command = "/audit"
 task_class = "security-auditor"
 description = "Audits smart contracts with audit-core and proves findings with Logos."
 first_phase = "orient"
@@ -42,3 +44,39 @@ report = [
 input_tokens = 12000000
 wall_seconds = 14400
 unproductive_turns = 8
+
+[result]
+path = "results/security-auditor.json"
+sha256 = "2607a39c9a729b1dff970ece9905e08602b6380dfa7293d4b60302ad1ca4c524"
+
+[critic]
+scopes = ["audit-core/skeleton"]
+playbook = { path = "critics/security-auditor.md", sha256 = "35f659141b0fbb9a1d1b1e23bab2692c0d2055072fcda238593a91caedb3aab7" }
+
+[inputs.target]
+type = "string"
+description = "The project to audit, as audit-core knows it"
+
+[inputs.scope]
+type = "string"
+description = "Contracts or areas to look at; empty for all"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 1000000
+cost_usd = 3.0
+wall_seconds = 1800
+subagents = 0
+
+[depths.deep]
+input_tokens = 5000000
+cost_usd = 15.0
+wall_seconds = 7200
+subagents = 6
+
+[depths.campaign]
+input_tokens = 12000000
+cost_usd = 40.0
+wall_seconds = 14400
+subagents = 12

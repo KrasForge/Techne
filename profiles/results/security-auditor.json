@@ -1,0 +1,78 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "summary",
+  "findings",
+  "not_covered"
+ ],
+ "properties": {
+  "summary": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 8000
+  },
+  "findings": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 100,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "title",
+     "severity",
+     "path",
+     "impact",
+     "proof",
+     "fix"
+    ],
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+     },
+     "severity": {
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low"
+      ]
+     },
+     "path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     },
+     "impact": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     },
+     "proof": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 8000
+     },
+     "fix": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+     }
+    }
+   }
+  },
+  "not_covered": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 100,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 4000
+   }
+  }
+ }
+}

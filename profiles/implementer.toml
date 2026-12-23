@@ -1,0 +1,52 @@
+# Changes the code in its workspace until a verification command passes. Uses no server: the whole work is in
+# the sandbox, and the result is a patch.
+playbook_api = "v1"
+name = "implementer"
+version = "1"
+command = "/implement"
+task_class = "implementer"
+description = "Changes the code in its workspace until a verification command passes, and returns the patch."
+scopes = []
+tools = ["workspace_exec", "workspace_fs", "read_artifact_slice", "delegate_subprocess"]
+
+[playbook]
+path = "playbooks/implementer.md"
+sha256 = "daa4085f1073b9401ebfdd1f59a6e8f0320d41634740d80ac7d7250bac145130"
+
+[limits]
+input_tokens = 8000000
+wall_seconds = 7200
+unproductive_turns = 6
+
+[result]
+path = "results/implementer.json"
+sha256 = "14138673cf1c94de5deab4e4b49e30ac55c0962dedf875eeec1d857e8d6d338e"
+
+[critic]
+playbook = { path = "critics/implementer.md", sha256 = "2db1c5c87dfaa2a9cd68c4148b4c04caaf470def51dd3c5e9c7a4c8ce76baf97" }
+
+[inputs.goal]
+type = "string"
+description = "What the code has to do afterwards"
+
+[inputs.verify]
+type = "string"
+description = "The command that proves it, such as pytest -q"
+
+[depths.recon]
+input_tokens = 600000
+cost_usd = 2.0
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 3000000
+cost_usd = 9.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 8000000
+cost_usd = 25.0
+wall_seconds = 7200
+subagents = 6

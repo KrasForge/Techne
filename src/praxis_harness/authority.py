@@ -68,6 +68,15 @@ class GrantView:
             return "*" in scopes or any(s == f"mcp:{server}" or s.startswith(f"mcp:{server}/") for s in scopes)
         return reaches(self.mcp_scopes) and (self.within is None or reaches(self.within))
 
+    def provider_scopes(self) -> list[str]:
+        return sorted(s for s in self._scopes("executor", "execute") if s == "*" or s.startswith("provider:"))
+
+    def tool_capability(self, server: str, tool: str) -> str | None:
+        """This one tool as a capability to delegate, in the form in which it was granted."""
+        if self._scopes("executor", "execute") & {"*", f"mcp:{server}", f"mcp:{server}/{tool}"}:
+            return f"executor:execute:mcp:{server}/{tool}"
+        return f"mcp:call:{server}/{tool}" if self.allows_tool(server, tool) else None
+
     def allows_provider(self, provider: str) -> bool:
         """Routing may pick a model provider only through ``executor:execute:provider:<name>`` or ``*``."""
         return bool(self._scopes("executor", "execute") & {"*", f"provider:{provider}"})
