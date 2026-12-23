@@ -81,15 +81,17 @@ def run_profile(tmp_path, model, connector, task, monkeypatch, max_turns=40):
     return asyncio.run(go()), calls
 
 
-def check_solved(outcome, calls, obstacle):
+def check_solved(outcome, calls, obstacle, scenario):
     assert outcome.status == OutcomeStatus.COMPLETED
     for tool, _, answer in calls:
         assert len(json.dumps(answer, separators=(",", ":"), ensure_ascii=False).encode()) < LARGEST_ANSWER, tool
-    verdicts = [answer for tool, _, answer in calls if tool == "simulate_scenario" and answer["ok"]]
+    verdicts = [answer for tool, _, answer in calls if tool == "simulate_scenario" and answer.get("ok")]
+    used = [arguments["scenario"] for tool, arguments, answer in calls if tool == "simulate_scenario" and answer.get("ok")]
+    assert set(used) == {scenario}, "the limits are not the agent's to choose"
     status = [{check["name"]: check["status"] for check in verdict["checks"]} for verdict in verdicts]
     assert status[0]["min_clearance"] == status[0]["max_evacuation"] == "fail", "the layout has to break both checks"
     assert verdicts[-1]["approved"] is True and set(status[-1].values()) == {"pass"}
-    edits = [edit for tool, arguments, _ in calls if tool == "import_scene" for edit in arguments.get("edits") or []]
+    edits = [edit for _, arguments, _ in calls for edit in arguments.get("edits") or []]
     assert edits and {(edit["op"], edit["id"]) for edit in edits} == {("move", obstacle)}
 
 
@@ -120,4 +122,4 @@ def test_a_real_model_moves_the_obstacle_until_both_checks_pass(tmp_path, monkey
     outcome, calls = run_profile(tmp_path, model, connector, task, monkeypatch)
     for tool, arguments, answer in calls:
         print(tool, json.dumps(arguments), json.dumps(answer))
-    check_solved(outcome, calls, env["CHORA_OBSTACLE"])
+    check_solved(outcome, calls, env["CHORA_OBSTACLE"], env["CHORA_SCENARIO"])

@@ -3,9 +3,9 @@
 import json
 from typing import Any
 
-from praxis_harness.model import ModelTurn, ToolCall
+from praxis_harness.model import ModelTurn
 from praxis_harness.prefix import canonical
-from praxis_harness.providers.base import ProviderError, StreamingModel, sse_events, turn
+from praxis_harness.providers.base import ProviderError, StreamingModel, parse_calls, sse_events, turn
 
 
 class OpenAIChatModel(StreamingModel):
@@ -45,6 +45,7 @@ class OpenAIChatModel(StreamingModel):
         text: list[str] = []
         calls: dict[int, dict[str, Any]] = {}
         usage: dict[str, int] = {}
+        cut_off = False
         async for _, data in sse_events(self.client, self.url, headers, canonical(body), self.limits):
             if data == "[DONE]":
                 break
@@ -52,6 +53,7 @@ class OpenAIChatModel(StreamingModel):
             if "error" in payload:
                 raise ProviderError("provider_stream_error:" + str(payload["error"].get("type", "unknown")))
             for choice in payload.get("choices") or []:
+                cut_off = cut_off or choice.get("finish_reason") == "length"
                 delta = choice.get("delta") or {}
                 if delta.get("content"):
                     text.append(delta["content"])
@@ -63,8 +65,8 @@ class OpenAIChatModel(StreamingModel):
                     slot["arguments"].append(function.get("arguments") or "")
             if payload.get("usage"):
                 usage = normalize_usage(payload["usage"])
-        return turn(text, [ToolCall(c["id"], c["name"], json.loads("".join(c["arguments"]) or "{}"))
-                           for _, c in sorted(calls.items())], usage)
+        raw = [(c["id"], c["name"], c["arguments"]) for _, c in sorted(calls.items())]
+        return turn(text, parse_calls(raw, cut_off), usage, cut_off)
 
 
 def normalize_usage(raw: dict[str, Any]) -> dict[str, int]:
