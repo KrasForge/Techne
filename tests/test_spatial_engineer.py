@@ -1,11 +1,11 @@
 """The spatial-engineer profile: its playbook, and an opt-in run against a real model and chora.
 
-    PRAXIS_HARNESS_LIVE=1 CHORA_MCP_URL=http://127.0.0.1:8200/mcp CHORA_MANIFEST=chora-lobby/blocked.json \
-        CHORA_SCENARIO=chora-lobby/scenario.json CHORA_OBSTACLE=crate ANTHROPIC_API_KEY=... \
+    PRAXIS_HARNESS_LIVE=1 CHORA_MCP_URL=http://127.0.0.1:8200/mcp CHORA_MANIFEST=lobby/blocked.json \
+        CHORA_SCENARIO=lobby/scenario.json CHORA_OBSTACLE=crate ANTHROPIC_API_KEY=... \
         uv run pytest -m live tests/test_spatial_engineer.py -s
 
-The obstacle has to break both the clearance and the evacuation check; Charta has such a layout in
-examples/chora-lobby. A model behind an OpenAI-compatible server is used instead of Anthropic's if
+The obstacle has to break both the clearance and the evacuation check; Chora has such a layout in
+examples/lobby. A model behind an OpenAI-compatible server is used instead of Anthropic's if
 PRAXIS_HARNESS_LIVE_BASE_URL names one. For a chora with a login, also set CHORA_MCP_TOKEN and
 CHORA_CA_FILE, CHORA_CLIENT_CERT and CHORA_CLIENT_KEY.
 """

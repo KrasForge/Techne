@@ -129,7 +129,7 @@ discovery = "none"
 # bearer_env = "MORPHE_MCP_TOKEN"
 # discovery = "live"
 
-# [mcp.chora]                     # layout checks (KrasForge/Charta, chora serve)
+# [mcp.chora]                     # layout checks (KrasForge/Chora, chora serve)
 # transport = "http"
 # url = "http://127.0.0.1:8200/mcp"
 # bearer_env = "CHORA_MCP_TOKEN"
