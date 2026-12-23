@@ -42,6 +42,7 @@ NEWER_FEATURES = frozenset({"verdict"})  # advertised only to a kernel that know
 STEER_ROUTE = "/v1/worker/steer"
 METRICS_ROUTE = "/metrics"
 PAUSE_GRACE_S = 15.0
+MOVED = 421  # a host with [worker_server] answers this on the port that workers used before
 VERDICT_WAIT_S = 60.0  # how long after a result was fetched its verdict is still expected
 ROUTE_WORDS = frozenset({"v1", "worker", "steer", "metrics"})
 QUIET_PATHS = frozenset({"/v1/worker", METRICS_ROUTE})
@@ -300,7 +301,7 @@ class HarnessWorker:
             if exc.status in (403, 409):
                 self.fence.revoke("registry_rejected_heartbeat")
             elif self.clock() - self.renewed_at >= self.lease_seconds:
-                self.fence.revoke("lease_expired")
+                self.fence.revoke("worker_api_moved" if exc.status == MOVED else "lease_expired")
         return not self.fence.revoked
 
     async def run_heartbeats(self) -> None:

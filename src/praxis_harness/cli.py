@@ -13,6 +13,7 @@ from types import FrameType
 from typing import Any
 
 from praxis.observability import spans
+from praxis.transport.http import TransportError
 
 from praxis_harness.bridge import Connector
 from praxis_harness.limits import Limits
@@ -25,7 +26,7 @@ from praxis_harness.sandbox import Sandbox
 from praxis_harness.scrub import SecretScrubber
 from praxis_harness.secrets import EnvironmentSecrets
 from praxis_harness.tls import ClientTLS, RegistryTransport, follow_server_certificate
-from praxis_harness.worker import HarnessWorker
+from praxis_harness.worker import MOVED, HarnessWorker
 
 
 @dataclass(frozen=True)
@@ -188,7 +189,13 @@ async def serve(config: WorkerConfig) -> int:
                            playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices),
                            secret_hosts=dict(config.secret_hosts), scrubber=config.scrubber(), limits=config.limits,
                            profiles=ProfileLibrary.load(config.profiles_dir))
-    registered = await worker.register()
+    try:
+        registered = await worker.register()
+    except TransportError as exc:
+        print(f"registration failed: {exc.code}" + (f" {exc.status}" if exc.status else ""), file=sys.stderr)
+        if exc.status == MOVED:
+            print("the host has a port of its own for workers: set registry_url to the one in its [worker_server]", file=sys.stderr)
+        return 1
     print(f"registered {registered.worker_id} generation {registered.generation}", file=sys.stderr)
     worker.start_heartbeats()
     settings = uvicorn.Config(worker.app(), host=config.host, port=config.port, lifespan="off", server_header=False,

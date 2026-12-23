@@ -33,7 +33,7 @@ praxis-harness = "praxis_harness.cli:main"
 techne = "techne.cli:main"
 
 [tool.uv.sources]
-praxis-runtime = { git = "https://github.com/KrasForge/Praxis.git", rev = "4a94f6b6b44e36faca56556b2a2c7b7378c41134" }
+praxis-runtime = { git = "https://github.com/KrasForge/Praxis.git", rev = "22fdcee27fd7e05da178633a1a2c49c246189284" }
 
 [dependency-groups]
 dev = ["pytest==9.0.3", "ruff==0.13.0", "mypy==1.18.1", "types-jsonschema>=4.23", "tiktoken>=0.12,<1"]

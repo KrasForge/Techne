@@ -1,9 +1,9 @@
 """Reads the kernel-attached grant view (Praxis ``ExecutionRequest.authority_json``).
 
-Praxis has no MCP resource type, so a tool grant is an ``executor`` capability with action
-``execute`` and scope ``*`` (every tool), ``mcp:<server>`` (every tool of one server) or
-``mcp:<server>/<tool>`` (one tool). Praxis rejects partial wildcards, so there is no
-``mcp:<server>/*``. No view means no grants: everything optional stays closed.
+A tool grant is one of two capabilities. The nodes of a version 2 graph hold ``mcp`` with action
+``call`` and scope ``*``, ``<server>/*`` or ``<server>/<tool>``. Every other process holds ``executor``
+with action ``execute`` and scope ``*`` (every tool), ``mcp:<server>`` (every tool of one server) or
+``mcp:<server>/<tool>`` (one tool). No view means no grants: everything optional stays closed.
 """
 
 import json
@@ -49,8 +49,15 @@ class GrantView:
 
     @property
     def mcp_scopes(self) -> frozenset[str]:
-        """The granted scopes that reach MCP tools, before a profile narrows them."""
-        return frozenset(s for s in self._scopes("executor", "execute") if s == "*" or s.startswith("mcp:"))
+        """The granted scopes that reach MCP tools, as ``executor`` scopes, before a profile narrows them."""
+        scopes = {s for s in self._scopes("executor", "execute") if s == "*" or s.startswith("mcp:")}
+        for scope in self._scopes("mcp", "call"):
+            server, _, tool = scope.partition("/")
+            if scope == "*":
+                scopes.add("*")
+            elif server and tool:  # a server alone names no tool, to Praxis neither
+                scopes.add(f"mcp:{server}" if tool == "*" else f"mcp:{server}/{tool}")
+        return frozenset(scopes)
 
     def allows_tool(self, server: str, tool: str) -> bool:
         names = {"*", f"mcp:{server}", f"mcp:{server}/{tool}"}
