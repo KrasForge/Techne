@@ -58,6 +58,18 @@ def test_an_ungranted_call_is_refused_before_anything_connects(tmp_path):
     assert called(log) == []
 
 
+def test_a_large_answer_of_metron_is_read_whole(tmp_path):
+    bridge = Bridge(suite(tmp_path / "log", "metron"), view("mcp:metron/list_assets_and_lineage"), Fence(1))
+
+    async def go():
+        try:
+            return await bridge.invoke("metron", "list_assets_and_lineage", {})
+        finally:
+            await bridge.aclose()
+    found = asyncio.run(go())
+    assert "spilled" not in found and len(found["rows"]) == 900
+
+
 def test_a_tool_outside_the_phase_is_neither_listed_nor_called(tmp_path):
     log = tmp_path / "log"
     bridge = Bridge(suite(log, "laplace", "logos"), view("*"), Fence(1), phase=frozenset({"laplace/where", "logos"}))

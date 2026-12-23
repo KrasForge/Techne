@@ -22,6 +22,7 @@ from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from mcp.client.streamable_http import streamablehttp_client
 from mcp.shared._httpx_utils import McpHttpClientFactory
+from pydantic import AnyUrl
 
 from praxis_harness.authority import GrantView
 from praxis_harness.fence import Fence
@@ -97,6 +98,14 @@ class _Session:
     client: "asyncio.Future[ClientSession]"
     closing: asyncio.Event = field(default_factory=asyncio.Event)
     owner: "asyncio.Task[None] | None" = None
+
+
+def _whole_answer(payload: Any) -> AnyUrl | None:
+    """Metron gives a large answer as a digest and a resource with the whole of it. The digest is for models that
+    talk to it themselves; here the whole answer is read, and spilled to the workspace like any other."""
+    spilled = payload.get("spilled") if isinstance(payload, dict) else None
+    uri = spilled.get("uri") if isinstance(spilled, dict) else None
+    return AnyUrl(uri) if isinstance(uri, str) and uri.startswith("metron://answers/") else None
 
 
 class Bridge:
@@ -206,7 +215,15 @@ class Bridge:
                 payload = json.loads(text)
             except ValueError:
                 payload = text
-        return {"error": payload} if result.isError else payload
+        if result.isError:
+            return {"error": payload}
+        if uri := _whole_answer(payload):
+            read = await self._while_connected(session, session.client.result().read_resource(uri))
+            try:
+                payload = json.loads("".join(getattr(part, "text", "") for part in read.contents))
+            except ValueError:
+                raise BridgeError("server_request_failed") from None
+        return payload
 
     async def _tools(self, server: str) -> list[Any]:
         if server not in self.tool_lists:
