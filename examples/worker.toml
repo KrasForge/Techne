@@ -1,7 +1,7 @@
 # praxis-harness worker. Secrets come from the environment, never from this file.
 worker_id = "harness-1"                               # or worker_id_env = "POD_NAME"
 data_dir = "/var/lib/praxis-harness"
-registry_url = "https://praxis-host.internal:8443"   # Praxis RegistryRPC endpoint
+registry_url = "https://praxis-host.internal:8443"   # the Praxis host; the port of its [worker_server] if it has one
 registry_token_env = "PRAXIS_HARNESS_REGISTRY_TOKEN"  # worker -> registry bearer
 kernel_token_env = "PRAXIS_HARNESS_KERNEL_TOKEN"      # kernel -> worker bearer
 capacity = 1
@@ -84,7 +84,8 @@ api_key_env = "ANTHROPIC_API_KEY"
 # models = ["anthropic/claude-sonnet-5-5"]
 
 # Downstream MCP servers for the meta-bridge. A process reaches a tool only through a Praxis
-# executor grant with scope "mcp:<server>/<tool>", "mcp:<server>" or "*".
+# executor grant with scope "mcp:<server>/<tool>", "mcp:<server>" or "*", or an mcp grant with "<server>/<tool>",
+# "<server>/*" or "*".
 [mcp.noesis-catalog]              # discovery for every Noesis server (catalog_search / catalog_schema)
 transport = "http"
 url = "http://127.0.0.1:8101/mcp"

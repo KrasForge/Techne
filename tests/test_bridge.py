@@ -124,6 +124,19 @@ def test_evidence_records_need_locators_for_supported_claims(tmp_path):
         attach_evidence(tmp_path, Fence(1), "x", ["a"], bundle_path="../outside.json")
 
 
+@pytest.mark.parametrize("scope,search,claims,other", [
+    ("*", True, True, True), ("noesis/*", True, True, False), ("noesis/search", True, False, False),
+    ("noesis", False, False, False), ("noesis/search/*", False, False, False), ("/*", False, False, False),
+])
+def test_an_mcp_grant_of_a_graph_node_opens_exactly_its_tools(scope, search, claims, other):
+    grants = GrantView((grant(scope, "mcp", ("call",)),))
+    assert (grants.allows_tool("noesis", "search"), grants.allows_tool("noesis", "claims"),
+            grants.allows_tool("metron", "ask")) == (search, claims, other)
+    assert grants.allows_server("metron") is other
+    assert not grants.allows_provider("anthropic")                      # tools, not models
+    assert not grants.narrowed(["mcp:metron"]).allows_tool("noesis", "search")
+
+
 def test_network_opens_only_for_an_unrestricted_grant():
     assert not GrantView().allows_network()
     assert not GrantView((grant("api.example.com", "network", ("connect",)),)).allows_network()

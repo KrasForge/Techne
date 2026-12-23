@@ -32,8 +32,8 @@ class ASGITransport:
         async def send(message):
             sent.append(message)
 
-        await self.app({"type": "http", "method": method, "path": path,
+        await self.app({"type": "http", "method": method, "path": path, "query_string": b"",
                         "headers": [(b"authorization", f"Bearer {self.token}".encode())]}, receive, send)
-        if sent[0]["status"] != 200:
+        if sent[0]["status"] >= 400:
             raise TransportError(json.loads(sent[1]["body"])["error"]["code"], sent[0]["status"])
         return json.loads(sent[1]["body"])
