@@ -11,7 +11,7 @@ NAME, LOG = sys.argv[1], sys.argv[2]
 TOOLS = {
     "noesis": "search documents claims coverage inspect_source ask add watch",
     "metron": "list_assets_and_lineage get_contract_and_schema query_published_vintage promote_staged_snapshot execute_backfill",
-    "laplace": "where watch_last_write reverse_step resume",
+    "laplace": "where watch_last_write reverse_step resume open_program verify_replay load_bundle run_dst_scenario",
     "logos": "run_z3_check run_model_check run_lean_proof read_result",
     "morphe": "build_parametric_cad check_assembly_interference verify_and_pack_fabrication",
     "chora": "import_scene analyze_topology_and_clearance simulate_scenario rewind_and_inspect render_snapshot diff_scenarios",
