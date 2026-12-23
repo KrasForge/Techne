@@ -130,3 +130,5 @@ Goal: autonomous root-cause debugging of native Linux x86-64 binaries and securi
 - The `SKILL.md` playbook and `LaplaceReplayValidator` for autonomous backward-watchpoint debugging (`watch_last_write` → `reverse_stepi` → patch → `verify_replay`).
 
 **Exit gate:** praxis-harness diagnoses `user/laplace/heisenbug.c` (and a seeded pthreads race) in at most 8 tool calls, patches the off-by-one write, and commits the verified fix to CanonicalDirectory.
+
+`tests/test_phase4_gate.py` runs this gate in CI with a scripted model that takes every step from the tools' answers. It shows that the tools, the grant, the check and the publication work together. Whether a real model needs at most 8 calls is not measured yet.

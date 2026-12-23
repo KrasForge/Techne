@@ -289,7 +289,7 @@ class AgentExecutor:
         self.runs[request.attempt_id] = run
         self.sandboxes[request.attempt_id] = sandbox
         tools_of_phase = frozenset(profile.phases[run.phase]) if profile and run.phase else None
-        bridge = Bridge(self.connectors, grants, self.fence, tools_of_phase) if self.connectors else None
+        bridge = Bridge(self.connectors, grants, self.fence, tools_of_phase, path.resolve()) if self.connectors else None
         async def delegate(arguments: dict[str, Any]) -> dict[str, Any]:
             return await self._delegate(request.attempt_id, arguments, path)
         tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None,
