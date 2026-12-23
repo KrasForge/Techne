@@ -116,7 +116,8 @@ RUNS = {
                              [("metron", "execute_backfill"), ("noesis", "add"), ("metron", "promote_staged_snapshot")]),
     "root-cause-debugger": ([("laplace", "where"), ("laplace", "watch_last_write"), "prove", ("logos", "run_z3_check")],
                             [("laplace", "resume"), ("logos", "run_lean_proof")]),
-    "hardware-engineer": ([("morphe", "build_parametric_cad"), ("morphe", "check_assembly_interference")],
+    "hardware-engineer": ([("morphe", "build_parametric_cad"), ("morphe", "check_assembly_interference"),
+                           ("chora", "import_scene"), ("chora", "simulate_scenario"), ("chora", "diff_scenarios")],
                           [("morphe", "verify_and_pack_fabrication")]),
     "security-auditor": ([("audit-core", "surface_scan"), "triage", ("audit-core", "scan_all"), "review",
                           ("audit-core", "add_finding"), "prove", ("audit-core", "invariant_suite"),
@@ -205,8 +206,8 @@ def test_a_profile_is_closed_and_its_playbook_is_pinned(tmp_path):
     playbook.write_bytes((ROOT / "profiles" / "playbooks" / "hardware-engineer.md").read_bytes())
     path = tmp_path / "hardware-engineer.toml"
     path.write_text(source)
-    assert load_profile(path).servers == ("morphe",)
-    for old, new in (("morphe/audit_bom", "morphe/*"), ('version = "1"', 'version = "1"\nadmin = true'),
+    assert load_profile(path).servers == ("chora", "morphe")
+    for old, new in (("morphe/audit_bom", "morphe/*"), ('version = "2"', 'version = "2"\nadmin = true'),
                      ("playbooks/hardware-engineer.md", "../../etc/passwd"), ("wall_seconds", "wall_clock")):
         path.write_text(source.replace(old, new))
         with pytest.raises(ProfileError, match="invalid_profile"):

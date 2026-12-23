@@ -14,6 +14,7 @@ TOOLS = {
     "laplace": "where watch_last_write reverse_step resume",
     "logos": "run_z3_check run_model_check run_lean_proof read_result",
     "morphe": "build_parametric_cad check_assembly_interference verify_and_pack_fabrication",
+    "chora": "import_scene analyze_topology_and_clearance simulate_scenario rewind_and_inspect render_snapshot diff_scenarios",
     "audit-core": "surface_scan scan_all add_finding invariant_suite validated_findings fork_test disclosure",
     "crash": "die"}
 mcp = FastMCP(NAME)
