@@ -29,15 +29,20 @@ from praxis_harness.checkpoint import CheckpointError, CheckpointStore
 from praxis_harness.playbooks import PlaybookError
 from praxis_harness.executor import AgentExecutor
 from praxis_harness.fence import Fence
+from praxis_harness.limits import Limits
+from praxis_harness.metrics import HarnessMetrics
 from praxis_harness.model import Model
 from praxis_harness.playbooks import PlaybookLibrary
+from praxis_harness.profiles import ProfileLibrary
 from praxis_harness.routing import Price
+from praxis_harness.scrub import SecretScrubber
 
 WORKER_FEATURES = frozenset({"dispatch", "events", "results", "cancel", "reconnect"})
 STEER_ROUTE = "/v1/worker/steer"
+METRICS_ROUTE = "/metrics"
 PAUSE_GRACE_S = 15.0
-ROUTE_WORDS = frozenset({"v1", "worker", "steer"})
-QUIET_PATHS = frozenset({"/v1/worker"})
+ROUTE_WORDS = frozenset({"v1", "worker", "steer", "metrics"})
+QUIET_PATHS = frozenset({"/v1/worker", METRICS_ROUTE})
 
 
 class LedgerNode(WorkerNode):
@@ -61,13 +66,19 @@ class LedgerNode(WorkerNode):
 
 
 class HarnessApplication:
-    """Praxis's ``/v1/worker`` endpoint plus the fenced steering inbox at ``/v1/worker/steer``."""
+    """Praxis's ``/v1/worker`` endpoint, the fenced steering inbox at ``/v1/worker/steer`` and ``GET /metrics``."""
 
     def __init__(self, worker: "HarnessWorker", inner: WorkerApplication):
         self.worker = worker
         self.inner = inner
 
     async def __call__(self, scope: dict[str, Any], receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope.get("path") == METRICS_ROUTE:
+            found = scope.get("method") == "GET"
+            await send({"type": "http.response.start", "status": 200 if found else 405,
+                        "headers": [(b"content-type", b"text/plain; version=0.0.4; charset=utf-8")]})
+            await send({"type": "http.response.body", "body": self.worker.render_metrics().encode() if found else b""})
+            return
         if scope["type"] != "http" or scope.get("path") != STEER_ROUTE:
             await self.inner(scope, receive, send)
             return
@@ -110,7 +121,9 @@ class HarnessWorker:
                  heartbeat_seconds: float = 5.0, lease_seconds: float = 30.0,
                  clock: Callable[[], float] = time.monotonic, connectors: dict[str, Connector] | None = None,
                  secret_provider: SecretProvider | None = None, secret_bindings: dict[str, str] | None = None,
-                 playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None):
+                 playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
+                 secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None,
+                 limits: Limits = Limits(), profiles: ProfileLibrary | None = None):
         if not kernel_token:
             raise ValueError("kernel_token_required")
         if not 0 < heartbeat_seconds < lease_seconds:
@@ -131,6 +144,14 @@ class HarnessWorker:
         self.secret_bindings = dict(secret_bindings or {})
         self.playbooks = playbooks
         self.prices = dict(prices or {})
+        self.secret_hosts = dict(secret_hosts or {})
+        self.scrubber = scrubber or SecretScrubber()
+        self.scrubber.register(kernel_token)
+        for connector in self.connectors.values():
+            self.scrubber.register(connector.bearer)
+        self.limits = limits
+        self.profiles = profiles
+        self.metrics = HarnessMetrics()
         self.incarnation = uuid.uuid4().hex
         self.sequence = 0
         self.renewed_at = 0.0
@@ -174,14 +195,21 @@ class HarnessWorker:
         assert self.fence is not None
         return AgentExecutor(workspaces, self.fence, self.model_for, connectors=self.connectors,
                              secret_bindings=self.secret_bindings, redaction=self.redaction, checkpoints=checkpoints,
-                             playbooks=self.playbooks, prices=self.prices)
+                             playbooks=self.playbooks, prices=self.prices, secret_hosts=self.secret_hosts,
+                             scrubber=self.scrubber, metrics=self.metrics, limits=self.limits, profiles=self.profiles)
+
+    def render_metrics(self) -> str:
+        self.metrics.gauges = {"techne_runs_open": len(self.node.open) if self.node else 0,
+                               "techne_draining": int(self.draining)}
+        return self.metrics.render()
 
     def _authenticate(self, credential: str) -> bool:
         return isinstance(credential, str) and hmac.compare_digest(
             credential.encode(), f"Bearer {self.kernel_token}".encode())
 
     def steer(self, data: dict[str, Any], credential: str) -> tuple[int, dict[str, Any]]:
-        """``POST /v1/worker/steer``: ``{process_id, generation, action: steer|pause|playbook, message|sha256}``.
+        """``POST /v1/worker/steer``: ``{process_id, generation, action, ...}`` with the action ``steer``
+        (``message``), ``pause``, ``playbook`` (``sha256``), ``phase`` (``phase``) or ``verdict`` (``approved``).
 
         An unauthorized caller gets 403 and a superseded generation (or a revoked fence) 409, both
         ``worker_fenced``. Guidance lands as a tail message at the next turn boundary; ``pause``
@@ -201,11 +229,16 @@ class HarnessWorker:
             if attempt_id is None or not self.executor.pause(attempt_id):
                 return 409, {"error": {"code": "attempt_not_running"}}
             return 200, {"accepted": True, "attempt_id": attempt_id, "lands": "next_turn_boundary"}
-        if action not in ("steer", "playbook"):
+        if action == "verdict" and isinstance(data.get("approved"), bool):
+            self.metrics.verdict(process_id, data["approved"])
+            return 200, {"accepted": True}
+        if action not in ("steer", "playbook", "phase"):
             return 422, {"error": {"code": "invalid_steering_request"}}
         try:
             if action == "playbook":
                 seq = self.executor.attach_playbook(process_id, data.get("sha256"))  # type: ignore[arg-type]
+            elif action == "phase":
+                seq = self.executor.set_phase(process_id, data.get("phase"))
             else:
                 seq = self.executor.steer(process_id, data.get("message"))  # type: ignore[arg-type]
         except PlaybookError as exc:

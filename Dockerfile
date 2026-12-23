@@ -17,6 +17,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends bubblewrap && r
     && groupadd --gid 1000 techne && useradd --uid 1000 --gid 1000 --create-home techne \
     && install -d -o techne -g techne -m 0700 /var/lib/praxis-harness
 COPY --from=build /usr/local /usr/local
+COPY profiles /usr/share/techne/profiles
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
 USER 1000:1000
 WORKDIR /var/lib/praxis-harness

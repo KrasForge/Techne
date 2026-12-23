@@ -2,19 +2,20 @@
 
 Downstream servers (Noesis, Modulo, Laplace, audit-core, ...) are configured connectors. The model
 never sees their schemas up front: it discovers compact rows, asks for one schema on demand, and
-invokes by name. Every invocation is checked against the kernel's grant view before a connection
-opens. Results over ``SPILL_BYTES`` are written to a content-addressed file in the staging
-Workspace and replaced by a handle, so they never enter the transcript inline.
+invokes by name. Every invocation is checked against the kernel's grant view, and against the tools of the
+run's phase, before a connection opens (TECHNE-203). What a tool returns is scrubbed and, over 2 KiB, spilled
+by ``WorkspaceTools``.
 """
 
-import hashlib
+import asyncio
+import contextlib
 import json
 import re
 import ssl
+from collections.abc import Awaitable
 from contextlib import AsyncExitStack
-from dataclasses import dataclass
-from pathlib import Path
-from typing import Any
+from dataclasses import dataclass, field
+from typing import Any, TypeVar
 
 import httpx
 from mcp import ClientSession, StdioServerParameters
@@ -27,9 +28,9 @@ from praxis_harness.fence import Fence
 from praxis_harness.tls import ClientTLS
 from praxis_harness.tracing import TracedClient
 
-SPILL_BYTES = 2048
-SPILL_DIR = ".praxis/artifacts"  # under .praxis/: kept out of canonical publication by Praxis
 MAX_ROWS = 8
+CONNECT_S = 20.0
+T = TypeVar("T")
 
 
 class BridgeError(ValueError):
@@ -88,66 +89,115 @@ def http_client_factory(connector: Connector) -> McpHttpClientFactory:
     return create
 
 
-def schema_summary(value: Any) -> Any:
-    if isinstance(value, dict):
-        return {k: type(v).__name__ for k, v in list(value.items())[:20]}
-    if isinstance(value, list):
-        first = value[0] if value else None
-        return {"list": len(value), "item": schema_summary(first) if isinstance(first, dict) else type(first).__name__}
-    return type(value).__name__
+@dataclass
+class _Session:
+    """One server connection. A task of its own opens and closes it, because the SDK's transports must be left in
+    the task that entered them; that is what lets several connections open at the same time."""
 
-
-def spill(workspace: Path, fence: Fence, payload: Any) -> Any:
-    """Return ``payload`` itself if small, else write it under ``.praxis/artifacts/`` and return a handle."""
-    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()
-    if len(raw) <= SPILL_BYTES:
-        return payload
-    digest = hashlib.sha256(raw).hexdigest()
-    relative = f"{SPILL_DIR}/{digest}.json"
-    fence.check()
-    target = workspace / relative
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_bytes(raw)
-    return {"path": relative, "sha256": digest, "byte_size": len(raw), "schema_summary": schema_summary(payload),
-            "head_preview": raw[:400].decode(errors="replace")}
+    client: "asyncio.Future[ClientSession]"
+    closing: asyncio.Event = field(default_factory=asyncio.Event)
+    owner: "asyncio.Task[None] | None" = None
 
 
 class Bridge:
-    """Per-attempt MCP sessions. Open lazily, close with ``aclose`` (same task)."""
+    """Per-attempt MCP sessions, opened on first use. ``phase`` is the set of tools the run may use now, as
+    ``<server>`` or ``<server>/<tool>`` entries; ``None`` is every granted tool."""
 
-    def __init__(self, connectors: dict[str, Connector], grants: GrantView, workspace: Path, fence: Fence):
+    def __init__(self, connectors: dict[str, Connector], grants: GrantView, fence: Fence,
+                 phase: frozenset[str] | None = None):
         self.connectors = connectors
         self.grants = grants
-        self.workspace = workspace
         self.fence = fence
-        self.stack = AsyncExitStack()
-        self.sessions: dict[str, ClientSession] = {}
+        self.phase = phase
+        self.sessions: dict[str, _Session] = {}
         self.tool_lists: dict[str, list[Any]] = {}
 
     async def aclose(self) -> None:
-        await self.stack.aclose()
+        owners = [s.owner for s in self.sessions.values() if s.owner is not None]
+        for session in self.sessions.values():
+            session.closing.set()
+        self.sessions.clear()
+        try:
+            await asyncio.gather(*owners, return_exceptions=True)
+        except asyncio.CancelledError:
+            for owner in owners:
+                owner.cancel()
+            raise
 
-    async def _session(self, name: str) -> ClientSession:
-        if name in self.sessions:
-            return self.sessions[name]
+    def abort(self) -> None:
+        """Hard cancel: drop every connection now, without a goodbye."""
+        for session in self.sessions.values():
+            if session.owner is not None:
+                session.owner.cancel()
+
+    def in_phase(self, server: str, tool: str) -> bool:
+        return self.phase is None or server in self.phase or f"{server}/{tool}" in self.phase
+
+    def visible(self, server: str, tool: str) -> bool:
+        return self.grants.allows_tool(server, tool) and self.in_phase(server, tool)
+
+    async def _own(self, connector: Connector, session: _Session) -> None:
+        try:
+            async with AsyncExitStack() as stack:
+                if connector.transport == "http":
+                    assert connector.url is not None
+                    headers = {"Authorization": f"Bearer {connector.bearer}"} if connector.bearer else None
+                    read, write, _ = await stack.enter_async_context(streamablehttp_client(
+                        connector.url, headers=headers, httpx_client_factory=http_client_factory(connector)))
+                else:
+                    params = StdioServerParameters(command=connector.command[0], args=list(connector.command[1:]))
+                    read, write = await stack.enter_async_context(stdio_client(params))
+                client = await stack.enter_async_context(ClientSession(read, write))
+                await client.initialize()
+                session.client.set_result(client)
+                await session.closing.wait()
+        except BaseException as exc:
+            if not session.client.done():
+                session.client.set_exception(BridgeError("server_unavailable"))
+                session.client.exception()  # retrieved: nobody may be waiting any more
+            if isinstance(exc, asyncio.CancelledError):
+                raise
+
+    async def _session(self, name: str) -> _Session:
         connector = self.connectors.get(name)
         if connector is None:
             raise BridgeError("unknown_server")
-        if connector.transport == "http":
-            assert connector.url is not None
-            headers = {"Authorization": f"Bearer {connector.bearer}"} if connector.bearer else None
-            read, write, _ = await self.stack.enter_async_context(streamablehttp_client(
-                connector.url, headers=headers, httpx_client_factory=http_client_factory(connector)))
-        else:
-            params = StdioServerParameters(command=connector.command[0], args=list(connector.command[1:]))
-            read, write = await self.stack.enter_async_context(stdio_client(params))
-        session = await self.stack.enter_async_context(ClientSession(read, write))
-        await session.initialize()
-        self.sessions[name] = session
+        session = self.sessions.get(name)
+        if session is None or session.owner is None or session.owner.done():
+            session = _Session(asyncio.get_running_loop().create_future())
+            session.owner = asyncio.create_task(self._own(connector, session))
+            self.sessions[name] = session
+        try:
+            await asyncio.wait_for(asyncio.shield(session.client), CONNECT_S)
+        except TimeoutError:
+            assert session.owner is not None
+            session.owner.cancel()
+            raise BridgeError("server_unavailable") from None
         return session
 
+    @staticmethod
+    async def _while_connected(session: _Session, call: Awaitable[T]) -> T:
+        """Await ``call``, but not beyond the life of its connection."""
+        assert session.owner is not None
+        task = asyncio.ensure_future(call)
+        try:
+            await asyncio.wait({task, session.owner}, return_when=asyncio.FIRST_COMPLETED)
+            if not task.done():
+                raise BridgeError("server_connection_lost")
+            return task.result()
+        except (BridgeError, asyncio.CancelledError):
+            raise
+        except Exception:
+            raise BridgeError("server_request_failed") from None
+        finally:
+            if not task.done():
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError, Exception):
+                    await task
+
     async def _call(self, server: str, tool: str, arguments: dict[str, Any]) -> Any:
-        result = await (await self._session(server)).call_tool(tool, arguments)
+        session = await self._session(server)
+        result = await self._while_connected(session, session.client.result().call_tool(tool, arguments))
         if result.structuredContent is not None:
             payload: Any = result.structuredContent
         else:
@@ -160,54 +210,79 @@ class Bridge:
 
     async def _tools(self, server: str) -> list[Any]:
         if server not in self.tool_lists:
-            self.tool_lists[server] = list((await (await self._session(server)).list_tools()).tools)
+            session = await self._session(server)
+            listed = await self._while_connected(session, session.client.result().list_tools())
+            self.tool_lists[server] = list(listed.tools)
         return self.tool_lists[server]
+
+    async def list_tools(self, server: str) -> list[Any]:
+        """A server's catalog as this run may see it: granted, and part of its phase."""
+        if not self.grants.allows_server(server):
+            return []
+        return [tool for tool in await self._tools(server) if self.visible(server, tool.name)]
 
     async def invoke(self, server: Any, tool: Any, arguments: Any) -> Any:
         if not isinstance(server, str) or not isinstance(tool, str) or not isinstance(arguments, dict):
             raise BridgeError("invalid_invocation")
         if not self.grants.allows_tool(server, tool):
             raise BridgeError("capability_not_granted")  # rejected before any connection opens
+        if not self.in_phase(server, tool):
+            raise BridgeError("capability_not_in_phase")
         if server not in self.connectors:
             raise BridgeError("unknown_server")
         self.fence.check()
-        return spill(self.workspace, self.fence, await self._call(server, tool, arguments))
+        return await self._call(server, tool, arguments)
+
+    async def _rows(self, connector: Connector, query: str) -> list[tuple[int, str, list[Any]]]:
+        rows: list[tuple[int, str, list[Any]]] = []
+        if connector.discovery == "catalog":
+            found = await self._call(connector.name, "catalog_search", {"query": query, "max_results": MAX_ROWS})
+            for short, group in (found.get("servers") or {}).items() if isinstance(found, dict) else []:
+                server = short if short == "noesis" else f"noesis-{short}"
+                for tool, scope, offline, summary in group:
+                    if server in self.connectors and self.visible(server, tool):
+                        rows.append((len(rows), server, [tool, offline, summary]))
+            return rows
+        terms = _terms(query)
+        for tool in await self.list_tools(connector.name):
+            text = f"{tool.name} {tool.description or ''}".lower()
+            score = sum(5 * (t in tool.name.lower()) + (t in text) for t in terms)
+            if score:
+                rows.append((-score, connector.name, [tool.name, 1, (tool.description or "").split(". ")[0][:80]]))
+        return rows
 
     async def discover(self, query: str) -> dict[str, Any]:
+        """Search every connected server at once. One that does not answer is named, and hides nothing else."""
         if not isinstance(query, str) or not _terms(query):
             raise BridgeError("query_required")
+        asked = [c for c in self.connectors.values() if c.discovery == "catalog"
+                 or (c.discovery == "live" and self.grants.allows_server(c.name))]
+        answers = await asyncio.gather(*(self._rows(c, query) for c in asked), return_exceptions=True)
         rows: list[tuple[int, str, list[Any]]] = []
-        for connector in self.connectors.values():
-            if connector.discovery == "catalog":
-                found = await self._call(connector.name, "catalog_search", {"query": query, "max_results": MAX_ROWS})
-                for short, group in (found.get("servers") or {}).items() if isinstance(found, dict) else []:
-                    server = short if short == "noesis" else f"noesis-{short}"
-                    for tool, scope, offline, summary in group:
-                        if server in self.connectors and self.grants.allows_tool(server, tool):
-                            rows.append((len(rows), server, [tool, offline, summary]))
-            elif connector.discovery == "live" and self.grants.allows_server(connector.name):
-                terms = _terms(query)
-                for tool in await self._tools(connector.name):
-                    text = f"{tool.name} {tool.description or ''}".lower()
-                    score = sum(5 * (t in tool.name.lower()) + (t in text) for t in terms)
-                    if score and self.grants.allows_tool(connector.name, tool.name):
-                        summary = (tool.description or "").split(". ")[0][:80]
-                        rows.append((-score, connector.name, [tool.name, 1, summary]))
+        unavailable = []
+        for connector, answer in zip(asked, answers):
+            if isinstance(answer, BridgeError):
+                unavailable.append(connector.name)
+            elif isinstance(answer, BaseException):
+                raise answer
+            else:
+                rows += answer
         servers: dict[str, list[list[Any]]] = {}
         for _, server, row in sorted(rows, key=lambda r: (r[0], r[1], r[2][0]))[:MAX_ROWS]:
             servers.setdefault(server, []).append(row)
-        return {"cols": ["tool", "offline", "summary"], "servers": servers}
+        result: dict[str, Any] = {"cols": ["tool", "offline", "summary"], "servers": servers}
+        if unavailable:
+            result["unavailable"] = sorted(unavailable)
+        return result
 
     async def schema(self, server: str, tool: str) -> Any:
-        if not self.grants.allows_tool(server, tool):
+        if not self.visible(server, tool):
             return {"error": "not_found"}
         for connector in self.connectors.values():
             if connector.discovery == "catalog" and server.startswith("noesis"):
-                return spill(self.workspace, self.fence, await self._call(
-                    connector.name, "catalog_schema", {"server": server, "tool_name": tool}))
+                return await self._call(connector.name, "catalog_schema", {"server": server, "tool_name": tool})
         if server in self.connectors:
             for item in await self._tools(server):
                 if item.name == tool:
-                    return spill(self.workspace, self.fence, {"server": server, "tool": tool,
-                                                              "input_schema": item.inputSchema})
+                    return {"server": server, "tool": tool, "input_schema": item.inputSchema}
         return {"error": "not_found"}

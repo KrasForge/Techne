@@ -12,7 +12,7 @@ It is a separate repository so that Praxis keeps zero runtime dependencies outsi
 
 - **HARNESS-01:** fenced RemoteExecutor worker daemon with hard cancel and Bubblewrap confinement.
 - **HARNESS-02:** prompt-cache-invariant LLM driver loop with frozen prefix assertions.
-- **HARNESS-03:** Authority-filtered 8-tool MCP meta-bridge with a workspace spill for large results.
+- **HARNESS-03:** Authority-filtered 9-tool MCP meta-bridge with a workspace spill for large results.
 - **HARNESS-04:** disposable subagent delegation through child ProcessSpec submission.
 - **HARNESS-05:** checkpointable runs and live mid-flight steering.
 - **HARNESS-06:** versioned playbook loader and model-routing telemetry.
@@ -41,6 +41,32 @@ uv run praxis-harness check --config worker.toml
 uv run praxis-harness serve --config worker.toml
 ```
 
+### Ledger, ceilings and crash resume (TECHNE-208)
+
+- **Ledger:** every model answer, tool start and tool result is appended to `worker.db`, chained by SHA-256. The table refuses updates and deletes, so `worker.db` grows with every run; start over with a new `data_dir` between workers, not under a running one. `schemas/techne.session-v2.json` describes the document derived from it: turns, cost, phase, artifacts.
+- **Resume after a crash:** `metadata.harness.resume = true` continues inside the turn that was cut off. A tool call with a result does not run again. A call that had started without leaving a result is reported to the model as `interrupted`, never repeated. The crashed attempt's own workspace is used when the dispatched one is older.
+- **Ceilings:** `[limits]` in the config, a profile's `[limits]` and `metadata.harness.limits` combine to the strictest: `input_tokens`, `cost_usd`, `wall_seconds`, `unproductive_turns` (turns in a row whose calls all failed or repeated the last turn). They hold across resumes. A run that reaches one ends as `partial` / `harness_budget_exhausted`, with the ceiling's name in `stderr`. `wall_seconds` also cuts into a running command. `cost_usd` needs a price for the model, else the run is refused (`price_not_configured`).
+
+### Metrics (TECHNE-210)
+
+`GET /metrics` on the worker's listener is Prometheus text: `techne_prompt_cache_hit_ratio`, `techne_spill_bytes_saved_total`, `techne_cost_usd_total`, `techne_verified_commits_total`, `techne_cost_usd_per_verified_commit`, `techne_runs_open`, `techne_draining` and token counters. With `OTEL_EXPORTER_OTLP_ENDPOINT` set they are also pushed to `/v1/metrics` every 30 seconds and once when the worker ends.
+
+Praxis does not tell a worker whether a result was verified. Report it with `{"process_id", "generation", "action": "verdict", "approved": true}` to `/v1/worker/steer`; the two "verified commit" series mean nothing until something does.
+
+### Runs without a kernel
+
+```sh
+uv run techne run "find the failing test" --config worker.toml --workspace ./repo --limit wall_seconds=600
+uv run techne resume PROCESS [--message "try the other branch"] [--phase prove]
+uv run techne cost
+uv run techne replay PROCESS            # the verified ledger; --session for the techne.session-v2 document
+uv run techne eval ./repo/.praxis/telemetry
+uv run techne check --config worker.toml
+uv run techne skeleton src/main.rs      # signatures, with bodies cut out
+```
+
+`techne run` uses the same executor and sandbox. `--grant` and `--profile` are the whole authority of the run. State is kept in `~/.local/state/techne` (`--state`), never inside the workspace. The first Ctrl-C pauses at the next turn boundary, the second ends the run at once; both can be resumed. Limits of this mode: a workspace that holds symbolic links is refused, and `[secrets]` and delegation need a worker.
+
 ## Model driver (HARNESS-02)
 
 Providers are driven over raw streaming HTTP (httpx + SSE), so cancelling a run closes the connection immediately:
@@ -51,7 +77,7 @@ Providers are driven over raw streaming HTTP (httpx + SSE), so cancelling a run 
 | `openai_chat` | OpenAI, DeepSeek, vLLM, llama.cpp | `prompt_tokens_details.cached_tokens`, DeepSeek `prompt_cache_hit_tokens` |
 | `gemini` | `streamGenerateContent` | `cachedContentTokenCount` |
 
-The system constitution and the tool schemas form a frozen head, serialized canonically and hashed as `prefix_sha256` on turn 1. Before every later request, a `PrefixGuard` checks that the head is byte-identical and that the encoded transcript only grew at the tail. Moving Anthropic cache breakpoints doesn't count as a change. Anything else fails the run closed (`prompt_prefix_mutated`) before the request is sent. Dynamic state goes only into tail messages. Per-turn usage is normalized to `input_tokens` (uncached), `output_tokens`, `cache_read_input_tokens` and `cache_creation_input_tokens`.
+The system constitution and the tool schemas form a frozen head, serialized canonically and hashed as `prefix_sha256` on turn 1. A head whose tools are not in canonical order, or that holds a timestamp close to the present, is refused before turn 1 (TECHNE-201). Before every later request, a `PrefixGuard` checks that the head is byte-identical and that the encoded transcript only grew at the tail. Moving Anthropic cache breakpoints doesn't count as a change. Anything else fails the run closed (`prompt_prefix_mutated`) before the request is sent. Dynamic state goes only into tail messages. Per-turn usage is normalized to `input_tokens` (uncached), `output_tokens`, `cache_read_input_tokens` and `cache_creation_input_tokens`.
 
 A process picks its model with `metadata.harness.model = "<provider>/<model id>"`, falling back to `default_model`; providers are configured under `[providers.<name>]` (see `examples/worker.toml`).
 
@@ -59,13 +85,16 @@ A process picks its model with `metadata.harness.model = "<provider>/<model id>"
 
 ## Meta-bridge (HARNESS-03)
 
-The model always sees the same 8 tools (587 tokens, cl100k): `workspace_exec`, `workspace_fs`, `noesis_gateway`, `discover_capabilities`, `invoke_capability`, `attach_evidence`, `stage_effect`, `delegate_subprocess`. Their schemas are part of the frozen prefix, so connecting more servers never changes them.
+The model always sees the same 9 tools (768 tokens, cl100k): `workspace_exec`, `workspace_fs`, `read_artifact_slice`, `noesis_gateway`, `discover_capabilities`, `invoke_capability`, `attach_evidence`, `stage_effect`, `delegate_subprocess`. Their schemas are part of the frozen prefix, so connecting more servers never changes them.
 
 - **Discovery and invocation:** downstream MCP servers are `[mcp.<name>]` connectors over streamable HTTP or stdio. `discover_capabilities` searches them: a Noesis catalog through `catalog_search` (NOESIS-03), other servers through their own `tools/list`. A server behind a private CA gets `ca_file`, `client_certfile` and `client_keyfile` (mutual TLS). It returns compact rows; with `server` and `tool` it returns one input schema. `invoke_capability` calls a tool by name.
 - **Authority:** the kernel's grant view (Praxis `authority_json`) decides. A tool is reachable only through an `executor` grant with action `execute` and scope `mcp:<server>/<tool>`, `mcp:<server>` or `*`. Ungranted tools never appear in discovery, and invoking one fails with `capability_not_granted` before any connection opens.
-- **Spill:** a result over 2 KiB is written to `.praxis/artifacts/<sha256>.json` in the staging Workspace. The model gets `{path, sha256, byte_size, schema_summary, head_preview}` instead.
+- **Phases (TECHNE-203):** a profile can split its tools into phases. A tool outside the current phase is not discovered, and calling it fails with `capability_not_in_phase`. `metadata.harness.phase` sets the first phase and `{"action": "phase", "phase": "prove"}` on `/v1/worker/steer` moves on at the next turn boundary, as a tail message.
+- **Dead servers:** servers are searched in parallel. One that does not answer within 20 seconds is listed under `unavailable` and hides nothing else.
+- **Spill (TECHNE-202):** no tool result takes more than 2 KiB of the transcript, whichever tool it comes from. A larger one is written to `.praxis/artifacts/<sha256>.json` or `.txt` in the staging Workspace, and the model gets a `techne.spill-digest-v1` handle: `artifact://<sha256>`, size, a summary (keys, columns, or the lines with errors) and a preview, which for source code is its skeleton. `read_artifact_slice` reads any part of it (`artifact://<sha256>#lines=a..b` or `#bytes=a..b`). Before a workspace goes back to the kernel, the oldest artifacts over 4 MiB in total are dropped, because Praxis refuses bundles over 8 MiB. Commands may print up to 32 MiB.
+- **Skeletons:** `workspace_fs` with `op = "skeleton"` returns Python, Rust, C, C++, Java or Solidity source with each function body replaced by its line count.
 - **Records the kernel reads after verification:** `stage_effect` writes a `praxis.effect-proposal` v1 document to `.praxis/effects/`, validated with Praxis's own parser (ADR 0001). `attach_evidence` writes a claim with its citation locators to `.praxis/evidence/`. Praxis keeps everything under `.praxis/` out of canonical publication.
-- **Network:** `workspace_exec` gets the whole network only for a `network:connect` grant with scope `*`. For grants that name hosts (`api.example.org`, `*.example.org`) the sandbox keeps its empty network namespace and gets `HTTPS_PROXY`: a proxy in the worker, reached over a UNIX socket, that opens `CONNECT` tunnels to port 443 of exactly those hosts (`SSL_CERT_FILE` points at the public CAs) and answers `403 egress_not_granted` for everything else.
+- **Network:** `workspace_exec` gets the whole network only for a `network:connect` grant with scope `*`. For grants that name hosts (`api.example.org`, `*.example.org`) the sandbox keeps its empty network namespace and gets `HTTPS_PROXY`: a proxy in the worker, reached over a UNIX socket, that opens `CONNECT` tunnels to port 443 of exactly those hosts (`SSL_CERT_FILE` points at the public CAs) and answers `403 EgressForbidden` (`egress_not_granted`) for everything else.
 - **Usage:** each turn reports `tokens`, `tool_calls`, `cache_read_input_tokens` and `cache_creation_input_tokens` to the kernel as `worker.usage` events, so they land in `ProcessResult.usage` and count against budgets. The executor advertises `resource_reporting`.
 
 ## Delegation (HARNESS-04)
@@ -76,15 +105,17 @@ The model always sees the same 8 tools (587 tokens, cl100k): `workspace_exec`, `
 - **Budget:** the child gets `budget_fraction` (at most 0.5, default 0.25) of the parent's remaining budget per limited resource.
 - **What comes back:** the parent's transcript receives only the verified result (`child_id`, `state`, `approved`, a summary of at most 400 words, artifact references). For an unverified child it gets only the state and reason.
 - **Lifetime:** if the parent's attempt ends first, the kernel cancels the child.
+- **Fan-out (TECHNE-204):** `lanes` runs up to 10 children in parallel, sharing `budget_fraction`. Every lane needs an `output_schema` (JSON Schema 2020-12, no external `$ref`), its own or one for all. An answer that is not JSON of that schema is rejected with a reason; its text never reaches the lead. All lanes together add at most 8 KiB, and larger outputs become artifacts. Praxis passes on the first 400 words of an answer, so ask for compact output.
 - **Capacity:** the child is placed like any process, so give the worker a capacity of at least 2 for runs that delegate.
 
 ## Secrets (PRAXIS-04)
 
-A process names secrets only by identifier; values stay on the worker. Configure `[secrets.bindings]` (the variable sandboxed commands see, mapped to a secret name) and `[secrets.sources]` (the secret name, mapped to the worker environment variable that holds the value).
+A process names secrets only by identifier; values stay on the worker. Configure `[secrets.bindings]` (the variable sandboxed commands see, mapped to a secret name), `[secrets.sources]` (the secret name, mapped to the worker environment variable that holds the value) and `[secrets.hosts]` (the secret name, mapped to the hosts it is for).
 
 - **Granted only:** Praxis `WorkerSecrets` resolves a binding only when the kernel's grant view gives the process `secret:read` for that name. Ungranted bindings are never resolved.
-- **Sandbox only:** values go into the environment of `workspace_exec` commands, which otherwise see only `PATH`, `HOME`, `LANG` and `TMPDIR` and never the worker's own tokens.
-- **Scrubbed everywhere else:** they're removed from every tool result before it enters the transcript, and from outcomes and events before the worker journals or sends them.
+- **Never in the sandbox (TECHNE-205):** a command gets a handle (`phantom_<hex>`) in the variable. The egress proxy ends TLS for the secret's hosts, with a certificate authority made for this attempt, and puts the value into `Authorization` (also Basic) or `x-api-key`. A handle in another header, for another host or behind a different `Host` gets `403 EgressForbidden`. The process also needs the `network:connect` grant for the host. All other hosts stay blind tunnels.
+- **What this rules out:** secrets for anything but HTTPS on port 443 (SSH keys, database passwords, request signing), and clients that pin certificates or ignore `SSL_CERT_FILE`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `GIT_SSL_CAINFO` and `NODE_EXTRA_CA_CERTS`. A binding without hosts is refused at startup.
+- **Scrubbed everywhere (TECHNE-206):** answers from those hosts, every tool result, the model's own text, steering, the ledger and the final output. A finding becomes `[REDACTED:<kind>:<sha8>]`. Besides the values this worker holds, it finds common key formats, bearer tokens, private keys, RPC URLs with a key, BIP-39 mnemonics, and random values assigned to names such as `api_key`.
 
 ## Checkpoints and steering (HARNESS-05)
 
@@ -101,7 +132,8 @@ Every turn boundary (the point where each tool call of the last turn has its res
 
 - **Playbooks:** `[playbooks.<name>]` pins a file by SHA-256. The worker verifies each one at startup, and `check` reports a mismatch. A process asks for playbooks by hash with `metadata.harness.playbooks = ["sha256:<hex>"]`. They join the frozen system constitution on turn 1 in request order, so `prefix_sha256` is identical on every turn. `POST /v1/worker/steer` with `{"action": "playbook", "sha256": "sha256:<hex>"}` attaches one mid-run as an immutable tail message instead. An unknown or unpinned hash fails closed with `playbook_not_verified` before turn 1.
 - **Routing:** with `metadata.harness.task_class` and no explicit `metadata.harness.model`, `[routing.<task_class>]` picks the first of `models` whose provider is configured and granted to the process, through an `executor` grant with action `execute` and scope `provider:<name>` or `*`. A delegated child process (one with a parent) uses `subagent_models`, so a subagent can step down to a cheaper model. Its budget is still the fraction of the parent's remaining budget that the kernel gives it. With no granted route, the run fails with `provider_not_granted`. It never falls back.
-- **Hardware engineer:** `examples/playbooks/hardware-engineer.md` with the `morphe` connector in `examples/worker.toml` is the profile for hardware work: it resolves collisions between enclosure and board by changing parameters in turns of build, check and render. `tests/test_hardware_engineer.py` has an opt-in run with a real model and a running `morphe-mcp`.
+- **Profiles (TECHNE-209):** `profiles_dir` holds `<name>.toml` files: a pinned playbook, the exact MCP tools, phases and limits. `metadata.harness.profile` picks one. It narrows the kernel's grant and adds nothing to it. Shipped in [profiles/](profiles): `epistemic-researcher` (Noesis, Metron; read-only), `root-cause-debugger` (Laplace, Logos), `hardware-engineer` (Morphe) and `security-auditor` (audit-core, Logos). Chora has no published server yet, so `hardware-engineer` lists none of its tools.
+- **Hardware engineer:** `examples/playbooks/hardware-engineer.md` with the `morphe` connector in `examples/worker.toml` is the same setup without `profiles_dir`: it resolves collisions between enclosure and board by changing parameters in turns of build, check and render. `tests/test_hardware_engineer.py` has an opt-in run with a real model and a running `morphe-mcp`.
 - **Spatial engineer:** `examples/playbooks/spatial-engineer.md` with the `chora` connector is the profile for building layouts: it moves obstacles until the clearance and evacuation checks pass. `tests/test_spatial_engineer.py` has an opt-in run with a real model and a running `chora serve`.
 - **Telemetry:** each turn is a `worker.usage` event. Its values carry the budgeted `tokens`, `tool_calls` and `cost_microusd` (from `[prices."<provider/model>"]`, in USD per million tokens) plus the cache counters. Its `usage_id` carries `turn-<n>;task=<class>;model=<provider/model>;cache=<permille>`. The full record, including playbook hashes and the final turn's outputs, is appended to `.praxis/telemetry/<attempt>.jsonl`.
 - **Offline replay:** `praxis_harness.telemetry.replay` ranks models, or model+playbook pairs, from logged records with no API calls. Approval comes from the kernel's verification when known, else from a Praxis `Contract`'s required outputs. Ranking is by approval rate, then mean cost, then cache-hit ratio. `evaluation()` turns the ranking into a Praxis `Evaluation` for `evaluators/`.

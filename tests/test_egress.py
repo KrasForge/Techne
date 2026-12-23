@@ -69,7 +69,7 @@ def test_only_the_granted_host_and_port_are_reachable(tmp_path):
         return granted, host, other_port, direct, failing, directory, proxy.refused, port
     granted, host, other_port, direct, failing, directory, refused, port = asyncio.run(go())
     assert granted == ["HTTP/1.1 200 Connection established", "pong:ping"]
-    assert host == other_port == ["HTTP/1.1 403 Forbidden", "egress_not_granted"]
+    assert host == other_port == ["HTTP/1.1 403 EgressForbidden", '{"error": "EgressForbidden", "reason": "egress_not_granted"}']
     assert refused == [f"127.0.0.1:{port}", "localhost:22"]
     assert direct.exit_code != 0 and "refused" in direct.stderr.lower()   # the namespace itself has no way out
     assert failing.exit_code == 7                                         # the relay keeps the command's exit code

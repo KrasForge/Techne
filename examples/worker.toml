@@ -13,6 +13,9 @@ drain_seconds = 90                                    # on SIGTERM: time to fini
 # registry_client_certfile = "/etc/praxis-harness/worker.crt"
 # registry_client_keyfile = "/etc/praxis-harness/worker.key"
 default_model = "anthropic/claude-sonnet-5-5"
+# Specialist profiles: profiles/ in this repository, or this path in the image. A process picks one with
+# metadata.harness.profile = "<name>".
+# profiles_dir = "/usr/share/techne/profiles"
 
 [server]
 host = "127.0.0.1"
@@ -103,13 +106,22 @@ discovery = "none"
 # command = ["python", "-m", "tools.modulo_mcp.server"]
 # discovery = "live"
 
-# Secrets: a process gets a binding only with a Praxis secret:read grant for its name. Values stay
-# on the worker (never in a dispatch), reach sandboxed commands only, and are scrubbed from the
-# transcript, outcomes and events.
+# Hard ceilings for every run; a profile or metadata.harness.limits can only lower them.
+# [limits]
+# input_tokens = 20_000_000
+# cost_usd = 25.0                  # needs [prices] for every model in use
+# wall_seconds = 14400
+# unproductive_turns = 10
+
+# Secrets: a process gets a binding only with a Praxis secret:read grant for its name. Values never
+# enter the sandbox: a command sees a handle, and the egress proxy puts the value into Authorization or
+# x-api-key of HTTPS requests to the hosts named here.
 # [secrets.bindings]               # variable seen by sandboxed commands -> secret name
 # GITHUB_TOKEN = "service/github"
 # [secrets.sources]                # secret name -> worker environment variable holding the value
 # "service/github" = "PRAXIS_HARNESS_SECRET_GITHUB"
+# [secrets.hosts]                  # secret name -> the only hosts it is sent to
+# "service/github" = ["api.github.com"]
 
 # [mcp.morphe]                    # hardware gates (KrasForge/Morphe, morphe-mcp)
 # transport = "http"

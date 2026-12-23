@@ -2,7 +2,14 @@
 
 import hashlib
 import json
+import re
+import time
+from datetime import datetime, timedelta, timezone
 from typing import Any
+
+NEAR_S = 36 * 3600  # a timestamp this close to now was rendered by a clock, not written by an author
+ISO = re.compile(r"\b(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d(?::\d\d)?)(?:\.\d+)?(Z|[+-]\d\d:?\d\d)?")
+EPOCH = re.compile(r"(?<![\w.])(\d{10})(?:\d{3})?(?:\.\d+)?(?![\w.])")
 
 
 def canonical(value: Any) -> bytes:
@@ -19,10 +26,46 @@ def _without_cache_markers(value: Any) -> Any:
     return value
 
 
-class PrefixMutation(RuntimeError):
+class PrefixMutationError(RuntimeError):
     def __init__(self, where: str):
         self.where = where
         super().__init__(f"prompt prefix mutated: {where}")
+
+
+def canonical_tools(schemas: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The one accepted form of a tool list: sorted by name, every object's keys sorted."""
+    tools: list[dict[str, Any]] = json.loads(canonical(sorted(schemas, key=lambda t: str(t["name"]))))
+    if len({t["name"] for t in tools}) != len(tools):
+        raise ValueError("duplicate_tool_name")
+    return tools
+
+
+def volatile(text: str, now: float | None = None) -> str | None:
+    """The first timestamp in ``text`` close to the present, or None. A date an author wrote into a pinned
+    playbook stays legal; a rendered clock does not."""
+    now = time.time() if now is None else now
+    for match in ISO.finditer(text):
+        try:
+            zone = (match[3] or "+00:00").replace("Z", "+00:00")
+            moment = datetime.fromisoformat(f"{match[1]}T{match[2]}{zone}")
+            if abs(moment - datetime.fromtimestamp(now, timezone.utc)) < timedelta(seconds=NEAR_S):
+                return match[0]
+        except ValueError:
+            continue
+    for match in EPOCH.finditer(text):
+        if abs(int(match[1]) - now) < NEAR_S:
+            return match[0]
+    return None
+
+
+def freeze_head(system: str, tools: list[dict[str, Any]], now: float | None = None) -> str:
+    """Check a head before it is frozen and return its digest: tools in canonical order, keys sorted, no clock."""
+    if json.dumps(tools, separators=(",", ":"), ensure_ascii=False).encode() != canonical(canonical_tools(tools)):
+        raise PrefixMutationError("tools_not_canonical")
+    for where, text in (("system", system), ("tools", canonical(tools).decode())):
+        if (found := volatile(text, now)) is not None:
+            raise PrefixMutationError(f"{where}_timestamp:{found}")
+    return hashlib.sha256(canonical({"system": system, "tools": tools})).hexdigest()
 
 
 class PrefixGuard:
@@ -42,11 +85,11 @@ class PrefixGuard:
         if self.prefix_sha256 is None:
             self.prefix_sha256 = digest
         elif digest != self.prefix_sha256:
-            raise PrefixMutation("head")
+            raise PrefixMutationError("head")
         encoded = [canonical(_without_cache_markers(m)) for m in messages]
         if len(encoded) < len(self._messages):
-            raise PrefixMutation("messages_truncated")
+            raise PrefixMutationError("messages_truncated")
         for index, (before, now) in enumerate(zip(self._messages, encoded)):
             if before != now:
-                raise PrefixMutation(f"message_{index}")
+                raise PrefixMutationError(f"message_{index}")
         self._messages = encoded

@@ -1,5 +1,6 @@
-"""Workspace primitives: ``workspace_exec`` (Bubblewrap) and ``workspace_fs`` (confined file ops)."""
+"""The fixed tools of a run. Whatever one returns is scrubbed of secrets and then held to 2 KiB."""
 
+import asyncio
 import hashlib
 import json
 from collections.abc import Awaitable, Callable
@@ -8,10 +9,15 @@ from typing import Any
 
 from praxis_harness.bridge import Bridge, BridgeError
 from praxis_harness.fence import Fence
+from praxis_harness.prefix import canonical_tools
 from praxis_harness.records import RecordError, attach_evidence, stage_effect
 from praxis_harness.sandbox import Sandbox
+from praxis_harness.scrub import SecretScrubber
+from praxis_harness.skeleton import SkeletonError, language_of, skeletonize
+from praxis_harness.spill import SPILL_BYTES, SpillError, read_slice, size, spill
 
-MAX_READ = 256 * 1024
+MAX_READ = 32 * 1024 * 1024
+IN_THREAD = 64 * 1024  # larger results are scrubbed and spilled off the event loop, which has to stay cancellable
 MAX_WRITE = 4 * 1024 * 1024
 
 OBJ: dict[str, Any] = {"type": "object"}
@@ -23,21 +29,27 @@ def _tool(name: str, description: str, required: list[str], properties: dict[str
         "type": "object", "additionalProperties": False, "required": required, "properties": properties}}
 
 
-# The 8 fixed primitives. Frozen byte-for-byte for the whole run: never add, reorder or reword
-# at runtime (prompt-cache invariance). Downstream tools are reached through discovery instead.
-TOOL_SCHEMAS: list[dict[str, Any]] = [
+LANE: dict[str, Any] = {"objective": STR, "inputs": OBJ, "capabilities": {"type": "array", "items": STR},
+                        "output_schema": OBJ}
+
+# The 9 fixed primitives, in canonical order. Frozen byte-for-byte for the whole run: never add, reorder or
+# reword at runtime (prompt-cache invariance). Downstream tools are reached through discovery instead.
+TOOL_SCHEMAS: list[dict[str, Any]] = canonical_tools([
     _tool("workspace_exec", "Run argv in the sandboxed staging workspace (no network unless granted).",
           ["argv"], {"argv": {"type": "array", "items": STR, "minItems": 1},
                      "timeout_s": {"type": "number", "minimum": 1, "maximum": 600}}),
-    _tool("workspace_fs", "Read, write, hash or list workspace files (relative paths).",
-          ["op", "path"], {"op": {"enum": ["read", "write", "hash", "list"]}, "path": STR, "content": STR}),
+    _tool("workspace_fs", "Read, write, hash or list workspace files (relative paths). skeleton returns source code "
+          "with function bodies cut out.",
+          ["op", "path"], {"op": {"enum": ["read", "write", "hash", "list", "skeleton"]}, "path": STR, "content": STR}),
+    _tool("read_artifact_slice", "Read part of a result that was too large to show: artifact://<id>#lines=a..b or "
+          "#bytes=a..b. next in the answer is the uri that continues.", ["uri"], {"uri": STR}),
     _tool("noesis_gateway", "Call an everyday Noesis tool: ask, search, claims, coverage, memory.",
           ["tool"], {"tool": STR, "arguments": OBJ}),
     _tool("discover_capabilities", "Find granted tools on connected servers by query; "
           "with server and tool, return that tool's input schema.",
           [], {"query": STR, "server": STR, "tool": STR}),
     _tool("invoke_capability", "Call a granted tool found with discover_capabilities. "
-          "Results over 2 KiB come back as a workspace file handle.",
+          "Results over 2 KiB come back as an artifact:// handle.",
           ["server", "tool"], {"server": STR, "tool": STR, "arguments": OBJ}),
     _tool("attach_evidence", "Record a claim with exact citation locators and an optional evidence bundle path.",
           ["statement", "locators"], {"statement": STR, "locators": {"type": "array", "items": STR},
@@ -47,10 +59,12 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
           "it applies only after verification and approval.",
           ["key", "kind", "target", "payload"], {"key": STR, "kind": STR, "target": STR, "payload": OBJ}),
     _tool("delegate_subprocess", "Run a sub-task as a child process with narrower capabilities; "
-          "returns its verified summary and artifact paths.",
-          ["objective"], {"objective": STR, "inputs": OBJ, "capabilities": {"type": "array", "items": STR},
-                          "budget_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5}}),
-]
+          "returns its verified summary and artifact paths. Give output_schema to get validated JSON instead. "
+          "lanes runs up to 10 sub-tasks in parallel, sharing budget_fraction.",
+          [], {**LANE, "budget_fraction": {"type": "number", "exclusiveMinimum": 0, "maximum": 0.5},
+               "lanes": {"type": "array", "minItems": 1, "maxItems": 10, "items": {
+                   "type": "object", "additionalProperties": False, "required": ["objective"], "properties": LANE}}}),
+])
 
 
 class ToolError(ValueError):
@@ -59,36 +73,87 @@ class ToolError(ValueError):
         super().__init__(code)
 
 
+def _weight(value: Any) -> int:
+    """Roughly how much text a result holds."""
+    if isinstance(value, str):
+        return len(value)
+    if isinstance(value, dict):
+        return sum(_weight(v) + 8 for v in value.values())
+    if isinstance(value, (list, tuple)):
+        return sum(_weight(v) + 8 for v in value)
+    return 8
+
+
 class WorkspaceTools:
     def __init__(self, workspace: Path, sandbox: Sandbox, fence: Fence, bridge: Bridge | None = None,
-                 delegate: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]] | None = None):
+                 delegate: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]] | None = None, *,
+                 scrubber: SecretScrubber | None = None, saved: Callable[[int], None] | None = None):
         self.workspace = workspace.resolve()
         self.sandbox = sandbox
         self.fence = fence
         self.bridge = bridge
         self.delegate = delegate
+        self.scrubber = scrubber or SecretScrubber()
+        self.saved = saved
+        self.closed = False
+
+    def check(self) -> None:
+        """Before a spill is written: a thread may still be at it when its run was cancelled."""
+        if self.closed:
+            raise SpillError("run_over")
+        self.fence.check()
 
     async def call(self, name: str, arguments: dict[str, Any]) -> str:
+        """The result as the transcript gets it: scrubbed, and at most 2 KiB."""
+        result = await self._dispatch(name, arguments)
+        hint = str(arguments.get("path", "")) if name == "workspace_fs" else ""
+        if _weight(result) > IN_THREAD:
+            result = await asyncio.to_thread(self._contain, name, result, hint)
+        else:
+            result = self._contain(name, result, hint)
+        return json.dumps(result, ensure_ascii=False)
+
+    def _contain(self, name: str, result: Any, hint: str) -> Any:
+        result = self.scrubber.scrub(result)
+        if name == "delegate_subprocess" and isinstance(result, dict) and "lanes" in result:
+            return result  # the reducer already holds a fan-out to its own limit
+        if size(result) <= SPILL_BYTES:
+            return result
+        if name in ("workspace_exec", "workspace_fs") and isinstance(result, dict):
+            # Text is stored as text, so that its lines are the lines of the slices.
+            keys = [k for k in ("stdout", "stderr", "content") if isinstance(result.get(k), str)]
+            room = SPILL_BYTES - size({**result, **{k: "" for k in keys}})
+            share = room // max(len(keys), 1)
+            for key in keys:  # a stream that needs less than its share leaves the rest to the other
+                others = sum(min(size(result[k]), share) for k in keys if k != key)
+                result = {**result, key: spill(self.workspace, self, result[key], hint=hint, saved=self.saved,
+                                               limit=room - others)}
+            return result
+        return spill(self.workspace, self, result, saved=self.saved)
+
+    async def _dispatch(self, name: str, arguments: dict[str, Any]) -> Any:
         self.fence.check()
         try:
             if name == "workspace_exec":
                 return await self._exec(arguments)
             if name == "workspace_fs":
                 return self._fs(arguments)
+            if name == "read_artifact_slice":
+                return read_slice(self.workspace, arguments.get("uri"))
             if name == "attach_evidence":
-                return json.dumps(attach_evidence(self.workspace, self.fence, arguments.get("statement"),
-                                                  arguments.get("locators"), arguments.get("status", "supported"),
-                                                  arguments.get("bundle_path")))
+                return attach_evidence(self.workspace, self.fence, arguments.get("statement"),
+                                       arguments.get("locators"), arguments.get("status", "supported"),
+                                       arguments.get("bundle_path"))
             if name == "stage_effect":
-                return json.dumps(stage_effect(self.workspace, self.fence, arguments.get("key"),
-                                               arguments.get("kind"), arguments.get("target"), arguments.get("payload")))
+                return stage_effect(self.workspace, self.fence, arguments.get("key"),
+                                    arguments.get("kind"), arguments.get("target"), arguments.get("payload"))
             if name == "delegate_subprocess":
                 if self.delegate is None:
                     raise ToolError("delegation_unavailable")
-                return json.dumps(await self.delegate(arguments), ensure_ascii=False)
+                return await self.delegate(arguments)
             if name in ("noesis_gateway", "discover_capabilities", "invoke_capability"):
-                return json.dumps(await self._bridge(name, arguments), ensure_ascii=False)
-        except (BridgeError, RecordError) as exc:
+                return await self._bridge(name, arguments)
+        except (BridgeError, RecordError, SpillError, SkeletonError) as exc:
             raise ToolError(exc.code) from None
         raise ToolError("unknown_tool")
 
@@ -104,7 +169,7 @@ class WorkspaceTools:
             return await self.bridge.schema(str(arguments.get("server")), str(arguments.get("tool")))
         return await self.bridge.discover(arguments.get("query", ""))
 
-    async def _exec(self, arguments: dict[str, Any]) -> str:
+    async def _exec(self, arguments: dict[str, Any]) -> dict[str, Any]:
         argv = arguments.get("argv")
         timeout = arguments.get("timeout_s", 60)
         if not isinstance(argv, list) or not argv or any(not isinstance(a, str) for a in argv):
@@ -112,8 +177,8 @@ class WorkspaceTools:
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 1 <= timeout <= 600:
             raise ToolError("invalid_timeout")
         result = await self.sandbox.run(argv, timeout=float(timeout))
-        return json.dumps({"exit_code": result.exit_code, "stdout": result.stdout, "stderr": result.stderr,
-                           "timed_out": result.timed_out, "truncated": result.truncated})
+        return {"exit_code": result.exit_code, "stdout": result.stdout, "stderr": result.stderr,
+                "timed_out": result.timed_out, "truncated": result.truncated}
 
     def _resolve(self, raw: Any) -> Path:
         if not isinstance(raw, str) or not raw or "\x00" in raw or Path(raw).is_absolute():
@@ -123,23 +188,28 @@ class WorkspaceTools:
             raise ToolError("path_outside_workspace")
         return target
 
-    def _fs(self, arguments: dict[str, Any]) -> str:
+    def _fs(self, arguments: dict[str, Any]) -> Any:
         op = arguments.get("op")
         target = self._resolve(arguments.get("path"))
         if op == "read":
             if not target.is_file():
                 raise ToolError("not_a_file")
             data = target.read_bytes()
-            return json.dumps({"content": data[:MAX_READ].decode(errors="replace"), "bytes": len(data),
-                               "truncated": len(data) > MAX_READ})
+            return {"content": data[:MAX_READ].decode(errors="replace"), "bytes": len(data),
+                    "truncated": len(data) > MAX_READ}
+        if op == "skeleton":
+            if not target.is_file():
+                raise ToolError("not_a_file")
+            source = target.read_bytes()[:MAX_WRITE].decode(errors="replace")
+            return {"content": skeletonize(source, language_of(str(target)) or ""), "source_bytes": len(source.encode())}
         if op == "hash":
             if not target.is_file():
                 raise ToolError("not_a_file")
-            return json.dumps({"sha256": hashlib.sha256(target.read_bytes()).hexdigest()})
+            return {"sha256": hashlib.sha256(target.read_bytes()).hexdigest()}
         if op == "list":
             if not target.is_dir():
                 raise ToolError("not_a_directory")
-            return json.dumps(sorted(p.name + ("/" if p.is_dir() else "") for p in target.iterdir()))
+            return sorted(p.name + ("/" if p.is_dir() else "") for p in target.iterdir())
         if op == "write":
             content = arguments.get("content")
             if not isinstance(content, str) or len(content.encode()) > MAX_WRITE:
@@ -147,5 +217,5 @@ class WorkspaceTools:
             self.fence.check()  # never write after this worker generation was superseded
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_text(content)
-            return json.dumps({"written": len(content.encode())})
+            return {"written": len(content.encode())}
         raise ToolError("invalid_op")

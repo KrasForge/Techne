@@ -5,16 +5,37 @@ its empty network namespace and gets one way out: a UNIX socket, bound into it, 
 runs this proxy. It speaks HTTP ``CONNECT`` only and opens a tunnel only to a host inside a
 ``network:connect`` grant. Tools talk TCP, not UNIX sockets, so ``RELAY`` runs next to the command
 inside the sandbox and carries loopback connections to the socket.
+
+Credentials stay out here too (TECHNE-205). The sandbox only ever holds a handle, ``phantom_<hex>``. For the
+hosts a secret is meant for, the proxy ends TLS itself, with a certificate authority made for this attempt that
+only this sandbox trusts, and puts the real value into the ``Authorization`` or ``x-api-key`` header on its way
+out. Every other host is a blind tunnel. Answers are scrubbed of the values on their way back in.
 """
 
 import asyncio
+import base64
+import binascii
 import contextlib
+import datetime
+import json
+import secrets
 import shutil
+import ssl
 import tempfile
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable, Iterable
+from dataclasses import dataclass
 from pathlib import Path
 
 import certifi
+import h11
+import httpx
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
+from praxis.kernel.capabilities import Resource, scope_contains
+
+from praxis_harness.scrub import StreamScrubber
 
 HEAD_LIMIT = 8 * 1024
 CONNECT_TIMEOUT_S = 15.0
@@ -23,7 +44,13 @@ RELAY_PORT = 3128
 PROXY_URL = f"http://127.0.0.1:{RELAY_PORT}"
 # The sandbox has no /etc, so it also gets the certificates to check the far end with.
 PROXY_ENV = {**{name: PROXY_URL for name in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy")},
-             "SSL_CERT_FILE": f"{MOUNT}/ca.pem"}
+             **{name: f"{MOUNT}/ca.pem" for name in ("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE",
+                                                     "GIT_SSL_CAINFO", "NODE_EXTRA_CA_CERTS")}}
+CREDENTIAL_HEADERS = frozenset({"authorization", "x-api-key"})
+HOP_HEADERS = frozenset({"connection", "keep-alive", "proxy-connection", "proxy-authorization", "te", "trailer",
+                         "transfer-encoding", "upgrade", "content-length", "content-encoding", "host",
+                         "accept-encoding", "expect"})
+MAX_REQUEST = 32 * 1024 * 1024
 
 # Runs inside the sandbox as `python -I -S -c RELAY argv...`: forwards 127.0.0.1:3128 to the socket
 # while the command runs, then exits with the command's own code (128+n for a signal, as a shell does).
@@ -60,12 +87,82 @@ sys.exit(code if code >= 0 else 128 - code)
 """
 
 
-class EgressProxy:
-    """One proxy per attempt. ``allows`` decides by host name; the port must be in ``ports``."""
+@dataclass(frozen=True)
+class Phantom:
+    """A secret as the proxy knows it: the handle the sandbox holds, the value, and the hosts it is for."""
 
-    def __init__(self, allows: Callable[[str], bool], ports: frozenset[int] = frozenset({443})):
+    value: str
+    hosts: tuple[str, ...]
+    handle: str
+
+    @classmethod
+    def issue(cls, value: str, hosts: Iterable[str]) -> "Phantom":
+        return cls(value, tuple(hosts), f"phantom_{secrets.token_hex(16)}")
+
+    def serves(self, host: str) -> bool:
+        return any(scope_contains(Resource.NETWORK, scope, host) for scope in self.hosts)
+
+
+class EgressForbidden(ValueError):
+    pass
+
+
+class _Authority:
+    """A certificate authority for one attempt. Its key never leaves this process."""
+
+    def __init__(self) -> None:
+        self.key = ec.generate_private_key(ec.SECP256R1())
+        self.name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Techne egress, this attempt only")])
+        usage = x509.KeyUsage(False, False, False, False, False, True, True, False, False)
+        self.certificate = self._sign(self.name, self.key.public_key(), [
+            (x509.BasicConstraints(ca=True, path_length=0), True), (usage, True)])
+        self.pem = self.certificate.public_bytes(serialization.Encoding.PEM)
+        self.contexts: dict[str, ssl.SSLContext] = {}
+
+    def _sign(self, subject: x509.Name, key: ec.EllipticCurvePublicKey,
+              extensions: list[tuple[x509.ExtensionType, bool]]) -> x509.Certificate:
+        now = datetime.datetime.now(datetime.timezone.utc)
+        builder = (x509.CertificateBuilder().subject_name(subject).issuer_name(self.name).public_key(key)
+                   .serial_number(x509.random_serial_number()).not_valid_before(now - datetime.timedelta(minutes=5))
+                   .not_valid_after(now + datetime.timedelta(days=7))
+                   .add_extension(x509.SubjectKeyIdentifier.from_public_key(key), False)
+                   .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(self.key.public_key()), False))
+        for extension, critical in extensions:
+            builder = builder.add_extension(extension, critical)
+        return builder.sign(self.key, hashes.SHA256())
+
+    def context(self, host: str, directory: Path) -> ssl.SSLContext:
+        if host not in self.contexts:
+            key = ec.generate_private_key(ec.SECP256R1())
+            subject = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "techne-egress")])
+            leaf = self._sign(subject, key.public_key(), [
+                (x509.SubjectAlternativeName([x509.DNSName(host)]), False),
+                (x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), False)])
+            context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+            context.set_alpn_protocols(["http/1.1"])
+            with tempfile.NamedTemporaryFile(dir=directory, suffix=".pem") as pem:  # ssl reads only files
+                pem.write(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                            serialization.NoEncryption()))
+                pem.write(leaf.public_bytes(serialization.Encoding.PEM))
+                pem.flush()
+                context.load_cert_chain(pem.name)
+            self.contexts[host] = context
+        return self.contexts[host]
+
+
+class EgressProxy:
+    """One proxy per attempt. ``allows`` decides by host name; the port must be in ``ports``. ``phantoms`` are
+    the attempt's secrets; ``verify`` is how the proxy checks the far end of a connection it puts one into."""
+
+    def __init__(self, allows: Callable[[str], bool], ports: frozenset[int] = frozenset({443}),
+                 phantoms: Iterable[Phantom] = (), verify: ssl.SSLContext | None = None):
         self.allows = allows
         self.ports = ports
+        self.phantoms = tuple(phantoms)
+        self.verify = verify
+        self.authority = _Authority() if self.phantoms else None
+        self._private: Path | None = None
+        self._encoded: set[str] = set()
         self.directory: Path | None = None
         self.refused: list[str] = []
         self._server: asyncio.Server | None = None
@@ -78,6 +175,10 @@ class EgressProxy:
             if self.directory is None:
                 directory = Path(tempfile.mkdtemp(prefix="egress-"))  # 0700, and short: a socket path has 108 bytes
                 shutil.copyfile(certifi.where(), directory / "ca.pem")
+                if self.authority is not None:
+                    self._private = Path(tempfile.mkdtemp(prefix="egress-keys-"))  # not the directory the sandbox sees
+                    with (directory / "ca.pem").open("ab") as bundle:
+                        bundle.write(b"\n" + self.authority.pem)
                 self._server = await asyncio.start_unix_server(self._accept, directory / "proxy.sock", limit=HEAD_LIMIT)
                 self.directory = directory
             return self.directory
@@ -88,9 +189,10 @@ class EgressProxy:
         for task in list(self._tunnels):
             task.cancel()
         await asyncio.gather(*self._tunnels, return_exceptions=True)
-        if self.directory is not None:
-            shutil.rmtree(self.directory, ignore_errors=True)
-            self.directory = None
+        for directory in (self.directory, self._private):
+            if directory is not None:
+                shutil.rmtree(directory, ignore_errors=True)
+        self.directory = self._private = None
 
     async def _accept(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         task = asyncio.current_task()
@@ -98,7 +200,7 @@ class EgressProxy:
         self._tunnels.add(task)
         try:
             await self._serve(reader, writer)
-        except (OSError, TimeoutError, asyncio.CancelledError):
+        except (OSError, TimeoutError, asyncio.CancelledError, h11.RemoteProtocolError):
             pass
         finally:
             self._tunnels.discard(task)
@@ -118,7 +220,15 @@ class EgressProxy:
         host = host.removeprefix("[").removesuffix("]")
         if not port.isdecimal() or int(port) not in self.ports or not self.allows(host):
             self.refused.append(target)
-            await self._refuse(writer, "403 Forbidden", "egress_not_granted")
+            await self._refuse(writer, "403 EgressForbidden", "egress_not_granted")
+            return
+        if self.authority is not None and any(p.serves(host) for p in self.phantoms):
+            assert self._private is not None
+            context = self.authority.context(host, self._private)
+            # No await between the two: the client's hello must reach the TLS layer, not our reader.
+            writer.write(b"HTTP/1.1 200 Connection established\r\n\r\n")
+            await writer.start_tls(context)
+            await self._carry(host, int(port), reader, writer)
             return
         try:
             upstream, sink = await asyncio.wait_for(asyncio.open_connection(host, int(port)), CONNECT_TIMEOUT_S)
@@ -132,9 +242,111 @@ class EgressProxy:
         finally:
             sink.close()
 
+    def _substitute(self, host: str, name: str, value: str) -> str:
+        """The header as it goes out: a handle becomes its value, if it is this secret's host and header."""
+        scheme, _, encoded = value.partition(" ")
+        if name == "authorization" and scheme.lower() == "basic":
+            with contextlib.suppress(binascii.Error, UnicodeDecodeError):
+                plain = base64.b64decode(encoded.strip(), validate=True).decode()
+                filled = self._fill(host, name, plain)
+                if filled == plain:
+                    return value
+                sent = base64.b64encode(filled.encode()).decode()
+                self._encoded.add(sent)  # an answer may echo the header as it was sent
+                return f"{scheme} {sent}"
+        return self._fill(host, name, value)
+
+    def _fill(self, host: str, name: str, value: str) -> str:
+        for phantom in self.phantoms:
+            if phantom.handle in value:
+                if name not in CREDENTIAL_HEADERS or not phantom.serves(host):
+                    raise EgressForbidden("secret_not_for_this_destination")
+                value = value.replace(phantom.handle, phantom.value)
+        return value
+
+    async def _carry(self, host: str, port: int, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
+        """Serve HTTP/1.1 requests of one connection to a host that secrets are for."""
+        connection = h11.Connection(h11.SERVER, max_incomplete_event_size=64 * 1024)
+
+        async def event() -> object:
+            while (found := connection.next_event()) is h11.NEED_DATA:
+                if connection.they_are_waiting_for_100_continue:
+                    await send(h11.InformationalResponse(status_code=100, headers=[]))
+                connection.receive_data(await reader.read(65536))
+            return found
+
+        async def send(*events: h11.Event) -> None:
+            for item in events:
+                writer.write(connection.send(item) or b"")
+            await writer.drain()
+
+        async def refuse(status: int, reason: str) -> None:
+            body = json.dumps({"error": "EgressForbidden" if status == 403 else "EgressError", "reason": reason}).encode()
+            await send(h11.Response(status_code=status, reason=b"EgressForbidden" if status == 403 else b"", headers=[
+                ("content-type", "application/json"), ("content-length", str(len(body))), ("connection", "close")]),
+                h11.Data(data=body), h11.EndOfMessage())
+
+        authority = host if port == 443 else f"{host}:{port}"
+        async with httpx.AsyncClient(verify=self.verify or True, follow_redirects=False,
+                                     timeout=httpx.Timeout(120.0, connect=CONNECT_TIMEOUT_S)) as client:
+            while isinstance(request := await event(), h11.Request):
+                headers = [(k.decode().lower(), v.decode("latin-1")) for k, v in request.headers]
+                named = {v.lower() for k, v in headers if k == "host"}
+                body = bytearray()
+                while isinstance(part := await event(), h11.Data):
+                    body += part.data
+                    if len(body) > MAX_REQUEST:
+                        await refuse(413, "request_too_large")
+                        return
+                if not named <= {host.lower(), f"{host}:{port}".lower()}:
+                    self.refused.append(f"{authority} as {', '.join(sorted(named))}"[:200])
+                    await refuse(403, "host_header_mismatch")
+                    return
+                try:
+                    outgoing = [(k, self._substitute(host, k, v)) for k, v in headers if k not in HOP_HEADERS]
+                except EgressForbidden as exc:
+                    self.refused.append(authority)
+                    await refuse(403, str(exc))
+                    return
+                outgoing.append(("accept-encoding", "identity"))  # a compressed echo could not be scrubbed
+                target = request.target.decode("latin-1")
+                if not target.startswith("/"):
+                    await refuse(400, "origin_form_required")
+                    return
+                try:
+                    async with client.stream(request.method.decode(), f"https://{authority}{target}", headers=outgoing,
+                                             content=bytes(body) or None) as answer:
+                        await self._answer(answer, send, request.method == b"HEAD")
+                except (httpx.HTTPError, httpx.InvalidURL):
+                    if connection.our_state is h11.SEND_RESPONSE:
+                        await refuse(502, "upstream_unreachable")
+                    return
+                if connection.our_state is not h11.DONE or connection.their_state is not h11.DONE:
+                    return
+                connection.start_next_cycle()
+
+    async def _answer(self, answer: httpx.Response, send: Callable[..., Awaitable[None]],
+                      bodiless: bool) -> None:
+        values = [*(p.value for p in self.phantoms), *self._encoded]
+
+        def clean(raw: bytes) -> bytes:
+            scrubber = StreamScrubber(values)
+            return scrubber.feed(raw) + scrubber.end()
+
+        headers = [(k, clean(v)) for k, v in answer.headers.raw if k.decode().lower() not in HOP_HEADERS]
+        await send(h11.Response(status_code=answer.status_code, headers=headers))
+        if not bodiless and answer.status_code not in (204, 304):
+            scrubber = StreamScrubber(values)
+            async for chunk in answer.aiter_bytes():
+                if out := scrubber.feed(chunk):
+                    await send(h11.Data(data=out))
+            if out := scrubber.end():
+                await send(h11.Data(data=out))
+        await send(h11.EndOfMessage())
+
     @staticmethod
     async def _refuse(writer: asyncio.StreamWriter, status: str, reason: str) -> None:
-        body = reason.encode() + b"\n"
+        body = json.dumps({"error": status.partition(" ")[2], "reason": reason}).encode() + b"\n"
         writer.write(f"HTTP/1.1 {status}\r\nX-Praxis-Egress: {reason}\r\nContent-Length: {len(body)}\r\n"
                      "Connection: close\r\n\r\n".encode() + body)
         await writer.drain()

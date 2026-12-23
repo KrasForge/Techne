@@ -10,6 +10,16 @@ readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = [
+    "cryptography>=43",
+    "h11>=0.16,<1",
+    "jsonschema>=4.23,<5",
+    "tree-sitter>=0.25,<1",
+    "tree-sitter-c>=0.23,<1",
+    "tree-sitter-cpp>=0.23,<1",
+    "tree-sitter-java>=0.23,<1",
+    "tree-sitter-python>=0.23,<1",
+    "tree-sitter-rust>=0.23,<1",
+    "tree-sitter-solidity>=1.2.11,<2",
     "praxis-runtime",
     "certifi>=2024.7.4",
     "httpx>=0.28,<1",
@@ -26,7 +36,7 @@ techne = "techne.cli:main"
 praxis-runtime = { git = "https://github.com/KrasForge/Praxis.git", rev = "23ffcf6bde2e72bd9f1d63916c07eb1a60336429" }
 
 [dependency-groups]
-dev = ["pytest==9.0.3", "ruff==0.13.0", "mypy==1.18.1", "tiktoken>=0.12,<1"]
+dev = ["pytest==9.0.3", "ruff==0.13.0", "mypy==1.18.1", "types-jsonschema>=4.23", "tiktoken>=0.12,<1"]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/praxis_harness", "src/techne"]

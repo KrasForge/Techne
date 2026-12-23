@@ -15,10 +15,14 @@ from typing import Any
 from praxis.observability import spans
 
 from praxis_harness.bridge import Connector
+from praxis_harness.limits import Limits
+from praxis_harness.metrics import OTLPExporter
 from praxis_harness.playbooks import PlaybookEntry, PlaybookError, PlaybookLibrary
+from praxis_harness.profiles import ProfileError, ProfileLibrary
 from praxis_harness.providers.registry import ProviderConfig, model_factory
 from praxis_harness.routing import Price, Route, RouteTable
 from praxis_harness.sandbox import Sandbox
+from praxis_harness.scrub import SecretScrubber
 from praxis_harness.secrets import EnvironmentSecrets
 from praxis_harness.tls import ClientTLS, RegistryTransport, follow_server_certificate
 from praxis_harness.worker import HarnessWorker
@@ -52,9 +56,18 @@ class WorkerConfig:
     playbooks: tuple[PlaybookEntry, ...] = ()
     routes: tuple[tuple[str, Route], ...] = ()
     prices: tuple[tuple[str, Price], ...] = ()
+    secret_hosts: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    limits: Limits = Limits()
+    profiles_dir: Path | None = None
+
+    def scrubber(self) -> SecretScrubber:
+        """Knows every credential of this worker, so none of them can reach a transcript or a log."""
+        return SecretScrubber(s for s in (self.registry_token, self.kernel_token, *(p.api_key for p in self.providers),
+                                          *(c.bearer for c in self.connectors)) if s)
 
 
-def load_config(path: Path, environ: dict[str, str] | None = None) -> WorkerConfig:
+def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone: bool = False) -> WorkerConfig:
+    """``standalone`` is for ``techne run``: no kernel, so no tokens, registry or data directory."""
     env = dict(os.environ) if environ is None else environ
     raw: dict[str, Any] = tomllib.loads(path.read_text())
     server = raw.pop("server", {})
@@ -68,6 +81,9 @@ def load_config(path: Path, environ: dict[str, str] | None = None) -> WorkerConf
     secrets: dict[str, Any] = {}
     for name in ("registry_token", "kernel_token"):
         variable = raw.pop(f"{name}_env", None)
+        if standalone:
+            secrets[name] = env.get(str(variable), "")
+            continue
         if not isinstance(variable, str) or not env.get(variable):
             raise ValueError(f"{name}_env must name a set environment variable")
         secrets[name] = env[variable]
@@ -92,11 +108,20 @@ def load_config(path: Path, environ: dict[str, str] | None = None) -> WorkerConf
     secrets_section = raw.pop("secrets", {})
     bindings = dict(secrets_section.get("bindings", {}))
     sources = dict(secrets_section.get("sources", {}))
-    if set(secrets_section) - {"bindings", "sources"}:
-        raise ValueError("secrets supports only bindings and sources")
+    hosts = {name: tuple(found) if isinstance(found, list) else () for name, found in
+             dict(secrets_section.get("hosts", {})).items()}
+    if set(secrets_section) - {"bindings", "sources", "hosts"}:
+        raise ValueError("secrets supports only bindings, sources and hosts")
     for name in bindings.values():
         if name not in sources or not env.get(sources[name]):
             raise ValueError(f"secret {name} has no set source variable")
+        if not hosts.get(name) or not all(isinstance(h, str) and h.strip("*.") for h in hosts[name]):
+            raise ValueError(f'secret {name} needs its hosts: [secrets.hosts] "{name}" = ["api.example.org"]. Commands '
+                             "get a handle, and only the egress proxy puts the value into requests to these hosts")
+    limits = Limits.parse(raw.pop("limits", None))
+    profiles_dir = raw.pop("profiles_dir", None)
+    if standalone:
+        raw = {"worker_id": "local", "data_dir": ".", "registry_url": "", **raw}
     id_env = raw.pop("worker_id_env", None)
     if id_env is not None:
         if "worker_id" in raw or not env.get(id_env):
@@ -109,7 +134,8 @@ def load_config(path: Path, environ: dict[str, str] | None = None) -> WorkerConf
         raise ValueError(f"unknown settings: {sorted(unknown)}")
     return WorkerConfig(data_dir=Path(raw.pop("data_dir")), **raw, **secrets, providers=tuple(providers), connectors=tuple(connectors),
                         secret_bindings=tuple(sorted(bindings.items())), secret_sources=tuple(sorted(sources.items())),
-                        playbooks=playbooks, routes=routes, prices=prices,
+                        playbooks=playbooks, routes=routes, prices=prices, secret_hosts=tuple(sorted(hosts.items())),
+                        limits=limits, profiles_dir=Path(profiles_dir) if profiles_dir else None,
                         **{k: server[k] for k in ("host", "port", "tls_certfile", "tls_keyfile", "tls_client_ca")
                            if k in server})
 
@@ -135,7 +161,8 @@ def check(config: WorkerConfig) -> list[str]:
     problems += [f"missing file: {f}" for f in dict.fromkeys(files) if f and not Path(f).is_file()]
     try:
         PlaybookLibrary.load(config.playbooks)
-    except PlaybookError as exc:
+        ProfileLibrary.load(config.profiles_dir)
+    except (PlaybookError, ProfileError) as exc:
         problems.append(str(exc))
     return problems
 
@@ -158,7 +185,9 @@ async def serve(config: WorkerConfig) -> int:
                            connectors={c.name: c for c in config.connectors},
                            secret_provider=EnvironmentSecrets(dict(config.secret_sources)) if config.secret_sources else None,
                            secret_bindings=dict(config.secret_bindings),
-                           playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices))
+                           playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices),
+                           secret_hosts=dict(config.secret_hosts), scrubber=config.scrubber(), limits=config.limits,
+                           profiles=ProfileLibrary.load(config.profiles_dir))
     registered = await worker.register()
     print(f"registered {registered.worker_id} generation {registered.generation}", file=sys.stderr)
     worker.start_heartbeats()
@@ -168,6 +197,9 @@ async def serve(config: WorkerConfig) -> int:
                               ssl_cert_reqs=ssl.CERT_REQUIRED if config.tls_client_ca else ssl.CERT_NONE)
     settings.load()
     spans.configure("techne")
+    exporter = OTLPExporter.from_environment(worker.metrics)
+    if exporter is not None:
+        exporter.start()
     loop = asyncio.get_running_loop()
     drains: list[asyncio.Task[None]] = []
 
@@ -210,6 +242,8 @@ async def serve(config: WorkerConfig) -> int:
         if follower is not None:
             follower.cancel()
         await worker.stop()
+        if exporter is not None:
+            await exporter.aclose()  # a worker scaled to zero still reports its last run
 
 
 def main(argv: list[str] | None = None) -> int:

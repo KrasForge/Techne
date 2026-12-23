@@ -1,4 +1,5 @@
-"""``techne <plane> <command>``: offline tools for the Techne planes."""
+"""``techne``: agent runs on this machine (``run``, ``resume``, ``cost``, ``replay``, ``check``, ``eval``,
+``skeleton``) and, as ``techne <plane> <command>``, offline tools for the Techne planes."""
 
 import argparse
 import asyncio
@@ -6,6 +7,7 @@ import os
 import sys
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from techne.contract import ContractError
 
@@ -256,10 +258,200 @@ def _sim_sweep(args: argparse.Namespace) -> int:
     return 0 if bundle["status"] == "converged" else 1
 
 
+def _harness_config(path: Path) -> Any:
+    import tomllib
+
+    from praxis_harness.cli import load_config
+
+    try:
+        return load_config(path, standalone=True)
+    except (OSError, ValueError, KeyError, TypeError, tomllib.TOMLDecodeError) as exc:
+        raise ContractError("invalid_config", str(exc)) from None
+
+
+def _pairs(items: list[str]) -> dict[str, Any]:
+    import json
+
+    found: dict[str, Any] = {}
+    for item in items:
+        key, separator, value = item.partition("=")
+        if not separator:
+            raise ContractError("invalid_argument", f"{item!r} is not <name>=<value>")
+        try:
+            found[key] = json.loads(value)
+        except ValueError:
+            found[key] = value
+    return found
+
+
+def _report(run: Any, outcome: Any, state: Path) -> int:
+    print(f"{run.process_id}: {outcome.reason}" + (f" ({outcome.stderr})" if outcome.stderr else ""), file=sys.stderr)
+    if outcome.reason == "harness_completed":
+        print(outcome.stdout)
+        return 0
+    print(f"continue with: techne resume {run.process_id} --state {state}", file=sys.stderr)
+    return 3
+
+
+def _run(args: argparse.Namespace) -> int:
+    from praxis_harness.local import drive, parse_grant, plan
+
+    config = _harness_config(args.config)
+    harness: dict[str, Any] = {k: v for k, v in (("profile", args.profile), ("phase", args.phase), ("model", args.model))
+                               if v is not None}
+    if args.limit:
+        harness["limits"] = _pairs(args.limit)
+    run = plan(config, args.config, args.state, args.workspace, args.objective, process_id=args.id, harness=harness,
+               inputs=_pairs(args.input), grants=[parse_grant(g) for g in args.grant])
+    run.save(args.state)
+    return _report(run, asyncio.run(drive(config, args.state, run)), args.state)
+
+
+def _resume(args: argparse.Namespace) -> int:
+    from praxis_harness.local import LocalRun, drive
+
+    run = LocalRun.load(args.state, args.process)
+    config = _harness_config(args.config or Path(run.config))
+    return _report(run, asyncio.run(drive(config, args.state, run, resume=True, phase=args.phase, message=args.message)),
+                   args.state)
+
+
+def _cost(args: argparse.Namespace) -> int:
+    import json
+
+    from praxis_harness.local import open_ledger
+
+    ledger = open_ledger(args.state)
+    rows = [ledger.session(p) for p in ([args.process] if args.process else ledger.processes())]
+    if args.json:
+        print(json.dumps([{k: r[k] for k in ("process_id", "status", "budget")} | {"turns": len(r["turns"])} for r in rows],
+                         sort_keys=True))
+        return 0
+    print(f"{'process':<34}{'turns':>6}{'input':>12}{'cached':>8}{'output':>9}{'USD':>11}  status")
+    for row in rows:
+        spent, usages = row["budget"]["spent"], [t["usage"] for t in row["turns"]]
+        cached = sum(u.get("cache_read_input_tokens", 0) for u in usages) / (spent["input_tokens"] or 1)
+        print(f"{row['process_id']:<34}{len(row['turns']):>6}{spent['input_tokens']:>12}{cached:>8.0%}"
+              f"{spent['output_tokens']:>9}{spent['cost_usd']:>11.4f}  {row['status']}")
+    return 0
+
+
+def _replay(args: argparse.Namespace) -> int:
+    """Read a run back from its ledger; a changed entry breaks the hash chain and is an error."""
+    import json
+
+    from praxis_harness.local import open_ledger
+
+    ledger = open_ledger(args.state)
+    if args.session:
+        print(json.dumps(ledger.session(args.process), indent=1, sort_keys=True))
+        return 0
+    rows = ledger.rows(args.process)
+    if not rows:
+        raise ContractError("process_not_found", args.process)
+    for turn, kind, body in rows:
+        print(json.dumps({"turn": turn, "kind": kind, **body}, ensure_ascii=False, sort_keys=True))
+    return 0
+
+
+def _check(args: argparse.Namespace) -> int:
+    from praxis_harness.cli import check
+
+    problems = check(_harness_config(args.config))
+    for problem in problems:
+        print(problem, file=sys.stderr)
+    if not problems:
+        print("ok")
+    return 1 if problems else 0
+
+
+def _eval(args: argparse.Namespace) -> int:
+    """Rank models by approval, cost and cache use, from the telemetry the runs left in their workspaces."""
+    import json
+    from dataclasses import asdict
+
+    from praxis_harness.telemetry import TurnTelemetry, replay
+
+    records = []
+    for path in args.telemetry:
+        for file in sorted(path.rglob("*.jsonl")) if path.is_dir() else [path]:
+            try:
+                records += [TurnTelemetry.from_json(line) for line in file.read_text().splitlines() if line.strip()]
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                raise ContractError("not_turn_telemetry", f"{file}: {exc}") from None
+    verdicts = json.loads(args.verdicts.read_text()) if args.verdicts else None
+    for score in replay(records, verdicts=verdicts, by=args.by):
+        print(json.dumps(asdict(score), sort_keys=True))
+    return 0
+
+
+def _skeleton(args: argparse.Namespace) -> int:
+    from praxis_harness.skeleton import language_of, skeletonize
+
+    language = args.language or language_of(str(args.file))
+    if language is None:
+        raise ContractError("unsupported_language", str(args.file))
+    print(skeletonize(args.file.read_text(errors="replace"), language), end="")
+    return 0
+
+
+def _add_harness(commands: Any, handlers: dict[tuple[str, str], Handler]) -> None:
+    from praxis_harness.local import default_state
+
+    def add(name: str, handler: Handler, text: str) -> argparse.ArgumentParser:
+        parser: argparse.ArgumentParser = commands.add_parser(name, help=text)
+        parser.set_defaults(command="")
+        handlers[name, ""] = handler
+        return parser
+
+    def state(parser: argparse.ArgumentParser) -> None:
+        parser.add_argument("--state", type=Path, default=default_state(),
+                            help="directory of the ledger; a worker's data_dir works too (default: %(default)s)")
+
+    run = add("run", _run, "run an agent in a directory, sandboxed, with a ledger (TECHNE-208)")
+    run.add_argument("objective")
+    run.add_argument("--config", type=Path, required=True, help="worker.toml; registry and kernel settings are not needed")
+    run.add_argument("--workspace", type=Path, default=Path("."))
+    run.add_argument("--id", help="process id (default: random)")
+    run.add_argument("--profile", help="a profile of the config's profiles_dir; its tools are granted to the run")
+    run.add_argument("--phase", help="phase of the profile to start in")
+    run.add_argument("--model", help="<provider>/<model id>")
+    run.add_argument("--grant", action="append", default=[], metavar="RESOURCE:ACTION:SCOPE",
+                     help="e.g. executor:execute:mcp:noesis/search or network:connect:api.example.org")
+    run.add_argument("--limit", action="append", default=[], metavar="NAME=VALUE",
+                     help="input_tokens, cost_usd, wall_seconds or unproductive_turns")
+    run.add_argument("--input", action="append", default=[], metavar="NAME=VALUE")
+    state(run)
+    resume = add("resume", _resume, "continue a run where it stopped; no finished tool call runs again")
+    resume.add_argument("process")
+    resume.add_argument("--config", type=Path, help="default: the one the run was started with")
+    resume.add_argument("--phase", help="go on in another phase of the profile")
+    resume.add_argument("--message", help="guidance to add")
+    state(resume)
+    cost = add("cost", _cost, "tokens, cache use and USD per run")
+    cost.add_argument("process", nargs="?")
+    cost.add_argument("--json", action="store_true")
+    state(cost)
+    replay = add("replay", _replay, "print a run's verified ledger, step by step")
+    replay.add_argument("process")
+    replay.add_argument("--session", action="store_true", help="print its techne.session-v2 document instead")
+    state(replay)
+    add("check", _check, "check a config: sandbox, TLS files, playbooks, profiles").add_argument(
+        "--config", type=Path, required=True)
+    evaluate = add("eval", _eval, "rank models from the runs' telemetry files, offline")
+    evaluate.add_argument("telemetry", type=Path, nargs="+", help=".jsonl files, or directories to search")
+    evaluate.add_argument("--verdicts", type=Path, help="JSON object of process id -> approved")
+    evaluate.add_argument("--by", choices=("model", "pair"), default="model")
+    skeleton = add("skeleton", _skeleton, "print source code with its function bodies cut out (TECHNE-202)")
+    skeleton.add_argument("file", type=Path)
+    skeleton.add_argument("--language", choices=("python", "rust", "c", "cpp", "java", "solidity"))
+
+
 def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handler]]:
     parser = argparse.ArgumentParser(prog="techne")
     planes = parser.add_subparsers(dest="plane", required=True)
     handlers: dict[tuple[str, str], Handler] = {}
+    _add_harness(planes, handlers)
 
     model = planes.add_parser("model", help="local weights (MODEL-01..04)").add_subparsers(dest="command", required=True)
     check = model.add_parser("check", help="verify every pinned weight digest; exit 1 on any mismatch")
@@ -382,6 +574,11 @@ def main(argv: list[str] | None = None) -> int:
         return handlers[args.plane, args.command](args)
     except ContractError as exc:
         print(f"{exc.code}: {exc.detail}", file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        if not hasattr(exc, "code"):  # our own errors carry one; anything else is a bug
+            raise
+        print(exc, file=sys.stderr)
         return 2
 
 

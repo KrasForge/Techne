@@ -162,7 +162,7 @@ def test_bridge_results_spill_and_usage_reaches_the_kernel(tmp_path):
                                  "cache_read_input_tokens": 8000, "cache_creation_input_tokens": 20}
 
 
-def test_granted_secrets_reach_the_sandbox_but_never_the_transcript(tmp_path):
+def test_sandboxed_commands_get_a_handle_and_never_the_secret(tmp_path):
     from praxis.kernel.authority import Authority
     from praxis.kernel.capabilities import Resource
 
@@ -178,7 +178,8 @@ def test_granted_secrets_reach_the_sandbox_but_never_the_transcript(tmp_path):
                            heartbeat_seconds=0.05, lease_seconds=1,
                            secret_provider=EnvironmentSecrets({"service/github": "GH", "service/deploy": "DK"},
                                                               {"GH": value, "DK": "deploy-key-value"}),
-                           secret_bindings={"GITHUB_TOKEN": "service/github", "DEPLOY_KEY": "service/deploy"})
+                           secret_bindings={"GITHUB_TOKEN": "service/github", "DEPLOY_KEY": "service/deploy"},
+                           secret_hosts={"service/github": ("api.github.com",), "service/deploy": ("deploy.example",)})
     authority = Authority()
     authority.configure_process("p")
     authority.issue("p", Resource.SECRET, frozenset({"read"}), "service/github")
@@ -191,7 +192,7 @@ def test_granted_secrets_reach_the_sandbox_but_never_the_transcript(tmp_path):
         return await adapter.collect_result("a"), adapter
     outcome, adapter = asyncio.run(go())
     granted, ungranted = (json.loads(m["content"]) for m in model.calls[1][-2:])
-    assert granted["exit_code"] == 0 and granted["stdout"].strip() == "[REDACTED]"   # usable, never shown
+    assert granted["exit_code"] == 0 and granted["stdout"].startswith("phantom_")   # only the proxy knows the value
     assert ungranted["exit_code"] == 1 and "deploy-key-value" not in json.dumps(model.calls)
     assert value not in json.dumps(model.calls) and value not in json.dumps(
         [json.loads(e.to_json()) for e in adapter.events])
