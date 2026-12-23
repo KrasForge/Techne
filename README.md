@@ -146,6 +146,21 @@ Every turn boundary (the point where each tool call of the last turn has its res
 - **Telemetry:** each turn is a `worker.usage` event. Its values carry the budgeted `tokens`, `tool_calls` and `cost_microusd` (from `[prices."<provider/model>"]`, in USD per million tokens) plus the cache counters. Its `usage_id` carries `turn-<n>;task=<class>;model=<provider/model>;cache=<permille>`. The full record, including playbook hashes and the final turn's outputs, is appended to `.praxis/telemetry/<attempt>.jsonl`.
 - **Offline replay:** `praxis_harness.telemetry.replay` ranks models, or model+playbook pairs, from logged records with no API calls. Approval comes from the kernel's verification when known, else from a Praxis `Contract`'s required outputs. Ranking is by approval rate, then mean cost, then cache-hit ratio. `evaluation()` turns the ranking into a Praxis `Evaluation` for `evaluators/`.
 
+## State of a working copy
+
+`techne worktree` reports the state of a git working copy for parked work, and later what is different. It only reads.
+
+```toml
+[repositories]            # nothing else can be asked about
+modulo = "/home/me/modulo"
+```
+
+- **Park:** `uv run techne worktree park modulo --config worktrees.toml --next "pytest -q" > parked.json` records the branch, the commit, and path, mode and SHA-256 of every file that differs from the commit, untracked files and symbolic links included, ignored files not. `changes_sha256` covers them all and is the same on every machine with the same changes.
+- **Compare:** `uv run techne worktree compare parked.json --config worktrees.toml` names every difference and exits with 1 if there is one. If the commit is another one, it also names the files that the commits between changed.
+- The record holds digests, paths and the text of `--next`, which is never run. File contents stay on the machine. The digest of a short secret can be guessed, so keep files with secrets ignored.
+- Changes that git was told to overlook (`assume-unchanged`, `skip-worktree`, `core.fileMode = false`) count as well.
+- **Serve:** `uv run techne worktree serve --config worktrees.toml --bearer-env TECHNE_WORKTREE_TOKEN` offers both as the MCP tools `park_state` and `compare_state` on `127.0.0.1:8730/mcp`. Another address needs mutual TLS: `--host`, `--certfile`, `--keyfile` and `--client-ca`.
+
 ## Techne planes
 
 The `techne` package holds the planes around the worker. Each follows the HARNESS conventions: closed versioned contracts, fail-closed error codes and content addressing. The CLI is `uv run techne <plane> <command>`.

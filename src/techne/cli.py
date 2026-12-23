@@ -414,6 +414,39 @@ def _playbook_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def _worktree_park(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.worktree import load_repositories, park
+
+    print(json.dumps(park(load_repositories(args.config), args.repository, args.next), indent=1, sort_keys=True))
+    return 0
+
+
+def _worktree_compare(args: argparse.Namespace) -> int:
+    import json
+
+    from techne.worktree import compare, load_repositories
+
+    try:
+        record = json.loads(args.record.read_text())
+    except (OSError, ValueError) as exc:
+        raise ContractError("invalid_record", str(exc)) from None
+    found = compare(load_repositories(args.config), record)
+    print(json.dumps(found, indent=1, sort_keys=True))
+    return 0 if found["same"] else 1
+
+
+def _worktree_serve(args: argparse.Namespace) -> int:
+    from techne.worktree import load_repositories, serve
+
+    bearer = os.environ.get(args.bearer_env)
+    if not bearer:
+        raise ContractError("unauthenticated_listener", f"{args.bearer_env} is not set")
+    serve(load_repositories(args.config), bearer, args.host, args.port, args.certfile, args.keyfile, args.client_ca)
+    return 0
+
+
 def _skeleton(args: argparse.Namespace) -> int:
     from praxis_harness.skeleton import language_of, skeletonize
 
@@ -491,6 +524,25 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
     listed = playbook.add_parser("list", help="print the catalogue of a directory as JSON")
     listed.add_argument("directory", type=Path)
     handlers["playbook", "list"] = _playbook_list
+
+    worktree = planes.add_parser("worktree", help="state of a working copy for parked work, read only").add_subparsers(
+        dest="command", required=True)
+    parked = worktree.add_parser("park", help="print branch, commit and digests of all changes as JSON")
+    parked.add_argument("repository", help="a name from [repositories]")
+    parked.add_argument("--next", default="", help="the next verification command; kept as text, never run")
+    handlers["worktree", "park"] = _worktree_park
+    compared = worktree.add_parser("compare", help="name what differs from a parked record; exit 1 if anything does")
+    compared.add_argument("record", type=Path)
+    handlers["worktree", "compare"] = _worktree_compare
+    served = worktree.add_parser("serve", help="offer both as MCP tools")
+    served.add_argument("--host", default="127.0.0.1")
+    served.add_argument("--port", type=int, default=8730)
+    served.add_argument("--bearer-env", default="TECHNE_WORKTREE_TOKEN")
+    for option in ("--certfile", "--keyfile", "--client-ca"):
+        served.add_argument(option)
+    handlers["worktree", "serve"] = _worktree_serve
+    for command in (parked, compared, served):
+        command.add_argument("--config", type=Path, required=True, help="TOML file with [repositories]")
 
     model = planes.add_parser("model", help="local weights (MODEL-01..04)").add_subparsers(dest="command", required=True)
     check = model.add_parser("check", help="verify every pinned weight digest; exit 1 on any mismatch")
