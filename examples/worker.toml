@@ -118,3 +118,10 @@ discovery = "none"
 # url = "http://127.0.0.1:8250/mcp"
 # bearer_env = "MORPHE_MCP_TOKEN"
 # discovery = "live"
+
+# [mcp.chora]                     # layout checks (KrasForge/Charta, chora serve)
+# transport = "http"
+# url = "http://127.0.0.1:8200/mcp"
+# bearer_env = "CHORA_MCP_TOKEN"   # with chora serve --tokens; scope chora:use
+# discovery = "live"
+# # Beyond localhost Chora takes mutual TLS only: https, ca_file, client_certfile, client_keyfile
