@@ -5,7 +5,7 @@ Every extracted item becomes a derived artifact in the CAPTURE-01 archive. It ca
 an explicit ``degraded_extraction`` reason. A page or segment is never dropped silently, and no
 text is ever made up.
 
-**PDF** (``pdf-layout-v1``): text runs come from pypdf with their positions. Runs on the same
+**PDF** (``pdf-layout-v2``): text runs come from pypdf with their positions. Runs on the same
 baseline become lines. Lines are assigned to columns, by gaps in their left edges, and read column
 by column. Then they are classified as:
 
@@ -51,7 +51,7 @@ from techne.capture.archive import Archive, Capture
 from techne.contract import ContractError
 from techne.pdf import WIDTH
 
-PDF_VERSION = "pdf-layout-v1"
+PDF_VERSION = "pdf-layout-v2"
 AUDIO_VERSION = "audio-v1"
 MATH = re.compile(r"^[A-Za-z0-9\s\(\)\[\]\^\*/\+\-=<>\.,_|']+$")
 

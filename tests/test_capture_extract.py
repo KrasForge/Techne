@@ -33,7 +33,7 @@ def test_a_two_column_paper_with_a_table_and_an_equation_matches_the_gold_layout
     assert scanned["kind"] == "page" and scanned["page"] == 3
     assert scanned["payload"] == {"text": None, "degraded_extraction": "no_text_layer"}     # flagged, not dropped
     assert archive.verify() == []                                    # every locator resolves inside the PDF
-    assert {d["extractor_version"] for d in archive.derived(capture.capture_id)} == {"pdf-layout-v1"}
+    assert {d["extractor_version"] for d in archive.derived(capture.capture_id)} == {"pdf-layout-v2"}
 
 
 class LowConfidenceOCR:
