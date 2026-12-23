@@ -15,11 +15,13 @@ from praxis.storage.sqlite import SQLiteStore
 from praxis.transport.http import TransportError
 from praxis.workspaces.local import LocalWorkspaces
 
+from praxis_harness import worker as worker_module
 from praxis_harness.model import ModelTurn, ScriptedModel
 from praxis_harness.routing import Price
 from praxis_harness.worker import WORKER_FEATURES, HarnessWorker
 
 from conftest import ASGITransport, requires_bwrap
+from test_cancel_and_metrics import dispatch
 
 pytestmark = requires_bwrap
 
@@ -87,3 +89,20 @@ def test_an_unreachable_kernel_is_not_taken_for_an_older_one(tmp_path):
     worker.registry.request = flaky
     with pytest.raises(TransportError):
         asyncio.run(worker.register())
+
+
+def test_a_verdict_that_never_comes_holds_a_drain_only_for_a_while(tmp_path, monkeypatch):
+    monkeypatch.setattr(worker_module, "VERDICT_WAIT_S", 0.3)
+    _, worker, _ = setup(tmp_path)
+
+    async def go():
+        registered = await worker.register()
+        worker.start_heartbeats()
+        adapter, request = dispatch(tmp_path, registered, worker.app(), "p")
+        await adapter.start(request)
+        await adapter.collect_result(request.attempt_id)
+        assert worker.node.expects_verdict()
+        complete = await asyncio.wait_for(worker.drain(30), 5)
+        await worker.stop()
+        return complete
+    assert asyncio.run(go()) and not worker.node.expects_verdict()
