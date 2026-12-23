@@ -78,6 +78,26 @@ def test_gemini_parses_function_calls_and_cached_content():
     assert body["systemInstruction"] == {"parts": [{"text": "SYS"}]}
 
 
+def test_every_adapter_reports_the_output_limit_and_drops_a_half_call():
+    def chat(reason, arguments):
+        return [("message", {"choices": [{"index": 0, "delta": {"tool_calls": [
+            {"index": 0, "id": "c", "function": {"name": "workspace_exec", "arguments": arguments}}]}}]}),
+                ("message", {"choices": [{"index": 0, "delta": {}, "finish_reason": reason}]}), ("message", "[DONE]")]
+    claude = [("content_block_start", {"type": "content_block_start", "index": 0, "content_block": {"type": "tool_use", "id": "t", "name": "workspace_exec"}}),
+              ("content_block_delta", {"type": "content_block_delta", "index": 0, "delta": {"type": "input_json_delta", "partial_json": '{"ar'}}),
+              ("message_delta", {"type": "message_delta", "delta": {"stop_reason": "max_tokens"}, "usage": {"output_tokens": 7}})]
+    gemini = [("message", {"candidates": [{"content": {"parts": [{"text": "so"}]}, "finishReason": "MAX_TOKENS"}]})]
+
+    async def go():
+        async with SSEServer([chat("length", '{"ar'), claude, gemini, chat("tool_calls", "{}")]) as server:
+            models = [OpenAIChatModel("m", "k", base_url=server.url), AnthropicModel("m", "k", base_url=server.url),
+                      GeminiModel("m", "k", base_url=server.url), OpenAIChatModel("m", "k", base_url=server.url)]
+            return [await model.complete("SYS", TOOL_SCHEMAS, USER) for model in models]
+    *cut, whole = run(go())
+    assert all(turn.cut_off and not turn.tool_calls for turn in cut)
+    assert not whole.cut_off and len(whole.tool_calls) == 1
+
+
 @pytest.mark.parametrize("factory", [lambda url: AnthropicModel("m", "k", base_url=url),
                                      lambda url: OpenAIChatModel("m", "k", base_url=url),
                                      lambda url: GeminiModel("m", "k", base_url=url)])

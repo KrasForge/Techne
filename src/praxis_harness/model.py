@@ -16,6 +16,7 @@ class ModelTurn:
     text: str = ""
     tool_calls: tuple[ToolCall, ...] = ()
     usage: dict[str, int] = field(default_factory=dict)
+    cut_off: bool = False  # the output limit ended the turn, so text without a tool call is no answer
 
 
 class Model(Protocol):

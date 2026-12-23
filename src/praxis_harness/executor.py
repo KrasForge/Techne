@@ -39,6 +39,8 @@ from praxis_harness.tools import TOOL_SCHEMAS, ToolError, WorkspaceTools
 
 SYSTEM_PROMPT = ("You are a Praxis worker. Complete the objective using the workspace tools. "
                  "Work only inside the staging workspace; your result is verified independently before it is committed.")
+GO_ON = {"role": "user", "content": "Your last turn hit the output limit before a tool call or a final answer, so nothing of it "
+                                    "counted. Go on with the next tool call, or give the final answer. Keep it short."}
 CANCEL_GRACE_S = 0.2
 PHASE_INPUT = "harness_phase"
 KEEP_ARTIFACTS = 4 * 1024 * 1024  # Praxis refuses a workspace bundle over 8 MiB, results included
@@ -350,7 +352,9 @@ class AgentExecutor:
             else:
                 run.pending = tuple(calls[position:])
                 break
-        if not calls and not self.checkpoints.steers_after(process_id, run.steer_seq):
+        if tail.assistant.get("cut_off"):
+            run.messages.append(dict(GO_ON))
+        elif not calls and not self.checkpoints.steers_after(process_id, run.steer_seq):
             run.answer = tail.assistant["content"]  # with new guidance, the conversation goes on instead
 
     def _journal(self, process_id: str, turn: int, kind: str, body: dict[str, Any]) -> None:
@@ -455,14 +459,22 @@ class AgentExecutor:
             message: dict[str, Any] = {"role": "assistant", "content": self.scrubber.text(turn.text), "tool_calls": [
                 {"call_id": c.call_id, "name": c.name, "arguments": self.scrubber.scrub(c.arguments)}
                 for c in turn.tool_calls]}
+            unfinished = turn.cut_off and not turn.tool_calls
+            if unfinished:
+                message.update({"content": message["content"] or "(nothing)", "cut_off": True})
             self._journal(process_id, run.done, "model", {
                 "message": message, "model": label, "usage": dict(turn.usage), "cost_usd": cost, "seconds": run.lap(),
                 "workspace_sha256": hasher.digest()})
-            self._telemetry(request, label, price, tools, run.done, turn.usage, len(turn.tool_calls), not turn.tool_calls)
+            self._telemetry(request, label, price, tools, run.done, turn.usage, len(turn.tool_calls),
+                            not turn.tool_calls and not unfinished)
             run.assistant_at = len(messages)
             messages.append(message)
             run.pending = turn.tool_calls
-            if not turn.tool_calls:
+            if unfinished:
+                if len(messages) > 2 and messages[-3].get("cut_off"):
+                    return Outcome(OutcomeStatus.PARTIAL, "harness_answer_cut_off")
+                messages.append(dict(GO_ON))
+            elif not turn.tool_calls:
                 run.answer = message["content"]
 
     def _result(self, process_id: str, run: "_RunState", call: ToolCall, content: str, digest: str) -> None:

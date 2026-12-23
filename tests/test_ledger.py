@@ -279,3 +279,20 @@ def test_an_answered_run_goes_on_with_new_guidance(tmp_path):
     model = ScriptedModel([ModelTurn(text="réponse")])
     _, outcome, *_ = start(tmp_path, model, {"resume": True}, handle=handle)
     assert outcome.stdout == "réponse" and [m["role"] for m in model.calls[0][-2:]] == ["assistant", "user"]
+
+
+@requires_bwrap
+def test_a_turn_ended_by_the_output_limit_is_no_answer(tmp_path):
+    cut = ModelTurn(text="so the crate has to", cut_off=True)
+    model = ScriptedModel([append(1), ModelTurn(cut_off=True), append(2), cut, ModelTurn(text="done")])
+    _, outcome, path, *_ = start(tmp_path / "a", model)
+    assert outcome.status == OutcomeStatus.COMPLETED and outcome.stdout == "done"
+    assert (path / "effects").read_text() == "1\n2\n"
+    assert "output limit" in model.calls[2][-1]["content"] and model.calls[2][-2]["content"]
+    # Twice in a row: the run stops without an answer. A resume goes on from there.
+    _, outcome, _, handle, ledger = start(tmp_path / "b", ScriptedModel([append(1), cut, cut]))
+    assert (outcome.status, outcome.reason) == (OutcomeStatus.PARTIAL, "harness_answer_cut_off")
+    SESSION.validate(ledger.session("p"))
+    model = ScriptedModel([ModelTurn(text="done")])
+    _, outcome, *_ = start(tmp_path / "b", model, {"resume": True}, handle=handle)
+    assert outcome.stdout == "done" and "output limit" in model.calls[0][-1]["content"]

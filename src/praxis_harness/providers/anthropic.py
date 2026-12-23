@@ -3,9 +3,9 @@
 import json
 from typing import Any
 
-from praxis_harness.model import ModelTurn, ToolCall
+from praxis_harness.model import ModelTurn
 from praxis_harness.prefix import canonical
-from praxis_harness.providers.base import ProviderError, StreamingModel, sse_events, turn
+from praxis_harness.providers.base import ProviderError, StreamingModel, parse_calls, sse_events, turn
 
 EPHEMERAL = {"type": "ephemeral"}
 
@@ -46,6 +46,7 @@ class AnthropicModel(StreamingModel):
         text: list[str] = []
         blocks: dict[int, dict[str, Any]] = {}
         usage: dict[str, int] = {}
+        cut_off = False
         async for event, data in sse_events(self.client, self.url, headers, body, self.limits):
             payload = json.loads(data)
             kind = payload.get("type", event)
@@ -60,9 +61,9 @@ class AnthropicModel(StreamingModel):
                 elif delta["type"] == "input_json_delta":
                     blocks[payload["index"]]["json"].append(delta["partial_json"])
             elif kind == "message_delta":
+                cut_off = (payload.get("delta") or {}).get("stop_reason") == "max_tokens"
                 usage.update({k: v for k, v in payload.get("usage", {}).items() if isinstance(v, int)})
             elif kind == "error":
                 raise ProviderError("provider_stream_error:" + str(payload.get("error", {}).get("type")))
-        calls = [ToolCall(b["id"], b["name"], json.loads("".join(b["json"]) or "{}"))
-                 for _, b in sorted(blocks.items()) if b.get("type") == "tool_use"]
-        return turn(text, calls, usage)
+        raw = [(b["id"], b["name"], b["json"]) for _, b in sorted(blocks.items()) if b.get("type") == "tool_use"]
+        return turn(text, parse_calls(raw, cut_off), usage, cut_off)

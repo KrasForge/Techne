@@ -46,6 +46,7 @@ uv run praxis-harness serve --config worker.toml
 - **Ledger:** every model answer, tool start and tool result is appended to `worker.db`, chained by SHA-256. The table refuses updates and deletes, so `worker.db` grows with every run; start over with a new `data_dir` between workers, not under a running one. `schemas/techne.session-v2.json` describes the document derived from it: turns, cost, phase, artifacts.
 - **Resume after a crash:** `metadata.harness.resume = true` continues inside the turn that was cut off. A tool call with a result does not run again. A call that had started without leaving a result is reported to the model as `interrupted`, never repeated. The crashed attempt's own workspace is used when the dispatched one is older.
 - **Ceilings:** `[limits]` in the config, a profile's `[limits]` and `metadata.harness.limits` combine to the strictest: `input_tokens`, `cost_usd`, `wall_seconds`, `unproductive_turns` (turns in a row whose calls all failed or repeated the last turn). They hold across resumes. A run that reaches one ends as `partial` / `harness_budget_exhausted`, with the ceiling's name in `stderr`. `wall_seconds` also cuts into a running command. `cost_usd` needs a price for the model, else the run is refused (`price_not_configured`).
+- **Output limit:** a turn that the model's output limit ends without a tool call is not an answer. The model is told to go on; the second one in a row ends the run as `partial` / `harness_answer_cut_off`.
 
 ### Metrics (TECHNE-210)
 

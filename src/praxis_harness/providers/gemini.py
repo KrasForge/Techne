@@ -43,12 +43,14 @@ class GeminiModel(StreamingModel):
         text: list[str] = []
         calls: list[ToolCall] = []
         usage: dict[str, int] = {}
+        cut_off = False
         async for _, data in sse_events(self.client, self.url, headers, canonical({**head, "contents": messages}),
                                         self.limits):
             payload = json.loads(data)
             if "error" in payload:
                 raise ProviderError("provider_stream_error:" + str(payload["error"].get("status", "unknown")))
             for candidate in payload.get("candidates") or []:
+                cut_off = cut_off or candidate.get("finishReason") == "MAX_TOKENS"
                 for part in (candidate.get("content") or {}).get("parts") or []:
                     if "text" in part and not part.get("thought"):
                         text.append(part["text"])
@@ -62,4 +64,4 @@ class GeminiModel(StreamingModel):
                 usage = {"input_tokens": max(int(meta.get("promptTokenCount") or 0) - cached, 0),
                          "output_tokens": int(meta.get("candidatesTokenCount") or 0),
                          "cache_read_input_tokens": cached, "cache_creation_input_tokens": 0}
-        return turn(text, calls, usage)
+        return turn(text, calls, usage, cut_off)

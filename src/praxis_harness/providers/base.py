@@ -1,6 +1,7 @@
 """Bounded SSE streaming over httpx; cancellation closes the connection immediately."""
 
-from collections.abc import AsyncIterator
+import json
+from collections.abc import AsyncIterator, Iterable
 from dataclasses import dataclass
 from typing import Any
 
@@ -90,5 +91,17 @@ class StreamingModel:
         raise NotImplementedError
 
 
-def turn(text: list[str], calls: list[ToolCall], usage: dict[str, int]) -> ModelTurn:
-    return ModelTurn("".join(text), tuple(calls), {k: int(usage.get(k, 0)) for k in USAGE_KEYS})
+def parse_calls(raw: Iterable[tuple[str, str, list[str]]], cut_off: bool) -> list[ToolCall]:
+    """Tool calls from their streamed JSON. The output limit can end a turn inside a call: that one is dropped."""
+    calls = []
+    for call_id, name, parts in raw:
+        try:
+            calls.append(ToolCall(call_id, name, json.loads("".join(parts) or "{}")))
+        except json.JSONDecodeError:
+            if not cut_off:
+                raise
+    return calls
+
+
+def turn(text: list[str], calls: list[ToolCall], usage: dict[str, int], cut_off: bool = False) -> ModelTurn:
+    return ModelTurn("".join(text), tuple(calls), {k: int(usage.get(k, 0)) for k in USAGE_KEYS}, cut_off)
