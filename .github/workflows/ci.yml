@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: KrasForge/Laplace
-          ref: 65f4b07c081ff6c2d61c4044e14011797a4f1e53
+          ref: 2e94c4eb5385ba5e3f6a91357b340ad87ce54ff6
           path: laplace
           persist-credentials: false
       - name: Bubblewrap, QEMU, gdb and what builds Laplace
