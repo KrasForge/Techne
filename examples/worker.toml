@@ -73,6 +73,16 @@ api_key_env = "ANTHROPIC_API_KEY"
 # [routing.hardware-engineer]
 # models = ["anthropic/claude-sonnet-5-5"]
 
+# The spatial-engineer profile: this playbook, the chora connector below, a route for its task class, and
+# grants for mcp:chora/<tool>.
+# [playbooks.spatial-engineer]
+# path = "/etc/praxis-harness/playbooks/spatial-engineer.md"       # examples/playbooks/spatial-engineer.md
+# sha256 = "750ce081e6c507ccb501363538a0bfcddcbbbaaa91b2fca2af47d473bf5e14d9"
+# version = "1"
+#
+# [routing.spatial-engineer]
+# models = ["anthropic/claude-sonnet-5-5"]
+
 # Downstream MCP servers for the meta-bridge. A process reaches a tool only through a Praxis
 # executor grant with scope "mcp:<server>/<tool>", "mcp:<server>" or "*".
 [mcp.noesis-catalog]              # discovery for every Noesis server (catalog_search / catalog_schema)
@@ -117,4 +127,10 @@ discovery = "none"
 # transport = "http"
 # url = "http://127.0.0.1:8250/mcp"
 # bearer_env = "MORPHE_MCP_TOKEN"
+# discovery = "live"
+
+# [mcp.chora]                     # layout checks (KrasForge/Chora, chora serve)
+# transport = "http"
+# url = "http://127.0.0.1:8200/mcp"
+# bearer_env = "CHORA_MCP_TOKEN"
 # discovery = "live"
