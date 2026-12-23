@@ -617,7 +617,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28,<1" },
     { name = "jsonschema", specifier = ">=4.23,<5" },
     { name = "mcp", specifier = ">=1.20,<2" },
-    { name = "praxis-runtime", git = "https://github.com/KrasForge/Praxis.git?rev=23ffcf6bde2e72bd9f1d63916c07eb1a60336429" },
+    { name = "praxis-runtime", git = "https://github.com/KrasForge/Praxis.git?rev=4a94f6b6b44e36faca56556b2a2c7b7378c41134" },
     { name = "pypdf", specifier = ">=5,<7" },
     { name = "tree-sitter", specifier = ">=0.25,<1" },
     { name = "tree-sitter-c", specifier = ">=0.23,<1" },
@@ -641,7 +641,7 @@ dev = [
 [[package]]
 name = "praxis-runtime"
 version = "1.3.0"
-source = { git = "https://github.com/KrasForge/Praxis.git?rev=23ffcf6bde2e72bd9f1d63916c07eb1a60336429#23ffcf6bde2e72bd9f1d63916c07eb1a60336429" }
+source = { git = "https://github.com/KrasForge/Praxis.git?rev=4a94f6b6b44e36faca56556b2a2c7b7378c41134#4a94f6b6b44e36faca56556b2a2c7b7378c41134" }
 
 [[package]]
 name = "pycparser"

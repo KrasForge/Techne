@@ -653,6 +653,10 @@ class AgentExecutor:
             raise CheckpointError("process_not_found")
         return self.checkpoints.attach(process_id, playbook.attachment())
 
+    def record_verdict(self, process_id: str, attempt_id: str, approved: bool) -> None:
+        """Praxis's verdict on a finished attempt, for the metrics."""
+        self.metrics.verdict(process_id, approved)
+
     def set_phase(self, process_id: str, phase: Any) -> int:
         """Move a process to another phase of its profile, at the next turn boundary. The switch is a tail
         message; the frozen head does not change."""

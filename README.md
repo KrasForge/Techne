@@ -51,7 +51,7 @@ uv run praxis-harness serve --config worker.toml
 
 `GET /metrics` on the worker's listener is Prometheus text: `techne_prompt_cache_hit_ratio`, `techne_spill_bytes_saved_total`, `techne_cost_usd_total`, `techne_verified_commits_total`, `techne_cost_usd_per_verified_commit`, `techne_runs_open`, `techne_draining` and token counters. With `OTEL_EXPORTER_OTLP_ENDPOINT` set they are also pushed to `/v1/metrics` every 30 seconds and once when the worker ends.
 
-Praxis does not tell a worker whether a result was verified. Report it with `{"process_id", "generation", "action": "verdict", "approved": true}` to `/v1/worker/steer`; the two "verified commit" series mean nothing until something does.
+Praxis reports whether it approved a result once the run is settled; that feeds the two "verified commit" series. A worker that has restarted or left by then does not learn it, so the count is a lower bound and the cost per commit an upper one. A Praxis without the worker feature `verdict` sends nothing. Then report it with `{"process_id", "generation", "action": "verdict", "approved": true}` to `/v1/worker/steer`; a process counts once, whoever reports it.
 
 ### Runs without a kernel
 

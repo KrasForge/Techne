@@ -1,7 +1,7 @@
 """Worker metrics (TECHNE-210): Prometheus text at ``GET /metrics``, and OTLP when a collector is configured.
 
 Counters are for the life of this worker process. Values are sums over runs; no process, prompt or secret is in
-a label. The cost per verified commit needs the kernel's verdict (``action: verdict`` on the steering endpoint):
+a label. The cost per verified commit needs the kernel's verdict, which Praxis sends after it has settled a run:
 until the first approval the series is absent, rather than zero or infinite.
 """
 
