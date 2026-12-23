@@ -15,6 +15,7 @@ import ssl
 from collections.abc import Awaitable
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any, TypeVar
 
 import httpx
@@ -31,6 +32,7 @@ from praxis_harness.tracing import TracedClient
 
 MAX_ROWS = 8
 CONNECT_S = 20.0
+WORKSPACE = "{workspace}"  # in a stdio command: the directory of the run
 T = TypeVar("T")
 
 
@@ -66,6 +68,8 @@ class Connector:
             raise ValueError(f"connector {self.name}: url required")
         if self.transport == "stdio" and not self.command:
             raise ValueError(f"connector {self.name}: command required")
+        if WORKSPACE in self.command[:1]:
+            raise ValueError(f"connector {self.name}: the workspace is an argument, not the program")
         if self.discovery not in ("catalog", "live", "none"):
             raise ValueError(f"connector {self.name}: discovery must be catalog, live or none")
 
@@ -113,8 +117,9 @@ class Bridge:
     ``<server>`` or ``<server>/<tool>`` entries; ``None`` is every granted tool."""
 
     def __init__(self, connectors: dict[str, Connector], grants: GrantView, fence: Fence,
-                 phase: frozenset[str] | None = None):
+                 phase: frozenset[str] | None = None, workspace: Path | None = None):
         self.connectors = connectors
+        self.workspace = workspace
         self.grants = grants
         self.fence = fence
         self.phase = phase
@@ -154,7 +159,10 @@ class Bridge:
                     read, write, _ = await stack.enter_async_context(streamablehttp_client(
                         connector.url, headers=headers, httpx_client_factory=http_client_factory(connector)))
                 else:
-                    params = StdioServerParameters(command=connector.command[0], args=list(connector.command[1:]))
+                    if WORKSPACE in connector.command and self.workspace is None:
+                        raise BridgeError("server_unavailable")
+                    args = [str(self.workspace) if arg == WORKSPACE else arg for arg in connector.command[1:]]
+                    params = StdioServerParameters(command=connector.command[0], args=args)
                     read, write = await stack.enter_async_context(stdio_client(params))
                 client = await stack.enter_async_context(ClientSession(read, write))
                 await client.initialize()

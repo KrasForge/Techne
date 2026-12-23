@@ -128,6 +128,8 @@ RUNS = {
                              [("metron", "execute_backfill"), ("noesis", "add"), ("metron", "promote_staged_snapshot")]),
     "root-cause-debugger": ([("laplace", "where"), ("laplace", "watch_last_write"), "prove", ("logos", "run_z3_check")],
                             [("laplace", "resume"), ("logos", "run_lean_proof")]),
+    "native-bug-fixer": ([("laplace", "open_program"), ("laplace", "watch_last_write"), ("laplace", "verify_replay")],
+                         [("laplace", "resume"), ("laplace", "load_bundle"), ("laplace", "run_dst_scenario")]),
     "hardware-engineer": ([("morphe", "build_parametric_cad"), ("morphe", "check_assembly_interference"),
                            ("chora", "import_scene"), ("chora", "simulate_scenario"), ("chora", "diff_scenarios")],
                           [("morphe", "verify_and_pack_fabrication")]),

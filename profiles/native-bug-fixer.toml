@@ -1,0 +1,21 @@
+# Records a native program in Laplace, finds the write that broke it, and repairs the source. The contract should
+# have a `laplace-replay` check (Praxis docs/host.md), so that a repair is tried before it is published.
+name = "native-bug-fixer"
+version = "1"
+task_class = "native-bug-fixer"
+description = "Finds the write that broke a native program by running it backward, and repairs the source."
+scopes = [
+    "laplace/open_program", "laplace/where", "laplace/list_checkpoints", "laplace/list_processes",
+    "laplace/rewind_to", "laplace/reverse_step", "laplace/step_forward", "laplace/reverse_stepi", "laplace/stepi",
+    "laplace/continue_reverse", "laplace/inspect_backtrace", "laplace/evaluate", "laplace/read_memory",
+    "laplace/get_registers", "laplace/watch_last_write", "laplace/verify_replay", "laplace/export_replay_receipt",
+]
+
+[playbook]
+path = "playbooks/native-bug-fixer.md"
+sha256 = "6462bd68ed1775dcd036e325346e5d6d3148d49162e8c840fece17ff1d052e2b"
+
+[limits]
+input_tokens = 4000000
+wall_seconds = 7200
+unproductive_turns = 6
