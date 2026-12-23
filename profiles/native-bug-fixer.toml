@@ -13,7 +13,7 @@ scopes = [
 
 [playbook]
 path = "playbooks/native-bug-fixer.md"
-sha256 = "9942044a70065610f416a22d3914abac4e71cbb09952b11888c89140e7c1db4f"
+sha256 = "6462bd68ed1775dcd036e325346e5d6d3148d49162e8c840fece17ff1d052e2b"
 
 [limits]
 input_tokens = 4000000

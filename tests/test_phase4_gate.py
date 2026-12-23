@@ -56,15 +56,15 @@ RACE = """#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#define ROUNDS 20000
+#define ROUNDS 200
 
 static volatile long balance;
 static pthread_mutex_t balance_lock = PTHREAD_MUTEX_INITIALIZER;
 
 static __attribute__((noinline)) void deposit(long amount) {
     long seen = balance;
+    for (int fee = 0; fee < 100; fee++) __asm__ volatile("" : "+r"(seen));  /* work between the read and the write */
     seen += amount;
-    __asm__ volatile("" : "+r"(seen));
     balance = seen;
 }
 

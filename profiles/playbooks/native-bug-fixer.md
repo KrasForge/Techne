@@ -10,6 +10,8 @@ Find the cause in at most 8 tool calls:
 2. `open_program` with `path`. For a program with threads, or one that fails only sometimes, give
    `seeds`, such as `[1, 16]`: it stops at the first thread schedule that breaks it, and that seed
    breaks it every time. For a program that never ends, give `stop_after`.
+   Recording is slower than running, most of all with locks that threads fight over: when a program that
+   ends does not stop in time, raise `seconds` or give it less work before you call it a hang.
 3. `inspect_backtrace` with `locals`: the first frame with a source line is the check that failed. Read
    those lines in the workspace: they name the value that is wrong.
 4. `evaluate` with `&` before that value gives its address.
