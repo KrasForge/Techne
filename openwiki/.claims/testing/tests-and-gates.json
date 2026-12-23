@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3ea966d84172ea44268c2136caf6160acb2589706c96e7cbbaeed1fdfb892964",
+  "claims": [
+    {
+      "id": "claim_71b18a9b083a4be0b4a4c2c78b935ced",
+      "statement": "CI runs the suite on Python 3.11 and 3.13 without live and laplace tests, and fails when a test was skipped.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L9-L32",
+          "version": "repo-lines-v1:sha256:e3841ed80d154a94ca3dd175dd261d45a02e36a4dac9a130a8ff821366013bbc:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIyMDA1Nzc3NzZjNjY4YjcwMWQ3MTY1YTk3MmNiYWJiNmVkZWQxMjhiYjg1ZmE3MGMzMjYwYjU4ZTBlOWIwNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwNjg3MmM1Nzk4N2U1MWQyZGZkMzNmZTY1M2ViZmMyOTVjYTYyY2ZhMzJmMDQ1NWI0MTQzY2QyYzA0NTk0ZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0NWE2YTU0MGZkMWQzMTU4Y2IxZDIyNzg4NmRkNzFmNzQxMjRjMWI5NzY4MDFlMzJjMWM3YWVlM2I3MmU4ZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEyZjkzOWVmNGIwODNmOWI4ODgyOTkzYWJhMjgwZmEzN2NkNDQ5Y2MxY2QwMGFhM2FiZjk0ZDg2N2U5ODM3OTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_108515ecb15f4d959b6c7db89d45fff1",
+      "statement": "The phase4-gate job builds Laplace at a pinned commit and runs the laplace tests with KVM.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L34-L65",
+          "version": "repo-lines-v1:sha256:6aeeb1d395ea04c75f812e7a97a0446cbeab4d527642350278b900988dce29d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5Y2YwYWQwMjdkMmUzMDEzODMxNzEzNjM3YzgwOWQzNDRiNmI2ODMwMTg3YTEyZmE2ZDEyMTAxMjg2MDRlY2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwNjg3MmM1Nzk4N2U1MWQyZGZkMzNmZTY1M2ViZmMyOTVjYTYyY2ZhMzJmMDQ1NWI0MTQzY2QyYzA0NTk0ZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIwMTNlYzU5MmM3YTlhNzU1MjM4NjgyMWI0MmQ1ZGZjMDNhODgyYzliMTZlZGY3MGRiZWU1MTQ1ZDZmOGQ2MjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1ed419b8fae9421495a198f2f1cefe20",
+      "statement": "Sandbox tests depend on a check whether Bubblewrap works on the machine.",
+      "evidence": [
+        {
+          "resource": "repo://tests/conftest.py#L10-L16",
+          "version": "repo-lines-v1:sha256:809a57cf4bd2d3ee20cb43601d8b3eb28aad26b88e510b0a4ed951be2afb8f05:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMmE2OTU0MDlhMDc2Yjk1MDIwYmNhZTA3OTFlYjdjZTZlZDEzNzQ4ODZjNWM3OTkwZTNiZGU5OTMyNGI0M2U5ZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWM0OThkNTk2ZGEyMzUwY2IxODE1OGVlOTI2YmQ3ODRjOGJiNDgyZjg1OGQyODk2ZmMyYzM3MTEzYmM4NzAzNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2UwYzg2NTRkNGM0ZTJjMDQ1ZTY2ZmE2OGE5YmRkNGIxM2RjNzUzMTU2ZDE2NWFiMjlhN2NkNTZkMjZkZThlNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDI2NWUzZWE0MDNiMjczZDM3YjQ5ODM3ZjQwMmI2ZGNhOWE1MDgxZmQ5ZDE4YjhlN2RhY2JkNTVhODM4OTFkNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_84590499e38647dca85e58efac49f5cf",
+      "statement": "The Phase 4 gate publishes a repair only after the kernel's laplace-replay check has tried it.",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_phase4_gate.py#L1-L7",
+          "version": "repo-lines-v1:sha256:444e9d6556193453087462cfdd4a697217d544d226e2821ba60f22d63c23188a:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDE0NjMzMjk1OTk2YzZjYjdkOTdjODkwMGM0MTJiM2Q5NjlkZTY5MzMwYTI5ZDc0MGQ2MDhhMmY4NWZiOWVmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwM2VjZGQ0YTRkMTBmMTljNzNmZDQyZmQxMjQzN2ZkMzM1NGE4MjY4MTYwNWRhNTI1NWE5N2EzOTA2OGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmQxYmVmZjgxOGU4Y2QxYmIwMTUyNDk3NmVlOTk1NDUzODU5MWUyZmFhNzJkMzM2M2U3ZTc4NmY1OWVkNzVlYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3d657607f0e8476b99d4aeca03ca6d6d",
+      "statement": "The Phase 1 gate cancels a run through the kernel within 250 ms with the canonical directory untouched, and the Phase 2 gate refuses a run with an uncited claim.",
+      "evidence": [
+        {
+          "resource": "repo://tests/test_phase1_gate.py#L1-L2",
+          "version": "repo-lines-v1:sha256:ab7320210e19aab8955216b1e03688a7a72753e9ef7084085f8f325f7f134d30:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ5ZjUyMzJhNzA0NzVlMWY5NTAyOTA3YzQ0MjhiNmY2ZWRlOTZkZmJiMzU1Y2YyODMxNmM2NjFhOWY3YWVjOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjlhNTVkOTY5ODc1NWEzNzRmYTE3NjBmYjY0MGNmYTAyMDE4MmZhODJjNTY4OTM4ODI2ZmY3Y2VmYzhkZTE0YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTZiNWVjN2FmMzEwZWU0NzhmMTAyNGQ0NWMzOTdmZDE4MjAxYjBmN2ZjN2NjMTAwNWY3OWIxZjUzODBhYTNiMCJ9"
+        },
+        {
+          "resource": "repo://tests/test_phase2_gate.py#L1-L2",
+          "version": "repo-lines-v1:sha256:8769670741905e53253a7803559ce11452ce2cd4739abb8d412395a48f6dc569:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjcyOGVkOTNlOTA2YzhmMmZhZGFhMGE4ZjM2MzhjOTk0MmYxY2IxMTI3YjQxZWU5MjFjMzUxYjUyMjFmNzJjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDI2MGE4MWQ5MzlkZGZkOGJlOGZmY2UzNWM4ZTk1ZjZiNWVkY2JkNTBhMTQwNGM3MjExM2RkNzliMGRiNDVhYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTUxNWZmZTg4MDQ3ODRmMDJjZmI2OGQwZTIzZmExMDEwODE2MDYwM2JjZGNiZTFiMTZmYTE4ZDgzODIxMWEwNCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:46:19.352Z"
+  }
+}

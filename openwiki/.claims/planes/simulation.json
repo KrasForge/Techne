@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:2d2c4450905318862346496ae939cf9bee6bbafec716141dcfb057aaf2f557ff",
+  "claims": [
+    {
+      "id": "claim_7b2fa94e89c74974b753b01b00f33fc5",
+      "statement": "The run ID is derived from the pinned experiment, and all pins are checked before the run.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/sim/manifest.py#L54-L74",
+          "version": "repo-lines-v1:sha256:1e7d22a87986a133f959a077f61f8a5a9a9ed3c11c4f74461af12f9d8d1961ef:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZDAwY2YyNzA5NjRkNDRhMTNkZmFjODc1MmIwOWZjYzQzNWIwZjE5YjMxNmFiY2Y4MWE3YWE2NGJiMTIyZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExNDI3MDQ5MmRiNTBmMTk5MzY2NjVjNTlhMjM5NjQwZDIxOGMwNGFkNTU5NTVjZWNjNGVkMzFmYmZkODRmN2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdiYzlmYWYzYWU5ZDhhYWIwYWQzMjI2ZjgyMzdjZTM1OWViYjNmMmM5ZGMxZDE2ZTRmZmNhMjg1NzI1YjBjNWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5YmRlYTdiMmU1ZWU0Y2UwMmZkNGE0NjUwMTkzYTM3Yzc0ZTFkMzliYmIwOWIxZmUzOWU4OTRmOWM2OThiOGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1b31b2d45a344d1e9da7fae77441aef7",
+      "statement": "The model runs in a child interpreter in which an audit hook refuses undeclared inputs.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/sim/child.py#L58-L87",
+          "version": "repo-lines-v1:sha256:26d9aebaf1241b4e018eace07f9e44a107404a682ed3bf0554061e1f68e89c3a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExYzUyMzRjMjZmNjIyNGUxOWE4MmE2YWM1ZWZmODI5MWY4NGE3MDk4NDRkZDc0NjRhZDQyMGMwMzJkZGNhZjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3N2JiNGZhZTdjNGJiN2RlMmFmZGM0NjYxODdjZTY1NTRiYzc3MzNmZDk2MDIyYWQyNjIyZThiYzcyY2M2YWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0MjhlNTdkZDIzMTk3NmVhYTI3ZGI1MDBhYWMxN2I0OWRiMjViZjI0YzI5Y2ZhNzlkMjk4ZjE4YTNlNmYxMWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0OGQ3NDgzZDA2MGYxNzIyZTI0NTM2ODg4MzM0MjU2YjU0OTBlOGJiZTg2OTgyMDY3NmNhOWVhZjM1MDljYzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_be45c45b83b5480d9b5d2a75cce034fa",
+      "statement": "A run bundle is written once.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/sim/kernel.py#L57-L64",
+          "version": "repo-lines-v1:sha256:1a65cc4ef3986929b0fde42e9d1f43e7d7ea76bfd0c75ce771789126750d9266:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmFlYWY2YjJlY2Q4NTM2ZWJjNDJjYThlNTIxNzEwMGRiNGI1OGRhNGM4NWMyMjUyMDQxZjVkN2E5OWM4ZDcwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzkzMDY2Mzg4NjU5YzgzMTgxOTE3NWQ1MWRiZmFlNmJhOGE1NDU1NGJmYjZlMmVhMmJlNmYxMDg4ZjcxMGUxZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjdmZTI4MjYwNzU5YmJhYjQzMjMyZDgwNjkwNzQ3OTk3MTdiMTAwZDU5YzNhYWViNGExZDAxOThlMjJkMmQxZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2U5YWYzNDlhOTQ3MjllZmNkNzJjZTQ0ODdlNjQ1NDE3ZjZhYjllMDI5Y2I2NjAxN2JhODI1NDQ2NjMyMDE5YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d2450d47cb224871a74dd050e0dd0e67",
+      "statement": "A sweep that did not converge is refused where convergence is required.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/sim/sweep.py#L260-L264",
+          "version": "repo-lines-v1:sha256:3105950cff76873d3ee7f87a17e2948840e60f22cd6a7a3f7b75362023eaf794:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDY5Yjk3ZTBjYTU0OTQ2Y2YxM2VkMGYyNGRmOGEyMWMwYzJlYjg5MDhiYmYxZmI5ZWY2MmZjNzBkYTY5ZmM1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZmNDViYTdjYjhkNDA2NzAwNWZjMjZmOGExZjE5Mzc5ZmVmNzg3MDNkYzRiMDc4ZGE5YTExYjM4OTA0YTc3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmMzOTcwOGM3Mjk0NDFlNDA0MDYzNDg2ZTJkNDgzN2VjMTVkYTQ4NjA1ZTM4YTkyYTAwMWE5MmJiNmE3OWQzOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjBmZDE2MzI1MDdlOWNmMTcwZjY5ZDEyY2RlNTg1Y2Q5Y2I0YzEyN2E4ZDNkZmRkZTRlYjVkMDIwYjhmYjk2MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_34aadb6290934dd2ada8e7e50e35fbd7",
+      "statement": "Convergence of a sweep is decided from the persisted chunks by a separate rule check.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/sim/sweep.py#L150-L162",
+          "version": "repo-lines-v1:sha256:8c96ba8e43daf0b0f93a6f3cdaf5082ced5a9f97d2fc6a9debbd7e7193328341:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MjI5ZWJiZTVkYWU4ODk3NGU5NmVjMDNmNzY5N2JjNDY5OTU3ZDI1NWQ1N2RjM2YwZWZlZGEyY2I1NjRiNWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMwZTJhNDY1MDA5NWZhOTVkMGUyYmI0MWIyZGIyOTA5NGQzNDA0ZDI4Y2UxMjMzOWVjODhiYjRiNWM1YmU4ZjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlMTgwZTAzMDhhNjllYWM3MDFlNzZiYTk3YjVjZjNiMDY5ZmVhZTRkZTFjNmU1Nzk4ZTdkNjkzYjIzMDlhZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVhYmVlZjk5YTRjNTg0YmJhZjRiZGYxNTU5Njk2OWI2M2I5MjI1NTdmZjZjZDAyYTAzZTQwODkxNDgwZTdiNmYifQ"
+        },
+        {
+          "resource": "repo://src/techne/sim/sweep.py#L188-L223",
+          "version": "repo-lines-v1:sha256:54073ee8a21e38a0e252030bd39fb826462e703bb512850a5b0550da9fd5817c:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjYzViZmUwOTdmMzg3YjNmOTdkMTVjMDVjOGM4ZDg2NmIxZjY1NjA5NzBhZTM4ZThjYzgxMzFkNzdmMTg3YWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4MzQ2YWE5NDMwZDc0YzQ2NWQxZjEwZWRjMDE2YWEwZTc3OWRkYjY1NjM5NzgwY2E1ZDE5MjhmYjMzODk1MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1NzBlNWQxMTJlODE4MGExMjExMzI4NzQ5MjU4NmRjZGZjZmFiOWM3MTI1M2RkNzlkMDk2ZWRjNmVhY2QzN2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImYyYjYzNzIzM2EyMTdlYjg4ZjZlNzUxMDRjNzEzNmJlNzM1NTI5N2VlZTgyYzBiZDNhYWQyNTI3ZWZmNzQ3MmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_96725a3f4d8e48da9c2305c1b43067c8",
+      "statement": "trace_figure compares the marks of a figure with its data and its verified run.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/sim/figures.py#L131-L180",
+          "version": "repo-lines-v1:sha256:72b641d2648ff4e85121232c14535fcb26a2d10be884c73cf22a9f88d4308ff8:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4ZTFjNmVhZjQzYmQwZWU1ZDljNjg2ZDQ4MGIzOGM0YzE2N2MyYTg4MmI1NDA5ZDJlYmNlYjc2NzgwOTI1OGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0ZGQyMzhkYzI3MmExNTNlZjViNGRhYzU3ZmJkNWIzNTZkNjg1MDI4NzUxZjgxYjhkOGJiYmU1MzFjMDhlMmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjMzk3MDhjNzI5NDQxZTQwNDA2MzQ4NmUyZDQ4MzdlYzE1ZGE0ODYwNWUzOGE5MmEwMDFhOTJiYjZhNzlkMzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY3YmMyNGI1NDliNjE1OWQ0MzQzNGY3ZDk5OGIyOGEwZmY5ODhjNjJlNjE0MjE5ZDUxYzM3ZjM2NGNhMTVlNTMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

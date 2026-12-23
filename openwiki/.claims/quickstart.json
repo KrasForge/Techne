@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:eb0e6537863eb814579b1ea62b62c8c3a68648b0277d9a96425e1b70e94796a0",
+  "claims": [
+    {
+      "id": "claim_bd82dff9e3f7416886b14a22aaf8c75d",
+      "statement": "The distribution installs two commands, praxis-harness and techne, from the packages praxis_harness and techne.",
+      "evidence": [
+        {
+          "resource": "repo://pyproject.toml#L31-L33",
+          "version": "repo-lines-v1:sha256:85e377c70df832b47f28494e3ff8d224b65839f74f107e206f1775e54e623a10:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGVhYjRlYzYzZGU1MTdkYTRjZDhlNWM4MzA3ZmIyYzc3MzdkMzkxOTBhYjY5ZjMyYTVlOWVmODFlYTQ0MTZkZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDdmNGQxODRlOTE2YjlkYjg4OGMyZDc4MmI4MzcyY2NlMTM5NTE0OGE3Njk3YWQyN2JjNzMyNGViNTVlNTZmNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzU3ODg5YWM5YThiMGIxZWZlZWU1NDYwYTJhOTY4OGJjZTBlZjg5NTEzZmFiYjQ1MzkyZTY3MzE4OWFkMDkyMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTdhNTVmYTYzMGM1ODlhMDEyNTIwZDljOWJjMWRlODVlNTY3NjYzZDBhMDNkOTgxYmQ5YTgwMWE2ZjM1YjFiMyJ9"
+        },
+        {
+          "resource": "repo://pyproject.toml#L41-L42",
+          "version": "repo-lines-v1:sha256:974c5c371ca8dbb65c82a991d1d0f52c11fe11a722cf82970aed6e9fdf30713b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNjMGU3MjM4ZjBiMThjYmU2YTQ2NjY0MWZkY2Q1OTQ4NTI0NDhkZGY3ZmY4OGQwYTlmNDk1MGVhZGVjMzkzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjk3MWFlYTU1OTRiOTJkMDIzNDI4MDg1NWU2ZWIwYWMwNTIwM2MzZmM3ZjhmYmFlYjZkYzljOTExNjA2MDA5ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2IwZTc2NDEzZDczMmYzYmViYzI3YzdjYjBmYjk5MzM3ZGQzMWE3NGJiMTQ3ZDg2NTg2NWJlMGFkNjhkNzY3MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTcwMjE1YTM3ODk4YTYzYTI1OWZhZTA1NDY5NjIzMDk4MDU1YmE2NjM5MTkzNDg2YzNmNzY4NzRhMTIyZDIxYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_35aad3a742c84bd7975fa4b29427671e",
+      "statement": "The praxis-runtime dependency is pinned to one Git commit of the Praxis repository.",
+      "evidence": [
+        {
+          "resource": "repo://pyproject.toml#L35-L36",
+          "version": "repo-lines-v1:sha256:963f3debd8107e82c55ef8b5d0d605e409e5fc0a4071170fa7e6b095efdb8e6d:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZlZjAyYjBhNGFiNjg1M2FlNmIyYTI1YjNiMzU4ZmU1ODM3OTk3YjM0ZWU0MWY5MjI3Njc5YWExYzkwMWM4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmU0YjQxOWM4YWI3NzU1MGYxNGQ4ZDViYTI3MzViYmJlMTAxNTNmZTY1ZjdjMGNkMzg3MWY0YzdlMWY1Y2YzZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmExODc2ZTlhM2I5NDcyZWI0NWY1NjBjMzg4ZDc0NGU1MGFkMzFjYzVjYTgzMGYwZGU4YmFhMTdlYWViNDFiMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWY5MDJjMzdmNDE5MGI2NzdiNjg1NjEzZTVhM2VmOWM0NTY0ZGRhODJiZGVlZTIxN2M2N2FkMmE5MjhlMTViNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a831aae8633649e1a8c64941605f23cf",
+      "statement": "Tests marked live call a real model provider and tests marked laplace record programs in QEMU; both are opt-in markers.",
+      "evidence": [
+        {
+          "resource": "repo://pyproject.toml#L44-L47",
+          "version": "repo-lines-v1:sha256:cdccae927b4a11dae477a37b5363bb8d8745763b9e10c42d39e0ab7aff5cfa61:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODY3NmU2NDE0NjVhNjU1MWU5ZTljZmZkN2ZhYTFlNmE0MmY5YjcyNDgwOTgxM2M5MDNkN2VkY2I1MmYzMDA2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzcwOGYwODFjY2Q1OWRiNjBkYmE5YmZiODcxZmZhYzE4OWU4YTY0ZjAxYTVjMzkwOWI3ZDhlOTBhNDBlZDBjZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWU2MzNkNGQ4NTlkMzQ2OWVkM2FlNWRkN2Y0OGNlZmM3MjA2YmZkNWM4NzY5ZDRkZmZhZDY2ZTdkODNlMzgxNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTFiNzQ0NWI1MDM3MDhjMTRjNmNlY2YwZjU4MjQ4N2U3ZmVmZTI0Nzc0Mzc2YmFkNDJlN2QyMTk0MjNkYmY3OCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

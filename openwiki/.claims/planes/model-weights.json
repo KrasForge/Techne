@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:445134435be1d49fd58a934fa3d8ae0eb708daf7ab42955d8060366649277af6",
+  "claims": [
+    {
+      "id": "claim_3bf619af6ef9497ea21d23e820ea375d",
+      "statement": "Weight paths in a manifest must stay local to the registry.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/weights/manifest.py#L65-L71",
+          "version": "repo-lines-v1:sha256:1d8e14aaeaa031e72e7b05471be7274b677c3abf2efa7e8d3c19be311cc43ebb:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDAwMjZkOWM4OTIxY2Q2NDE1MjUyYmQ2MDU4M2M2OGM2YjhiMjJmOGQyY2ZiODcwNjk2YzRlNzVmOGI4ODYzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGMwZWU0YTczY2YwNjI3ZjY1NzkyZGFmM2UyMGEyNzMzYzY2ZjE5YjdhYzE4ZDhhZjk4NGEwZWRhYjc0YzhkNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTlhYmEwMDdlNTYxMjAzNWY0MWUwN2NhMmFhNTM0MDExNzcwZWNjOGJjYjQxNDNlOGE3YjFiMTI0OGNlZWVjZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWJiZGI1MjBkMzFkMmFjMzgxMTM2N2IzOGVmZTBmYWM2NmQ3YzgyOTE2YjliZmY2YmI3OTk5OTMwOTg4ZWJjZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_320acc5a943d4285afc95ffd8ec6a8a0",
+      "statement": "Forwarding backends accept only a loopback upstream.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/weights/server.py#L131-L153",
+          "version": "repo-lines-v1:sha256:17dffb69a5784430eeade8442161ee41eef0a471b6e93edd240455fd03da4e6a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmNTY1ZWU5MDI4NjI5ZWY1ZDc0OGE4ZTg4OTNlNjFiNGM2NTM0Yzc5Yjg1NDU1NjQ1MjNkMDAwNTM5MjAyNzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMzNlNTMwN2U2MzViNjE1NzY3Y2NjMjEzZDgxOTRiMmNhMGNjYWNmMjI0ODBlOGNiM2JmMzVkM2QwNGYzZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjczM2U4NDg3Yzg1ZGZkY2Y5ZmE3YjkzYzc0NmM5NDYyNWFlNDdlMTIwYzc5N2U3OTFlNzM3ZjllZDdmZmM3M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM2NjVmODhlYzA4NDdmMjkxMzI2OGIwMjUxMWY0MjhhOTNkZjE2MGYxNzY3MjkzN2U5NDI4NzZhZjVhN2RhYzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bc02b5f039284ac3b520f336cbb0a8cc",
+      "statement": "A client disconnect frees the decoding slot.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/weights/server.py#L216-L235",
+          "version": "repo-lines-v1:sha256:b06e3236fa769d44bda63a974f499c1b6ffb8521b1b6fd33704876e0d6d14f89:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyYWEwYmM5YjIxY2I4ZmMxZjYzOGE1NDIyMDA1NzZhYzU2ZjA4NDdmMmRjYjg0M2Y5ZjVmYTJlMDc5MGZmMWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmMDg2OGQ4NjJlNTk2ZTFmYTBhMGE1ODc4YjA1MGVlYWZjNmUzNGQwZTE2MmJlMzhjNmFmM2IxY2JhY2U4ZmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1NjE2NGE2ZGEzOTY1ZDZiOWY5ZTg2NzcxYTViZmE0ZTUwYmFlNDBkNTBkMzZhMWFmNmQ2YjAwMmNmMDQyMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVkZjU2ZWM3ODcxZjIzYTAwMTdhYzJmZTU5MTQ3MGViYzRiOGU2ZjI1ODFmMjdjNjdkNGNlYjA5YTJjZDZmYjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_dd3dd382eec142e1856f6036ca8dfe4f",
+      "statement": "A classifier below its confidence floor abstains.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/weights/heads.py#L102-L115",
+          "version": "repo-lines-v1:sha256:61c6a577bbb34c051e18d360ebf1ad7815253083153482fe774c78d270c3babd:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwZWRjNmIxNDYyYzJjZDRjYmU4YzE5MmZjYjI5ZWEzZmI2ODU4OTNlNzExYTAzMmVlMzQxYzVmYTRiMTU1MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NTJiZmViNDFmNzI5MzUxNjNlYzVkMDkzYTIyMWNlZjkyNjkwYTc3YjcwNTg0MDMzMDYxNWQzZTNhYzdiOWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmODlkNzA2NjkyMjZmNDdjMzk0MzNmNTk4OWNlYjBiMmVkODY3NjUwYTY3ZjBhZTRhZTAzZWVlMjhkY2MzOGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1bb94afdbd584d68be01aa82e6597311",
+      "statement": "Gold sets are validated when they are opened, before training.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/weights/training.py#L109-L170",
+          "version": "repo-lines-v1:sha256:cc67c46fdb5fa716e3e3507b249475d657af75cf6dea690941ed3c84bc73bc56:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMGI0NTNmNWUwYzkyZDVmNmMyNTFhNWVhMTk2MGQ3MmYzYmQwNzk1NmFlODU3ZGEyMGUzMWE4OGM1NTk2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxZDk1NjVlYWE3Mzc2YmY2YWViMjIyYWM2NWEzOTU1OWZmMjljODc4ZjE0MGE4MzA5N2E4ZThlZDdmMDIyYWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU5NTc4NDA4MDFjNTJkZmUzNjE1N2RkMDY1YzYyNTI5OGNlOTJlYjNiZmQzZjQ5ODE0YjQ3YjcyZTBiYmQ5YmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2UzZjI0YWI0N2MyZjVhOWQzMzdmMzc3ZWQ4NTczZmE1NjU4NDA3NjQwMmYxYWYwNTRhM2RlZDYxOTQ2MmYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8bb872d61b2f4915b3a69b450d4cfb94",
+      "statement": "The promotion gate compares a candidate with limits per metric and slice and records failures.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/weights/promotion.py#L115-L168",
+          "version": "repo-lines-v1:sha256:61772c773063e2f5634179b52606e5cf3bd6e78dfb61df959297f95c5d789cee:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5N2RhMDQ0OGZhMDY4Y2FhNDlhNjE0N2Q1OTc2ZDg5ZGQwYTE0ODhlNjA1MmQ3YmM5NDYzNGEzMTJhNzcwNDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4NTk1YzI2ZjY2MDc0MjhjNWY1OGQ3NDdkNDhiYzQ2MGNmYzU5YWM1MzBmZTM2NmJhMGE0MTUzMTg0MTE4NjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5YTc1ZWJiMWJjMGIwNjRiMmJjZGQwYmFkYjZmMmU1NDgyNWJiNDg1OTIyZjRmZDM1MzQxOTdkYjk2NWNhYjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI2Y2ExYmVjM2IxYzJmOGI0NmNjOGY3ZDNmODAyZjdmYWZmODNmZTRkNDY3YmQ1NmEyNmM3MGNhNzRlZTFkOTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5917c8b691d644979fc99b355595be01",
+      "statement": "Aliases are moved only through promote, which checks the verdict, and rollback.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/weights/promotion.py#L177-L235",
+          "version": "repo-lines-v1:sha256:923f41c7d1cd6d528a9a9529e1c13ef34fd46dac1b0973b41e235ce268c9ee70:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0MzUzYTQyOTM1MTdkMmE0ZTM4NmQzNzYwYWYyMTY0MDY4YTllNTcwNWE3NWE2OTE0ZTJhNTJjMzljYmFhYjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMzZDFhMWY2MGRkNTRkZWVkNjNiMWI1ZDU3MzUwYWQ0NDg0Y2M3YjZjODI4NjhlZmU1NmRkYzg2ODI1OWQwZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkNDU0ZDM4ZGUyYmE3YTdmOThlNTQ0ZDJmODhlNGYwZGU3NTMyNDg4MTUzZTg2ZTkxODAwZDU3ZTczNjczZDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

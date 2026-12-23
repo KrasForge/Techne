@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:87b920a5719c2f49ff95b287619a6aa593ff50026b4dade7f3cd2d4b1892f49d",
+  "claims": [
+    {
+      "id": "claim_f7194d3c1ba247358da06afe9c590c10",
+      "statement": "A local run refuses a state directory inside the workspace and a workspace that contains symbolic links.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/local.py#L111-L120",
+          "version": "repo-lines-v1:sha256:ea721ae6214f8fc39a5923f3d4ddc25cdd7d5ce943ca84cf5d7d53173b6dbf2a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwOThlY2Q1OWMxOGRlYTA5NmZkZjZiMThjZjcyZjFiNzQ5ZDNkYjAyZjhhODg3NDlkOTlmZTIyYzBiYjFkY2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0M2Q4NDAxZWMzMzc1ZmRmYWFjYzgyNTU0YmUxNzAwZWYyZGM2ZWM0NGExYjc1Mzk0YTI2ZjI1OWU5NWFjNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE1YzAwYTkzZTNkYmQ0NWMzMzJmNWQ5OWM2OWQ3ZDNlNjJkZmQ1YTQ1MGFlOGRkNmNmZjlhYWM4MDM3NzBlMTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3NmYzMThhZGQ1OWEzMDUzN2IxMzhiZmEwNjkwNzg5MDMzZDZmOWQyYmQzMTdmZmJiYTFlNjk0Y2RkNzBmNDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_53d9d672732a4551914a358ab7801b2a",
+      "statement": "The authority of a local run consists of the given grants, the profile's capabilities and the configured model providers.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/local.py#L121-L130",
+          "version": "repo-lines-v1:sha256:f1c18842bbe50d15a1e8a008e1125de78a685b3c4d507dff767747a2a3b7e48d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlMTEwNGYxOWMzNjNhMTc4ZWQxMGRhODA4NTFiZjVlZjY5N2IyZDA1MDI3ZWJjMjlhMGFiMWQ1NDU2ODM5YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkMzFiZTYxNjY4ZTQwNWM4ZWU3NDU4MjA0YTA3YTc0MTVlMjcxMzJkMmFjMzc3NmFkYzAxNmU1N2RhMTUwOGMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxNjA4ZTA1NzhmNzgzYTEyNmM4ODI5OTdmOWU5MWQ3MTI4ZGRkNGFkYjI5ODU4OWIwMGFkYjIxNWU1ZjY2NzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlZDA4YjAwY2Q4MDZmNDUzOTAzZDFmZDViOThhMjBmNDY0MTRiYTE0ZDJmYjMyNmYzYTMwN2RkNDc3OTZlOTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_959caee71a544e1ba93122b5de1ac6e1",
+      "statement": "A file lock prevents the same process from running twice.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/local.py#L133-L143",
+          "version": "repo-lines-v1:sha256:e64ec9074fa875a442fd2e0f6b4e1fc5c9032f7ecf6da334917dcfa7bd4eb3e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMjIyYWVlNjZjZjkyZjU4MmJkNzNlZmNjNzNhN2RiNTk3YWEyNDZmNTZmNWE5MzlmN2YxNWE1ZDQ1NzM2NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlMWQ5YmQyNzAxMzgxOWViNDEzNDUzNDk2MDA3MzM4NzA4MTk5Yjk4ZTM0YjNiNWQyNTUyNTdlMzJiYThhOTYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5NjBlNzM3OTNkM2NiMWQ2ZjU5MmY2Yzc1YjkyN2IzN2NlMzU1YjQyMDdkMDliOTliNGRkMjZjZmM2NTliODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4ZGU3ZWY5NDRiMDBlYmJjN2Y4NjYzODQzYWQyMGQyYjMxMWY2OGUxM2RkMTE5MjU0ZDIzYjkyMjRhYzgxMWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5ad060ad295545778895ad3961d480f0",
+      "statement": "The first interrupt pauses a local run at the next turn boundary and the second cancels it.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/local.py#L183-L192",
+          "version": "repo-lines-v1:sha256:c5daac6b83f26a4d079736e16f36861dcac5d3324c384ccc10b681063bbba157:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ZWUyMzQzOTM4NzUwMTkxNjA1NmQ3YjVmZmY4ZmE2MTkyZDg4NzZiMzllODdhZmY0N2ExYWNkNTJlYjY5NzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjODJmOTI1ODNhNzZiNTY3YWRjYzRkZjkwMzU5Yjk1ZDlmYjgxMGJkOTRiZTY5OGFkZThiYmU4OGYyZDc3ZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAxMjlmMjRhMmQwYWQ1NzY0ZGUwMDRiODg3MWI1NWNmMmI5MTMxN2E1MTc3MGViNTVkNjYzOWY5YTZiZGQxMjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhMjZjZmQ2MjI0ZTY2ZjM0MmI5MDc0NGQyZWQwOWI1YzY1MmQ1ZDk5YzgzNmRhYTg3ODcxZTBhMjU1YjMxNDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cd18a3e0ae4c4297bd7d20e88f2c1d33",
+      "statement": "Local runs keep all artifacts.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/local.py#L168-L174",
+          "version": "repo-lines-v1:sha256:f7d79488b918305660c490726847cdb9e6edc822e7b548a31c452ede4fdd2842:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZmMTU5ZTk2YzFlNWM1NjYyNzllNzE0N2E4ZTg2ZjI4MDRkNzA2NDViMTUwZmZhNGJlZjNjZjI4NzNkZmFiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWZkNzExNDM0Mjc4MDg4NTFkYjliNjk0YTFmYzIwZDgyOWNhZjlmYjBhZjhjZWQwMWRiMjY5MGM2NmI2MjcyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWY5ODZhMTgxMTc2MGI4N2ViNDUzMDBhNTQ0YTQxNzVlYWU0NTNmNDlmZjljZWU3MmJhMWIzMjdhMDYxYmQ3ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNkODdlMjI5YmFjMzU5NDBmNDcwY2FmMDQ1ZTA0MmQyNTRlN2NiODdlMzdhODNjZWU0OWE4NWEzYTY3ZTM5MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c5a5d0e78a9746b7b2aac50e1e5b44aa",
+      "statement": "The state directory defaults to techne below XDG_STATE_HOME or ~/.local/state.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/local.py#L48-L49",
+          "version": "repo-lines-v1:sha256:6fb7fe386b303cc470e255921f4c97d8b68d3cbcf5384c6ee582b17a22f01c2b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjJmNmU5MTA0ZGZlNzI0OTQ5NTI2NmYwMjIzNDIwZjU3MDUyMzk5NDgyOWQwOWJhMDYwNTQxZmQ4M2U0NTg0YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmFhZTk2NWExNmM1N2FmZTk5YTgzMDk3MWUyYzRmMTk0Y2VjZDMxOWU0OWQzOTJmYzVlZmM3MGUzM2YyMjBmMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTQyZDVjNzA2MjBiZDA4YzU3ZmY2M2I0NDY0MDQ4OGIxN2I0N2E5ZTE5YmE4OTBmNThlYTE3ZWJlZThkMmQ2ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTY1ZWEwOGU5M2ZmZTQ1ODJiNmQyODZlZDIzYjM0MzE3MTEyYmM4OThkNTU3YzdjZjY1ODM0MTJjOTIxZTU3MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_85e34ab3d9c04150870e4b7d2d21691e",
+      "statement": "Errors that carry a code end the techne command with status 2, while others are raised.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/cli.py#L570-L582",
+          "version": "repo-lines-v1:sha256:9677217edb6cfa722eadea1fe60efd33bf1a0266b90c8cf133462534e015050a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NDBhYmY0ZDM3NmViNGUzYWUxZjNiZDU3Y2FhYjlhMTg1OGJlMjBjNTdlNzRmN2YwNGExOGQ1NTI4ZGZmMWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmOGY4ZmQ4Yjg2M2JkOGJhNDJlZTgwNGUxOTE5MDg3Njc4NzIxY2EyNzVkMGVjMTQ2NTkyNGNlMDA1MDIxZjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlmYjRhNDMxN2YwYzExODMwNGI2NjhlY2QwOTVkNGEzYzAwZTMwZjVhNjc0OGFlZjliNzNiZDBiYWQ2ZTI0YzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNDEzNDBjYzIzOWExNTljZTliNjAyMmU5ZjYzMjI4MzJlMmVhZDc2Y2FlOWU0NzU0ZDIxMGViOGZiNmQ1ZTgifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

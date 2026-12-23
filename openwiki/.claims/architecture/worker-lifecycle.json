@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d74cab1b7256268aa0a6550cf209ee91581f85039e5a0a5b14dfd0ae430f72d1",
+  "claims": [
+    {
+      "id": "claim_cd772844f2974f33ab633e8e7bf4a9a6",
+      "statement": "A heartbeat answered with 403 or 409 revokes the fence at once; other transport errors revoke it only after lease_seconds without a renewal, as worker_api_moved when the status was 421 and lease_expired otherwise.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/worker.py#L300-L305",
+          "version": "repo-lines-v1:sha256:0056f009e88139f6cf1035d6b226c4086c44a388eb258d36ad0b79d16ae14cc9:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNmOGQ4MjM2ZDFhZmFhMmNjMzRhODcyODZmYWRhMWQ2NmZhMTE3YWEwNzgxYWE5MDFkNjIxNzUxOWE5NmQ5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQzYzI5NGE0YzIxNWQ1OGMyYjk3NzY2NTgwMjZkNzNlMDhmZGRlY2ViODcxOTlkYTM2YjYyYzQ2YjYwNDk0NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Q1OGE3MWY1ZmNjYjFlZTExNzYyYTNjMDg5NDU4ZGQ5N2YxNjM1YTUwYzQwOTI1OGJhODUwODE2ZTFiM2IxNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjFjYTFhYWVhMmMwZmVkOTMxZWViNjM2ZTc0NWJjNmRjN2ZmM2Q3ZmIzM2NiMTgzMTZjNWY3MTMzOWU5ZTFhYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_61d43a931ad642c584fab33002dd4b0b",
+      "statement": "The steering route answers 403 for a wrong credential and 409 for a superseded generation or revoked fence, both with the code worker_fenced.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/worker.py#L245-L250",
+          "version": "repo-lines-v1:sha256:4e2d1f944312ced069ff2d6f15d6a3cf0f2dfcf5708ff2e0158366cb12828db3:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjgzM2EwNGJlNDhiODdkMGUwMDUyYmY3ODM5MmU1NGIyZmUyZjcxODBhNTQ1NDc5MDNjOTYxNjUwMWUzODIxMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjA5ODc2NDdkN2VjYjQ5ZDgzNjFmMmI4YTRjMTNiOTQ2NWFlYjM3OTg0MDA3YzQyNzY2MmJkMzBkNjRiYWIzNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjFkM2ZmNDBkNjBjYWRhMGM4ZjI4ZjBhZjEwZTA4NTE4ZTUyMzU4MjJmZTgwYzYyYTViMmRlZGQ2Mjk0NTg4NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTM4NGNjNjBlZDA4YmE4YzJlNzRjZGM3Mzk3OWJjYzY4ZjdjZDRlNWNlMzBmODlhYTdiMDRjYTk3MGYxMWE2OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6b52be634aca4220aa95aa0b8043b799",
+      "statement": "Steering supports the actions steer, pause, playbook, phase and verdict.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/worker.py#L254-L275",
+          "version": "repo-lines-v1:sha256:c768f541d163be9d017983706f7954c7f9c32a299ed33a240db731155f3c8184:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2ZGMxYzc5ODNiOWRkNGFiYWFkZDY1MWEzMzM5NDExYjlkODU4MzZhYWRkMWE5ZmYwODc0MTNmYzRkZGRmZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3NmM0YzcyMmJjN2YwMTQwNjU0ZGFmMTZhNWViNjM2ZTZkZjg2MjhmMzcxYmZlMWEwYzBkYWZlYzFlMGM0NDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzODRjYzYwZWQwOGJhOGMyZTc0Y2RjNzM5NzliY2M2OGY3Y2Q0ZTVjZTMwZjg5YWE3YjA0Y2E5NzBmMTFhNjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBlMDBiOTkzOThiNjhkZGFkMzUwMWYxZWQyZjFhZGFlNGU3M2YzYTYxMzg5MmRjYzczNmIwZTI1ZjgxZTg3OTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_be60d2bd30a84f9da628e39a72f3ab1d",
+      "statement": "A draining or fenced worker advertises capacity 0, and draining uses capability version 2 because Praxis fences a worker whose advertisement changes under the same version.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/worker.py#L277-L282",
+          "version": "repo-lines-v1:sha256:1ed3643e7ce599b16fe2374ed2364b898eacec2ab600ec2c713f8870aa5dcd40:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjAyOGM2ODE2M2FiOTQ4NDZiNDRjMDg1NzUwZDJmNGZkYzRjZGQyYTQ2ODc4MjAwNmU0NGQ5ZDZhYTgxNTA1ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM4YmJkODEwNzk0ZDU3MDcyNzdiNWQ4ZTBjZDE2NzRhZmE4NDI2NjIwODM0NDlkODM1Yzk3NGU0ZTQ0MDM2ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDdmZTQ5ZWRjNDIzODcwY2MzOGFjOGYyYzk3N2Y3OTUwMDUwMWIzZjJmOGM2ZTk0YWM2Y2Y5MjhkMjg3ZTZmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjIwYTVjZWQ5ODE5NDJhZTMwMDQ2MTk1M2I3OTdkYjM5YjcxZDY0YWI5ZGY0ZjkyNGZhMzlkMzFjNGVhNDk0YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_42cb17fd64534917982cd224a1268bc0",
+      "statement": "Draining waits for results to be handed over, then pauses the remaining attempts and gives them PAUSE_GRACE_S more seconds.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/worker.py#L317-L336",
+          "version": "repo-lines-v1:sha256:e1dcaf5a6dd66eaab1b2f43d9b45021a16939de136f3d7e4480c4419ec793561:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwNmJjMjBmODVjMDhjMDJjNDU0NWZiYjkzZWNlODNiZDVmZmMyMWZjNGNiY2Q0MzAwZGMzYWJlYjkyNGMwMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwY2Y1MWRkOTM4NGM0YjViYmY0ZWI1OTM3YmMxODU3YWFiY2Y5NDllZDI3MjA3NjkxYmU4MTQwOGE2NDk1MTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY2YzJkYjFhOGM1OTg1NTA0NDY0Zjk1OWE1N2E0NzY0ZjVkYTgwMzhlNTY2MDMxM2RjNDVlZjcwMmE3ZTg2NDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4YTFmM2Y1NmU3ZDRhMGM5NjNlZjZkYmQwMzA2MDc5ZDZhYWMwZDFiOWEwOWM0ZDQyMzhiZWM1MDQ3Y2NhOTYifQ"
+        },
+        {
+          "resource": "repo://src/praxis_harness/worker.py#L44-L44",
+          "version": "repo-lines-v1:sha256:b79c5f823ccd95778cc0ac171a2b526a156e065cb1e7a6437b60fa37b505ba02:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc5YzVmODIzY2NkOTU3NzhjYzBhYzE3MWEyYjUyNmExNTZlMDY1Y2IxZTdhNjQzN2I2MGZhMzdiNTA1YmEwMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjc5YzVmODIzY2NkOTU3NzhjYzBhYzE3MWEyYjUyNmExNTZlMDY1Y2IxZTdhNjQzN2I2MGZhMzdiNTA1YmEwMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYThhNmMyMTgyYjFkODVkZDFlNmE0OWM1MjAyN2M3MTRhZmIzZmZhOWVkMWFhZjE1YjgwMTRkMjA4NWYzM2VmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmFlMWQ4M2RhMDk2YTY2Yzg1YTU2OGMyMjQ2OGI1ZDJhN2VlNjcwYWQxODY4YzNjOTcwMDE0ZDBlYmUxZTQ1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_209ffb81b64243cf9d9ff79fe37ef902",
+      "statement": "Registration sends the stored generation as replace_generation so that the kernel fences the previous incarnation.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/worker.py#L187-L209",
+          "version": "repo-lines-v1:sha256:ed8d0a194b5a96f266ee07b8f68c96446a0e906c794567a2c6644169c363a983:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0N2ViMWMyYjNiOGRhYzQ1MWE2ZGNmYTM2NDc1OWRmNzdmNGU0MGM3M2FjZDIxY2UwMjllMzVhNmY2N2E5N2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZDc2NmMyYTVjZDJmYzUyMjhkNjg3NjFhZTkwMzkwNTJiNTk0NDQ2ZjVhNjAwYWZlMWU5OWFhY2M0YTU0NDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYxYjFmYzgzOWQ1ZWViMWNhZTY3NzM1OTMyYWI4ZmY5NDY4MDQzYWViY2I0ZDdiNmI4ZTcxYzE4MjUyNGIzOTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmZTE4ZTUyODUzODYyNTk0Zjk3MGUyYWJhNjUzODU0YTZlMTE3OTRjMjY4MTgzM2NmNzgyOGQ2MTUxMzBhZGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_146ff68183a34c6e850e87ced91866c0",
+      "statement": "Stopping the worker revokes its fence with the reason worker_stopped.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/worker.py#L353-L359",
+          "version": "repo-lines-v1:sha256:bd88572bab5a107d3b1887bcd170c48ba67362891ab379e80125acd6d92cfb5b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzUxYjY3YjY5ZDFkOTUwNWVlYjk5MGI2NGM2Yzc1ZjZkZWI1ODkzMjA4Nzc4ZjcwMTFiM2VkY2VkNGQ2OGUwMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzQxY2I5NzU3MmY3Y2IzNzY3MmRlNTdlZGYxZWI4NDc1NzIzMDJlNzlhNWNlNzA0Zjc1MzE0MzBjNGU4Mjk0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjQ2ZjkwN2E4YThiNDcyM2Q0NGRmYTNmMGU2Yzc2MWRhNWEzNDU5Mjk0Yjg0ZTEwNjg2YjI2OWQzNzQzZjZlMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}
