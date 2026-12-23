@@ -203,7 +203,9 @@ def test_scaling_down_drops_no_run(tmp_path, window):
         await asyncio.sleep(0.05)
         assert worker.capabilities().capacity == 0 and "techne_draining 1" in worker.render_metrics()
         outcomes = await asyncio.gather(*collected)
-        complete = await drained
+        if window > 1:                           # the kernel approves what was finished; nobody waits for a paused run
+            await asyncio.gather(*(adapter.report_verdict(request.attempt_id, True) for adapter, request in runs))
+        complete = await asyncio.wait_for(drained, 5)
         await worker.stop()
         return complete, outcomes, [request.workspace_path for _, request in runs]
     complete, outcomes, paths = asyncio.run(go())

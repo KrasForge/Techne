@@ -59,7 +59,8 @@ def test_wall_limited_run_cancels_mid_stream_and_leaves_canonical_untouched(tmp_
         (canonical.pointer.resolve() / "README.md").write_text("canonical v1\n")
         before = {p.name: p.read_bytes() for p in canonical.root.rglob("*") if p.is_file()}
         revision = canonical.pointer.resolve()
-        process = kernel.create(ProcessSpec("research and write", "harness", budget={"wall_milliseconds": 60_000}),
+        process = kernel.create(ProcessSpec("research and write", "harness", contract={"required_outputs": ["report.md"]},
+                                             budget={"wall_milliseconds": 60_000}),
                                 canonical=canonical)
         kernel.authority.issue(process.process_id, Resource.FILESYSTEM, frozenset({"read"}), str(canonical.root))
         scheduler = DistributedScheduler(kernel, WorkerPlacement(heartbeats),

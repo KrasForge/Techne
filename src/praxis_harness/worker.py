@@ -42,6 +42,7 @@ NEWER_FEATURES = frozenset({"verdict"})  # advertised only to a kernel that know
 STEER_ROUTE = "/v1/worker/steer"
 METRICS_ROUTE = "/metrics"
 PAUSE_GRACE_S = 15.0
+VERDICT_WAIT_S = 60.0  # how long after a result was fetched its verdict is still expected
 ROUTE_WORDS = frozenset({"v1", "worker", "steer", "metrics"})
 QUIET_PATHS = frozenset({"/v1/worker", METRICS_ROUTE})
 
@@ -50,20 +51,32 @@ class LedgerNode(WorkerNode):
     """Praxis's worker node, which also knows what the kernel still has to fetch.
 
     An execution is open from its dispatch until a poll has carried its result, so a worker that
-    drains does not leave with a finished result nobody read.
+    drains does not leave with a finished result nobody read. ``unjudged`` has the completed ones
+    whose verdict is still to come, with the time until which it is expected.
     """
 
     def __init__(self, *args: Any, **kwargs: Any):
         super().__init__(*args, **kwargs)
         self.open: set[str] = set()
+        self.unjudged: dict[str, float] = {}
 
     async def rpc(self, data: dict[str, Any], credential: str) -> dict[str, Any]:
         reply = await super().rpc(data, credential)
         if data.get("operation") == "dispatch" and not reply.get("duplicate"):
             self.open.add(str(reply["execution_id"]))
         elif data.get("operation") == "poll" and reply.get("result") is not None:
-            self.open.discard(str(reply["execution_id"]))
+            execution_id = str(reply["execution_id"])
+            if execution_id in self.open and reply["result"]["outcome"]["status"] == "completed":
+                self.unjudged[execution_id] = time.monotonic() + VERDICT_WAIT_S
+            self.open.discard(execution_id)
+        elif data.get("operation") == "verdict":
+            self.unjudged.pop(str(data["execution_id"]), None)
         return reply
+
+    def expects_verdict(self) -> bool:
+        now = time.monotonic()
+        self.unjudged = {execution_id: until for execution_id, until in self.unjudged.items() if until > now}
+        return bool(self.unjudged)
 
 
 class HarnessApplication:
@@ -304,16 +317,22 @@ class HarnessWorker:
         """Stop taking work, and keep the lease until the kernel has every result.
 
         After ``seconds``, attempts still running are paused: each ends at its next turn boundary with
-        ``harness_paused`` and a stored checkpoint. Returns whether everything was handed over.
+        ``harness_paused`` and a stored checkpoint. What is left of the time goes to verdicts still to
+        come, for the metrics. Returns whether every result was handed over.
         """
         assert self.node is not None and self.executor is not None
         self.draining = True
         await self.heartbeat()  # capacity 0, now rather than at the next beat
+        until = self.clock() + seconds
         if await self._handed_over(seconds):
+            await self._judged(until)
             return True
         for dispatch in list(self.node.running.values()):
             self.executor.pause(dispatch.attempt_id)
-        return await self._handed_over(PAUSE_GRACE_S)
+        until = self.clock() + PAUSE_GRACE_S
+        complete = await self._handed_over(PAUSE_GRACE_S)
+        await self._judged(until)
+        return complete
 
     async def _handed_over(self, seconds: float) -> bool:
         assert self.node is not None and self.fence is not None
@@ -321,6 +340,11 @@ class HarnessWorker:
         while self.node.open and not self.fence.revoked and self.clock() < until:
             await asyncio.sleep(0.05)
         return not self.node.open
+
+    async def _judged(self, until: float) -> None:
+        assert self.node is not None and self.fence is not None
+        while "verdict" in self.features and self.node.expects_verdict() and not self.fence.revoked and self.clock() < until:
+            await asyncio.sleep(0.05)
 
     def start_heartbeats(self) -> None:
         self._task = asyncio.create_task(self.run_heartbeats())
