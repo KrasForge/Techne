@@ -26,10 +26,19 @@ def register(tool: str) -> None:
             os._exit(1)
         with open(LOG, "a") as handle:
             handle.write(json.dumps([NAME, tool]) + "\n")
+        if tool == "list_assets_and_lineage":  # as Metron answers with more than 2 KiB
+            return {"columns": ["n"], "spilled": {"uri": "metron://answers/abc", "left_out": {"rows": "900 entries"}}}
         return {"ok": tool}
     mcp.add_tool(answer, name=tool, description=f"{tool} of {NAME}")
 
 
 for name in TOOLS[NAME].split():
     register(name)
+
+
+@mcp.resource("metron://answers/{key}")
+def answer(key: str) -> str:
+    return json.dumps({"columns": ["n"], "rows": [[n] for n in range(900)]})
+
+
 mcp.run()
