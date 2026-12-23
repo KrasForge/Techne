@@ -9,6 +9,7 @@ class ToolCall:
     call_id: str
     name: str
     arguments: dict[str, Any]
+    signature: str = ""  # opaque, from the provider: Gemini wants it back with the call, unchanged
 
 
 @dataclass(frozen=True)

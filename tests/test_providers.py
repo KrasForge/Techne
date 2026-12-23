@@ -65,7 +65,7 @@ def test_gemini_parses_function_calls_and_cached_content():
     stream = [("message", {"candidates": [{"content": {"parts": [{"text": "Reading."},
                                                                  {"functionCall": {"name": "workspace_fs", "args": {"op": "read", "path": "a"}}}]}}],
                            "usageMetadata": {"promptTokenCount": 2000, "cachedContentTokenCount": 1800,
-                                             "candidatesTokenCount": 5}})]
+                                             "candidatesTokenCount": 5, "thoughtsTokenCount": 40}})]
 
     async def go():
         async with SSEServer([stream]) as server:
@@ -73,8 +73,8 @@ def test_gemini_parses_function_calls_and_cached_content():
             return turn, server.bodies[0]
     turn, body = run(go())
     assert turn.text == "Reading." and turn.tool_calls[0].arguments == {"op": "read", "path": "a"}
-    assert turn.usage == {"input_tokens": 200, "output_tokens": 5, "cache_read_input_tokens": 1800,
-                          "cache_creation_input_tokens": 0}
+    assert turn.usage == {"input_tokens": 200, "output_tokens": 45, "cache_read_input_tokens": 1800,
+                          "cache_creation_input_tokens": 0}  # thinking is output too
     assert body["systemInstruction"] == {"parts": [{"text": "SYS"}]}
 
 
