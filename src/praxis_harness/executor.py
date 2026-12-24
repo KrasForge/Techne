@@ -457,7 +457,8 @@ class AgentExecutor:
             self.usage.setdefault(request.attempt_id, []).append(dict(turn.usage))
             # The transcript is scrubbed; the calls run with the arguments the model gave.
             message: dict[str, Any] = {"role": "assistant", "content": self.scrubber.text(turn.text), "tool_calls": [
-                {"call_id": c.call_id, "name": c.name, "arguments": self.scrubber.scrub(c.arguments)}
+                {"call_id": c.call_id, "name": c.name, "arguments": self.scrubber.scrub(c.arguments),
+                 **({"signature": c.signature} if c.signature else {})}
                 for c in turn.tool_calls]}
             unfinished = turn.cut_off and not turn.tool_calls
             if unfinished:
