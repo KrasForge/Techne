@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:73139bab90791e89622b30037d696f0387bf9e20ff5ee9b99554a0449cc88210",
+  "claims": [
+    {
+      "id": "claim_9da63cc816af4871bd95e35acb5912d7",
+      "statement": "A profile never grants tools; it narrows the kernel's grant to its own scopes.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L246-L248",
+          "version": "repo-lines-v1:sha256:739c381c9a37d1d86ecf836bef7e70db7e3532ef1f79987b2c4626498444f64d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGMzZWI4M2YyMmQ1YTY3ZThjYTY3ZjgzYmM0NjJjYTM1Yjg1NmU2ZWNjNzEzNjJjZTY4MDk2NDY3NmE5YmI5MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTg4OGZiMDY0MzE0MDYyZGY4NmU3ZjJhMTI3YzM0YmZhZDg2ZTIzNDk2NGYxNzQwZWQ1NGZjNTNiYjgzMjJkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjc0OTU1NzU0YjZkNTRjMDlhZjhhNzBlNDE3ZDc4ODIyYTU0ZTQzZmRhNDcwMmNmOGU0NTRlZjAzNzExZWI2MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGQ4ZmZkZTY2YjQ1ZWRhMzRlYzY1NTdjZGVjZTcwOWFhZmUyMDJjMmI0ZjIyMTAyZTRhZTMzNjc3OGViMmEwZiJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/profiles.py#L1-L6",
+          "version": "repo-lines-v1:sha256:964c64820792c35950846a8f886f7c4f4657badbdd6cf9ff52918c9caf6798ce:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGNmNjExMjRhYzQ2NGRmMDAyOWI5M2MwYTQxYjA1ZTljNTM5OWE1YzEyZDc3NTQyZmVmYTEwNjgwMzE5ODFiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTMwM2VjZGQ0YTRkMTBmMTljNzNmZDQyZmQxMjQzN2ZkMzM1NGE4MjY4MTYwNWRhNTI1NWE5N2EzOTA2OGRiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjNmNWM5ODA3Y2IxNGE1NDQ5NmI2ZGIxYjVmNjcyYWYzM2U0YTJmODRhMjQwOGM4MWU2M2M2ZjQ0MzU0NDQ3YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_32e315c041c349d0a87a17fa4ba10947",
+      "statement": "Profiles accept only known keys, single-tool scopes without wildcards, and phases that together cover every scope.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/profiles.py#L59-L76",
+          "version": "repo-lines-v1:sha256:2ea14afa1f5bb61d9866174bb817ae70f0d85c11fa5840aa9af9d40aae9a8f73:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1MDU2MWRiZmYyZTBlY2NkMGRkYzk0ODQ4OGM2MjFmYjBlYzhjYTBiNWI2NTUxZjEyMzUxMWExNzNjZjkwNjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMDc5ODJlMzY4YjgzM2YxNzJlYTgzZDg2MTczOTEwOWZiOWMyYzFmYmNkZmRhYjk5MGZmM2FiYjc3NDQ4MmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkwYmExNjAyZWVhNGU5NzA4MGJjOWVhMzJiZmJmMGM0YjdlZWQ4NmQwODZkNTE4NjBkYmJiZTAwNzJlN2JmODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiZmVkNDY2NTUzMjc3OGNmMTMzZDM3ZjI2YzU2ZmM4MDIxZjNjMmQ5ZjZhMjY1OGQzOGE2OWQ2MjMyOTgyOTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1b13bcbb803f4801ad725e9a29f6bdaa",
+      "statement": "The playbook of a profile must lie below the profile's directory and match its pinned digest.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/profiles.py#L77-L89",
+          "version": "repo-lines-v1:sha256:594a46fc956149a6578563e63ae1bcd7b300c374c0d0b730c8bf0a00325d3761:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NWI4ODk2YzdiZWQ5YTAyMmRiMzk2YTY3NzMxNDMwZTNjOGNiNDcwMjU0ZjY1NDAyMjJkODQzOTQ3YjU2ZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjY2RhMTJjMzU4ZGNiN2I5Nzk5ZTExZjg1Y2EyYzliZjQxOGE1ODFlMzYxYTYyM2FkNmRiZGJkZjE2M2Q3NTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzYzFlOGZlMzE4NWI3YzdiNjBiNmZlOGYwZmI4OTlkMTU5MTRhNDRiZTg5OThkMDU5MGE4ZTM5NzY3MmFmOTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU1Y2VkOTIzYzlkMzlmNmU5N2M2MDlkZTQyZDIyNmYxMjQ2NDRhYjAyNWZkYTU0ODJhOTY3MDY2YTJmNTQwOTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bf940c094d0647fd856493d93bf753e7",
+      "statement": "One playbook that is unreadable or does not match its pin refuses the whole library.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/playbooks.py#L61-L82",
+          "version": "repo-lines-v1:sha256:9f6fc94da4a69e99b1478ef0d9ddd5a4bccaf615da8d71efd81195c22858f056:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMGI0NTNmNWUwYzkyZDVmNmMyNTFhNWVhMTk2MGQ3MmYzYmQwNzk1NmFlODU3ZGEyMGUzMWE4OGM1NTk2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3MDVlZmRkYjIzMDRmMmM4ZTU0NjRhMWVjNzkwNjUwZjRlNTk0NGZiODAzOTViYjBjYzA0ZDY1OTE2NWRiYzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5MWRkN2M5NDE0NTM1MGIxNmZhMmQ3YTA1ZTM3Mjk4ZDZlNmJmMmYyM2I2YmY4MjBjNThhNjFkNjZhNGRmY2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5MGFmZGVmNTEwMDZjMzYzMDU2MmM5OWQ3MjBiZTBkNzg3MWI0OWRlYTk4YWIzMjljN2Q0OGY0MjdmY2NiYzEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_23c2bf4f7d034987af19fbc80fe33c0e",
+      "statement": "A process may request at most 16 distinct playbooks by hash, and they are appended to the system prompt in request order.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/playbooks.py#L84-L105",
+          "version": "repo-lines-v1:sha256:5319014de14feb9bb7ff076c74514ec95070162302be5c2c42b2e0265133b6d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmNDg0ZGZjZTE1NzZkNjU0NGU0MzQ1ODA4ZmYxNDU5NzExODBjZmJkNzc5ZGQwYjZhOGM3MzIzYzdlYzJmM2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0OWZkYzk2OTNhOGRlY2IzZGE1ZjUzODJlNzUwMmE0N2E5YTk1NTJmOWJjMjBiY2QwNDM2MzIwY2YxMTBlZjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0YjE3NTZhM2MyZjRjMzkyNjkyMzc4NDRlZGE5NjVhNTViNGZjMDRkMDE0ODIwM2NkNDk5NjM3NzQ2MDRlMmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_daa28313341f4ea1a85af47e19ddb0b3",
+      "statement": "Routing takes the first model whose provider is configured and granted, uses subagent_models for child processes, and fails with provider_not_granted when none qualifies.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/routing.py#L67-L81",
+          "version": "repo-lines-v1:sha256:5d0de8fb77f795613f8a8e5d7b7114aa3e1500be9606f73c3344f72190970d0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2ODQ0ODIxMDhlNWJhNWZmZDkzYThhM2NjYTY1NGExYmI4MzQ5NTBjNWNjZmUzMzA3MjM5ZjlmYWNjYzkxMzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlZjNkOTNhMmM2ZDA2NmRiMzUwNjBjYjc4YWNjZDBmY2I1NzU3OGMzMTkzYjMzNTIzOTEwMmRmZWU1ZDAyM2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4YTkwN2Q4NGNmNDg2NjMyOWQ0Y2YyMzQ0Mjg3ODIwNWU4NzVmNjRiN2UwMzBiZjBkNGQ5ZTJkNWMwNTAzOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_50c573a97c9c4488bd851c309f0f870f",
+      "statement": "The root-cause-debugger profile separates a reproduce phase from a prove phase.",
+      "evidence": [
+        {
+          "resource": "repo://profiles/root-cause-debugger.toml#L20-L33",
+          "version": "repo-lines-v1:sha256:524325e7669f3dc551ec63315d8866d380914346c2e52d152b7b7bd214fd7e3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNjZjNDFmYzI2MTRhMGU5OTczZTJjOGFiZDc5MTkxNjMwOWY3NWUzYjNlNjlhMGIzYzFhYWM4NzgzOTNkYWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2ODliNDE5MGRiYTQ0YTE2MTUzYzAyMGY3MThiZmFkMWRhNjAxMzJiNWE4MDcxZWY4OGE4ZGYxODZlNWYxNDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4NDM1ZjgxMmUwYzQwZjk2NTRmNzhmMDU0MjYwNDM3NTk2OWZmNGRkMDQ2MDhhOGY3OGQ3NDlhYjA2YjkzODEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0ZWE5ZmU4OGMxMzkxNDI0NjhlZWUyMmQ4OTlhYmZiZWNiYjQyNjM5ZTJjOTI0OTc1NjYyMjA3ZjY1YmU0YmYifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

@@ -137,6 +137,11 @@ discovery = "none"
 # bearer_env = "MORPHE_MCP_TOKEN"
 # discovery = "live"
 
+# [mcp.laplace]                   # native programs, debugged backward (KrasForge/Laplace; needs QEMU and gdb)
+# transport = "stdio"             # {workspace} is the directory of the run: the server sees nothing else of it
+# command = ["/usr/bin/env", "QEMU_ACCEL=kvm", "/opt/laplace/tools/laplace-mcp", "--workspace", "{workspace}"]
+# discovery = "live"
+
 # [mcp.chora]                     # layout checks (KrasForge/Chora, chora serve)
 # transport = "http"
 # url = "http://127.0.0.1:8200/mcp"

@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7d1c6228edb7d62f09ae338bb8469a2fc4aa609c978ca084c7e2e4cb1d8e7ec1",
+  "claims": [
+    {
+      "id": "claim_2a8e440f380048f7a96115abc7c08c9f",
+      "statement": "freeze_head refuses a head whose tools are not canonical or that contains a timestamp close to the present, and otherwise returns its SHA-256.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/prefix.py#L43-L68",
+          "version": "repo-lines-v1:sha256:90ad16278f654ece152325c91e2bd0017abab0aced3a03c5d9cf919269c0f6a3:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmYjIzYTUzM2RkNjc0MzNmZGM1YzdiYzQ2YTljMWJmMDM1YjYyMGQ2ZDBlODMyM2Y4NjE3ZWU2MjBiOWI5ZDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhZGFlNTQ3MGNhMTRmZWM0OGVhMjAwODY5NDE3MTM3NTNlNmU2NjM4YTU1YTBmMWFlOWViZWUxZWExMWVlZTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ4MmMwNjQyMDQzMzI5MTZkOGU5NzM1MjViN2E1NGU2YTkyMGM2MzgwMzFjZGVlZDNmNzVmNzQ4M2VjNjQ2M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYxNjhlM2E5ODViMjYyMDU0MDVhOGY0N2MxYmQyMDA2ZmYwMTM5MzBmMmUwYzU0MmI4YzYxOTEyNDAwM2Q5MjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_90f4933ad7ce40f48fb61d480067f5f2",
+      "statement": "PrefixGuard requires an unchanged head and allows only additions after the messages of the previous request.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/prefix.py#L71-L95",
+          "version": "repo-lines-v1:sha256:ad551590448857320f73e1051ec8cc563cdf47d615982a1795422063eecddd5b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1MjFiZDVkZmJiY2VkOGRhNzA0NDA5MDEwZjQ4ZjQ4MDcyYmFmYjAwNDNhMmJmZTU1OGE3ZGE1MjJmODdjMzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwOWE5MWZlMTkxNjZmZjQ3ZWE1OTA4NTlhNjMyYWQ1NjhhMjZlY2RhOWQ2YmE1NzA0MGQ0MzY3NWMxMzk1NDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViZDAwODg0NTI3NzQyMjcxMGJmZTI0ODE1ZjY3YjBkOTNmNDhiMGNlMGZmMjFiY2NjYzVkMWJkODZkODg3M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6deb7b90bdf948e8a4c52eab3bbfcc10",
+      "statement": "cache_control markers are ignored when prefixes are compared.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/prefix.py#L20-L26",
+          "version": "repo-lines-v1:sha256:a702e9d81e2d475488a64f99dce7f1f5b0d7380a832ac9e5677ae6d679b0fe0c:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTNiZjhkNDhjNDBmMmUyMWQ2NDRhN2E2ZDNkMjQ5OGU4ZmZiYjgwMGJkZTM4YmY2NmQxOGNlZjc1YjU1NTczZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTkzYTEzMDYyZjEwZWU0ZjEyMThkOTNlMzdhNmY4MWQzNDZmZjExZWM3ZTU1ZGQ1NDJlMmQyZDJlZjA3MTFmMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzE4YzVhZWI4ZDUzNTIyYjViYTIwODY0ZWIwMzRhYjQzMjM1Yzk0OGFkMGE4MTE5ZjdiZjcyNDA1ODdlMzhjYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTBhYWIyYzM1ODBlZjk4NjM0MGRhNzE4NDE0ODMzYzE4NGJjNTFlYWI0NmZlNTUzNmE1ZTg0NmEwNTM1ODY4MyJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/prefix.py#L82-L83",
+          "version": "repo-lines-v1:sha256:f845b8223d12c9e6534c8eebca9b95e26af620638b26e69ced34cb7743a98670:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWUzODBkMmU4YmY2ZjE3MDQwYWFjOTgzOWUyNGYxOTc4Y2ZjNGJlYzcxZmE0NDliNjhiYjYzNzgzOGI2YWY5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWE2MDkwNTVlOThkMTAyMDBjYTk3Zjg5NDgxMTEwNmUzYjcxY2Q2YWU1YTM1NjAyZWZmY2FmNWYxMzI0YmU3YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzg1YWQyOTg2YTUyNWYyM2FmOWFlOGEwMjM5MzkzZTdjNDVkZDM2NjRmNWRiZjQ1Y2UyOGZmMjNjYzM4Y2ZlNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_36ad6b25501a47f4a163bccb6436ae96",
+      "statement": "Every provider checks the guard before any byte of a request leaves.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/providers/base.py#L85-L88",
+          "version": "repo-lines-v1:sha256:6e3c7c11ed1f6c8ab2ce7648f7cd35e96eee45deac4fb7f2c49ad974bebd4c29:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjM5NGM1YjFlNmU0N2Q4YWJiZTJlMTRlYTlkMTJhNTZjZWQwYmRlYzc5MDhiNzMyMDkwYmFjNjRiZjU4NzMyMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzVkZTM4MzE1MmE1MDUyMDYyZTUyYjU3OWM1YjAyNjNkMjNlM2QwZGM5NjViOTQ3MzcyMGE5NDVjNTdkODgzNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiODFmOTBlODMxOGZhMjI5ZDFhOWZkZjI3MTI4ZWUwN2VlMmIzZGEwYjUxNjc1NTkyZTFiMzM2MTViODczMDY1OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDI2ZWZhZTEyZGM0OWJkZmMzYWM4YzM0OGYzZmU5MzIwY2FjYjg1OTFjYWMwYWQ5NjYwMDNiMzI5ODNjMzRiZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_275da719f15b46d3b1e9a50edffe9169",
+      "statement": "A restored transcript primes the guard without being sent.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/providers/base.py#L77-L83",
+          "version": "repo-lines-v1:sha256:53b2a243666da458aad6092dc0224a6bbf8a301aa4ba83b02a1b54243d16b089:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc2ZDkxN2Y1ZjU2ZDQzODgyMjk0MjQ1NDFkZWRkMDFjOGM4ODc2M2U4ZDVhNWY3N2IxMWVjZmM4MjFiNDBlYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjQ2Njk4MGMyY2Y1ZWMzYWJlMzU0MTk5ZjdhYTAzMThmMzE3NDAxZDYwYjc0ODkyODVjMTI4NzhmNzVkMDRjYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWNkYzNmMWQ2NWNiMjgxNWQxOGZkZDA1OGJkNTA0NjE4Y2RkNWFhYjM1YTY3OTgxOTFlZWQ0NzZhNWE4NTBmZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzBmMmFkMTg1NGViYmI0MmFkYTViZjQ2ODVlZDZiZDZlMjFmM2FkZGYwYzNhODQxNzRhYzU5YmIzMjFjNDUxYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3a014968d5754771ba9f9be9c05f8676",
+      "statement": "A tool call that was cut off by the output limit is dropped, while invalid JSON in a complete turn raises.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/providers/base.py#L94-L103",
+          "version": "repo-lines-v1:sha256:acfc978bd233ca7c20340872eb271db2fbf86b5d3a3c81eae1eb0dcf2c92eb4c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ1NmM2OWJhMzViNzhmOTkzMGFiYjczZmQyNTM1MmVjOTZmMjg2NWRmOTM1M2FiZDc2YWE0NWZmYjVkNzgyMmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1YmE1ZDA4YTUzMjljY2RkYWE1MDlhNWYxYTFlNmY0MDVlZTc5OTNjNDEzZTAzMDdhNWMzMzg2MjhiODJiYzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxZTZjNmE2MTMwMDQzMzZiYmQ4MWNkYmJmZjZkZmNkMzE4Zjg2YzY1YTU4ODRlMzQ5ZWFjMmZmZjdhM2U1YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliMGFmNGM4YzVjZjUwMzhiYmU5ZWNhYTBiMDVhZTM4ZWIwZjdmNGJkOTMxMGM2OWFiOWYyYjFlOTY3NTJlMDcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a95eb43fd7d644b484a956657416dd8e",
+      "statement": "Provider streams are limited to 32 MiB and 200,000 events, and leaving the stream closes it.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/providers/base.py#L28-L29",
+          "version": "repo-lines-v1:sha256:f8b6c785e8ae9d4e85369a41cf044d673d83227bc6401f2757d6788fd1efa310:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTc1YTFjNGE5ZDAzZTZkYzE2ZTY5MjJkMzJjMGU0Nzk3MzZjYzYwOGMwMDgxZmYzZjA3NDhiZjkyYjc4MmI5YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWNjNjlhNjFjN2MwYTc0MTRhNGE2ZGQ0MzlmODg3NmYxMmQwMDYxMTdkNzRiMWRjZjVkYzg3OTYzOGIzYjM3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGRlYmM0MDM3Y2NhNDA3ZGM5YWJjOTE1MGViNTE4ZTlhNzEzMjFkMTQzZGJkMDZiZWM5MzYzMTg0MWY4ZjM1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmU3N2YzNzI2NTk4MjUxM2M2MzRlOWRlOGQyYmI3OGQ0NmYzYWMzMDU0YmExYzNiZTVlN2MwMjcwNDU0NjVkMiJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/providers/base.py#L32-L60",
+          "version": "repo-lines-v1:sha256:e04069cda32c829497ffda44b61239e0269563edacfea7fa477280b71efe3d07:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0OTkxNjFlNGRmYWVhNDQ0MzEwNzkyNjJmNzg0MjcxZDYyN2U5YmIxYTQwNGYxY2VhYTNlODQ5ZjQ1MmQ3MzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwMzAyYzZlZTViODE3MjZlZTlmZWRlOGIyODlhNzFhNDMxN2U4NjkzNWZiZjVmYjE1YWU1NjcwOGIzMDVhNGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkOGEzMDQxYTc0YWFmZDY0NWI0ZTQzOTA3MGJlYmVjNjgzY2IzOWFlNTU4YzMyZjY4NzkxZDY3Njg3YjBjZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiZTE2ODVhMzA4YjU3MGI3NzhiMmEyYWMwYzQwN2E2OTBiOWIxMTkyZjZjM2I5ZDVlMjYwODQ0Y2ZkYzI2NjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_28895a59790347c2aa1fa38202ba7a26",
+      "statement": "The Gemini driver returns each tool call with the signature it arrived with, which the transcript stores unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L460-L461",
+          "version": "repo-lines-v1:sha256:0615030a0c55c8200f06900fecb467985c6776da546593e3f86880603349ee86:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY2MWJlZjQwN2E0NjYwMjg4NTBhNmJjOTVkMDBhNmNkM2U2ZTViOTM1NDEyNDRhNjA2MzVkNDI2OGRkZjQ3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGUwMzUwYjc2ZmQyZTZiOGYwMzVjNzVjM2I1YmVjODI4MDZiODFjOTM0N2RkOTM1YzUzNDUxZjRhMmU4NWQ4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2ZiZmIwODU3ZDAyOTViZDhjMzRlOGU0YzgwZjBmMGIyNDJlM2ZlNWVmYzFlNjc3ZGJlZGM5YmRjZDBiYjdkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDZhOTJmZDJmZDUwYTk2NTQ4NTg5ZWYxNDgyNDQ3YWM0ZDAxY2ViNWM1YWVhZjgyNjdkZjJmNTk0ZGM0ZjU5YSJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/providers/gemini.py#L28-L30",
+          "version": "repo-lines-v1:sha256:9856a27b5e9a2cb8f09e1bbf976a1e474f93e1bda1590d5108092406eea9c26c:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWNlZTdkNjNjMDRlMmUwY2ZkMTcyNTk3NDkwYzQxN2I2YzVjZTRhMzc0MjgzNjk2NzkzY2FmYTk4OTUyMjc3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTUwNDA3YTI4MDVkNDI5MTExN2E2MTgwODdhYmYyZjQ3ZDI3OTAxMGUwMTQ3OWUyN2VmNzJiZGIxZjJlNzk5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTMwMWI5N2UzNjYxMTdmZDc3MTgwZjAwM2RjMmY0YWQ1ZWU5MzhmN2MzYjQ1YjUzZjNjYTFmMTAzMGVlN2M5MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY2MWMxYmY2ZDlkYmNmY2YyZGU1ODY3ZjYzNTIzZWY1MTEyM2FkYThmZmE2ODU2NGVjOTA0ZmFlNDFmODRjZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_942f8a63498c45ca93f7792d83deea04",
+      "statement": "Gemini thinking tokens are counted as output tokens.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/providers/gemini.py#L68-L70",
+          "version": "repo-lines-v1:sha256:e1fa01ac0ac14f617fdef1f8a37e9ae9696fed59f2efdef108696b7605afc489:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YxN2Y0ZmZjMmUyMTk4MWQ3OGQ3NTM0OGI3NTJmOTZhMWNhNzc1YWU0ZjI2ZWM2MjRiNDU3MjFlNWRlMmEzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjgzZGIzNGJhMWUzZTJmMTc5MGQ0OWI1NmFjMDU2NjE3YTNiYjViZmQ5Yjg4ZTE5MmJlMDI4ODJmNWMzYjA3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2JjZjIyNWRjOTkwMGRmNmRiMTk4MzZmMTg0YjljZDFjZDc4MDFhMmI3YjQyZmY3ZGRhODNkYTM3MTNiYjI1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDBkYzE5YzAxNTIzZDdlNTVhYzUwMDNmNzI3ZjI5MGQ1ZmNmNTBlOGRjMDZiNDIxN2Y5M2ZiYzk0Njg2NzFhZiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-24T00:07:11.879Z"
+  }
+}

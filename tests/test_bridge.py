@@ -91,6 +91,28 @@ def test_large_results_spill_to_a_content_addressed_workspace_file(tmp_path):
     assert handle["schema_summary"] == {"rows": "list"}
 
 
+def test_a_stdio_server_is_told_the_workspace_of_the_run(tmp_path):
+    log = tmp_path / "{workspace}"  # the fixture's last argument is the file it logs to
+    server = {"laplace": Connector("laplace", "stdio", command=(sys.executable, FIXTURE, "server", "laplace", "{workspace}"),
+                                   discovery="live")}
+    grants = GrantView((grant("mcp:laplace"),))
+
+    def call(workspace):
+        async def go():
+            bridge = Bridge(server, grants, Fence(1), workspace=workspace)
+            try:
+                return await bridge.invoke("laplace", "search_datasets", {})
+            finally:
+                await bridge.aclose()
+        return asyncio.run(go())
+    call(tmp_path / "calls.log")
+    assert [c["tool"] for c in calls(tmp_path / "calls.log")] == ["search_datasets"] and not log.exists()
+    with pytest.raises(BridgeError, match="server_unavailable"):
+        call(None)
+    with pytest.raises(ValueError, match="workspace"):
+        Connector("x", "stdio", command=("{workspace}",))
+
+
 def test_a_revoked_fence_blocks_invocation(tmp_path):
     fence = Fence(1)
     fence.revoke("stale_worker_generation")

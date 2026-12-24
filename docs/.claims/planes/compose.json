@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:abe882804af9171dcd264d3eaec2d063ea337512d6c7313a2f5bf7927f3619d1",
+  "claims": [
+    {
+      "id": "claim_43cea89152b14f1187797a243c055fa1",
+      "statement": "The release gate refuses a document with findings that are not waived by an override.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/compose/citations.py#L216-L234",
+          "version": "repo-lines-v1:sha256:00de7692060ff96b85f993c63c578ea1556cca176fe5e73d95392b40b8859993:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyMDdmNTM2NzkwYmNlZmJiNTBmZjYxYzIxMGI4YzU5ZGU4ZDAyYWJjMmRkODQ4YWRjODdiMmUyN2YxMDkyYmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1NzU3NGNmYzVjZTgxNGExYzM4NjdmMGE2NTNmZmUzMGJiZDU1ODI1YjVkOTc4OGJhY2QxNjViODhmNjUwOTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzODk2MzU3ZTNlM2ZmNmE3NDg5ZjYxYWI1ZTMzMWVlYjhkYTg4Y2EwM2ZmNzY1Y2U3NTY2ZmIwY2E3ODc0ODIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5NGU3OTdjYzAyMGU3Y2Q2ZDQ2ZWQ1Y2I5MjhkYWE5MmEyM2ExOTBlOTA3ZjIzMTU4Y2RmYjQwYmRkOTU1MWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a2f7260416844a66a88513b6d0ec1290",
+      "statement": "Overrides are authenticated with an HMAC.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/compose/citations.py#L122-L132",
+          "version": "repo-lines-v1:sha256:b9b73534354235afcb60d7216c654ea4c1741fb4818545a72f0cd76ee9a82940:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyN2EwNThlNTQyMDMwOWIyZDg0NjEyMDdiNGNjN2U1OWI0M2ZmODNmNjAyOTQyOWQ5NzkyNjYxZmM5M2Q2NTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2MGY5MzkyYjgwNDUwMDRkYTY0NGZlN2Q1NDhlMzhiNjIwNGY2YTI2MjE2YmE3MTJkMmVlMWM3MzM0YWI1MmMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3NTE1NzZhMjc3NDdlYWMxZWZlYWU4MzNmMTA5YzE4Y2M3NjRjYjNhNDZiMzc3NDE2OTAyNmQ3NjE1YmJiMTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhNWZhODYyOWVlNzFiYTFlMWQ4M2ZiZTk2YTIwNTg1ZDQ4NjQ3YzdlMzE1YzdjZTRlNTVhMjBlMzI5YjU4MjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f0c76c9dc7e347d8b9e5a04c37a8a085",
+      "statement": "A release export can be verified on its own, offline.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/compose/citations.py#L262-L287",
+          "version": "repo-lines-v1:sha256:0b2f9e410ddedd1fcab6e282a83de476b420f9e9995b12808950e02a9d07e20f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiMmM3YTE0OWZhMjUyMzkyOTRiOGJmNmQ3MDFiZTlhOWEwMGEzYzY0ZjEwY2U1NDM5M2ZhM2Q4ZDQwN2M0MzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyMzRiMTc2NjE2MmIxYzk4YTYyNjkxNWVhODZiZTU4ZWQ5MmRmOWM5NmY1ZDU4OTA5NWQ5NjIwYjc1MTk2NmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBiNDY4YWQwYWJkNWRmODYyMGJiOTRiZGZmZTg1ZjQyMTEwZWNkYThhZjc2NGE0ZDVjM2JhMDZiYWE1Zjc3M2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7ccb81b6e3164e3e8d5484a95f1cb63b",
+      "statement": "Every target is built twice, compared, and moved into place only after all targets were verified.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/compose/build.py#L258-L306",
+          "version": "repo-lines-v1:sha256:331a9185945fcd8884e350b6331a5ae5207586e99f4343d51eb1482e43d426ed:eyJzZWxlY3RlZExpbmVDb3VudCI6NDksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YTYzZGZlYjkyOTBjMWJhNDZmNTlkM2NiNzUwN2NmZGQ2MDZkOWVjYTdiYjFiYmE5Y2I0ZmJiZjk4YWY0ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkN2ZhNWI1MDVlYTNlNWFiMTc0YjU4MDg2M2FkODlmYWNkYzIyMTM4NGY2NTBjZmZlNmJmMTFiOWM5MDI5ZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ0YmY4ZmE3ZjQ5NWIxM2UyNjU4ZGJiYTViNGNiYTM0MTQ4YTAyNjI0MmFmMjQ0NjFlOTVkMDg5MGUwMWU5YzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7bab4ed1cb8246cd8706389ba8ac5150",
+      "statement": "Removing citations or changing factual roles through patch_block requires an audit reason.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/compose/authoring.py#L95-L111",
+          "version": "repo-lines-v1:sha256:a68208f2205cbf1d9ef9a150426486454af4126b64dd7f114a36995cae0233d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4OTBlNzY2YjE4MTU1OWQzMWNjOGNlZmEzMGVmMzQzZjZkOTgzMzdhOTY0YTQyYWU3ODEwNTRiMzQ2MThhNDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYzEzMGUxMjdiYjNjYjRlMjcwMjNjYjk5YWU5MjAwZjVlN2U0ZWY0YWYyMDRlOTM4ZmRiYTJhMDc2NDFhNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyNTY0ODlhZWNmZDdjODRkMmI5MzY2MjZkYjA3ZmUwYmM2ZTMwYmQ0ZmY5MmQ3ZWMxMjJhMGY1NWQyNGM2MDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVjNTAxMGIzOGIxMmQxMjgyYTJiODUxZjY0NzcwZDBhZTU3YTEyOWQxZmIwNThkOTYxZjllMTg1MGVjYzYwYTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ee83a03f27614cf29453b2e50c5071b3",
+      "statement": "stage_publication refuses drafts that were not audited and writes an effect proposal instead of publishing.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/compose/authoring.py#L183-L211",
+          "version": "repo-lines-v1:sha256:afb17db7dd47c75d89635b04cfbed2841dc79478eec5067bd888166da1dac1c5:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM0ZjVlNjczM2Q4YTlhZDUzYjU4ZjRjMWZkNDc0ZTMzNzliNTY3YWQxNDhlNjNkZDhhYjJhOTMwNmIyZjdlM2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3M2YxNzkxZjVjNTc1N2E3NjUyNjg4ZWZmMTYxNDI0MzgyZmVjMjhkZGFkZTEyZTg0ZDM1MGY5MjA4NTE1ODgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhOThkMTk1YTkyMDk4MGI2NWJlZTNlYzYzMzM1MDQ3NTA2NmE2NzYzZTA4Mjg2MGFiMmEwMTNkNzQ4YTkzY2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

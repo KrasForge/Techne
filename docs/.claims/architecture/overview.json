@@ -1,0 +1,54 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:d8d67c6525d75a3834fe33d674534910397391bac3f19aa9995617aed562cd6d",
+  "claims": [
+    {
+      "id": "claim_0ec63fb193d64f3488cffc5cc18d69cd",
+      "statement": "AgentExecutor.start refuses an attempt before the first model request when the worker is fenced, the workspace path does not match, the grants are invalid, or the profile, limits, model or sandbox are unusable.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L226-L264",
+          "version": "repo-lines-v1:sha256:5bbfc1dcf58e7dd93c02b3521d58a768dff0f9b83ce2747c2a94b7924019df8a:eyJzZWxlY3RlZExpbmVDb3VudCI6MzksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1OTM4NGY3NzMzNjRiZDNlMzg4NjA2Mzc3ZGQyZDVkMTQxZWViMTQ0MWE4ZDAxMTg4YTY0NThlMjA1ZWY3ZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MGE3MDc2ODVkMDI5ODk1NWUwOTYwMmI5ZmM0YzhmODIxY2RhZTcwNjhjMWUyYmRkZjg4ZWU5NjIwMjA2MGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhYzc4YTk4ODVkYzc1YzliZmI1ZmM3ZTdkOWE1ZWMwOGNiODBhYWU2MThiMjdmNWI1Mjc1NDNmNjViYjRmNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM0YjBiNWU4NjA5NjU3NmZkYTAwMzgxMjgyNjk3MmM0YTQ1MzdlMDRjMWYwZTgzMjlkZGExYzJhZDZlOTZlY2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4fb3ab8882744d8cbbf34d56ab62e714",
+      "statement": "A run journals a start record with the prefix digest, limits, phase and workspace path, and an outcome record with the workspace digest, status and reason.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L304-L306",
+          "version": "repo-lines-v1:sha256:03016089f78f023dc11703ef3f3281de3cf34a95ce06c636881fdc436f443d01:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmNhNWMyNzc4ZjdiMDg0MDkzY2MzYzM2NzkzNmY3ZDZmYTE1NDlmZDk2ZDVjYjBiMGE0OGRiYWI3ODg4NzQyNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNWY0NTc5NWJmMTZlMTkwMzdkMmRkMDZiM2JlYTc1NmViZjI2ZWNiNjYzMjBiM2EwNmRiZjc0Y2JkOWJlOTMwYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWRkNzZjMGQ4Yjk5N2VhOTM4MmYyNDM0MTYxZmFkNzc1Zjc3ZDljMWRmMGZjYjVhMTI0MjM4YTIxNTVjZGNjYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjEyNTgzYjUyOTFiMDJmZWI0NDIwYTVkMmY4OWViNGIzNTcxNDIzOGZkMzFhOWZkYTVmODllZWJiMDdiZjkyZCJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L403-L404",
+          "version": "repo-lines-v1:sha256:72e1d39febf9c76507c857329e46dae9e5728bb32b0bde36dbf8d6c5a99dc35c:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWMwOWM0ODc4MDJkZjdjN2RjMDBhMGM2NDlmYzc2YmJmOWM0MDk4MDBiZmFlYTg5YWVlM2JkNjcyNDQwZDEwNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmU4NTVjZTIxZTBkZDM0N2FjY2M3ZDk1MGY3YzJhODA3OWJmN2Q3N2YyMjcyMDU4ZjgzNGY2YjRhMjg0MzgxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzY1ZGE4ZDI3NmNjOTYwM2QzNjUxMmE5YTk3YzViMjJmZDkzNGVjNmQzMWY3MzlmMzg5ZGRkZjc3NGRhNTUwMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWM2YmJhYzk1OGEwMWFlMmM5OGE5MjJiOGM1ODAwMTM5MzZlNjNiZGM4NDMwN2I2Njk1NzBmNjBjNDkyZTIwZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_23ae7c2d4f004ecc9e17272ad2349816",
+      "statement": "The journal checks the fence before each write, so a superseded generation persists nothing further.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L360-L364",
+          "version": "repo-lines-v1:sha256:61c67e3f48860468d04d0bc0ba9e6f9f415ec83fbf55cc4ec74bee9b3cc8bb9f:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMGY3YmYyMzdmNDIxMTQ3NDhmYjk0YjdjNGYwMzExOWVjMGY2NWRlYmY1NTU4YTE3ZmI2ZDE0YzY3NmEwYzdkNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2NhMzQ3OTEzY2VkMzZjYjhmNWNmOTlkY2U2YjYwZWVjOWZlM2VjNmQzMTY5MGFjNjNkMTNiNTlkMGVkNDBhMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ3ZDEzMDRhYmFmZWFmNWYxY2VkZDA4NTg2N2JjZmNhMWFkMTgwMDRiMDEyZmUxZTQxZDgwODY3ODRmODhmYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGY3YjQwZmJhMzU2MGEzMGY0NzVhMGM2MDdiMWI2NWY1NjFmNjllMWExMjgxMjZjNzkxNzc5Nzc4YWM0ZWZlNyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ff528ffc8ed146a9b85cbe32888427e8",
+      "statement": "When a run ends, its sandbox processes are killed and its bridge and sandbox are closed, whatever the outcome.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L389-L399",
+          "version": "repo-lines-v1:sha256:b3c19be66f9a3726bf2bdcbbb34e290dce534aed0108054fe86ce6586a8c3b60:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM3Mjc2ZDUyN2MzZDkwNmFkYzlhNWVkNWJjMjE4ZjZhMDVjN2E5ZjgxMDk4MDA4ZjU1Y2FmY2MzZmZiMDRmYzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxODYyZTJmZWI4YmJjYmM3Y2NhNmYxMGE4NTAzMDJhNTJjY2EyM2IwOTE0NjdiMzljMDcyOGY3OGE4OTU4MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZjMWMwMmZkNDQ4ODQ1MWUzNDJmZDU4MDk1ZDZiZTQ1MTY1YmQxOWRjNjI0Zjg0MjYxYWNiMzM2ZjRmNzAyNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2NWRhOGQyNzZjYzk2MDNkMzY1MTJhOWE5N2M1YjIyZmQ5MzRlYzZkMzFmNzM5ZjM4OWRkZGY3NzRkYTU1MDIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

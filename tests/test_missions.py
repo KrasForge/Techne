@@ -134,9 +134,12 @@ def alone(tmp_path, profiles, name, inputs, turns, *, harness=None, attempt="a",
 def test_every_shipped_playbook_passes_lint_and_the_schema(capsys):
     assert main(["playbook", "lint", str(ROOT / "profiles"), "--json"]) == 0
     rows = json.loads(capsys.readouterr().out)
-    assert len(rows) == 6 and all(r["ok"] for r in rows)
-    for path in (ROOT / "profiles").glob("*.toml"):
-        SCHEMA.validate(tomllib.loads(path.read_text()))
+    files = [tomllib.loads(path.read_text()) for path in (ROOT / "profiles").glob("*.toml")]
+    assert len(rows) == len(files) and all(r["ok"] for r in rows)
+    playbooks = [file for file in files if "playbook_api" in file]  # the others are plain profiles
+    assert {p["name"] for p in playbooks} == set(CATALOGUE)
+    for playbook in playbooks:
+        SCHEMA.validate(playbook)
     assert {p["command"] for p in CATALOGUE.values() if p["command"]} == set(INPUTS)
 
 

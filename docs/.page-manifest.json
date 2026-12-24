@@ -1,0 +1,145 @@
+{
+  "schemaVersion": 1,
+  "pages": {
+    "/docs/architecture/agent-run.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:f725d51de21c39814e511be20dca10982bd6e5a5e388ce51a13918b2a2cd3455",
+      "completedBy": "claude-code",
+      "completedRunId": "6b007f7e-87cb-4fee-8b54-14842f70876d"
+    },
+    "/docs/architecture/overview.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:d8d67c6525d75a3834fe33d674534910397391bac3f19aa9995617aed562cd6d",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/architecture/worker-lifecycle.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:d74cab1b7256268aa0a6550cf209ee91581f85039e5a0a5b14dfd0ae430f72d1",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/capabilities/delegation.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:8fbbe50829766638ac62453f1d9ced53a97628ddda3e53ef1639d7cc05187f75",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/capabilities/mcp-bridge.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:06ecd9b7dc616508805f4e081938aa61bb3a69bccf0c01ad0d39e8184769c54a",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/capabilities/profiles-and-playbooks.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:73139bab90791e89622b30037d696f0387bf9e20ff5ee9b99554a0449cc88210",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/context/large-results.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:5f5fb10953c829b80aee239e51c2f48446b9a55f78dcd6cefb9a9e17bb1b44bb",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/context/prompt-and-providers.md": {
+      "pageVersion": "sha256:7d1c6228edb7d62f09ae338bb8469a2fc4aa609c978ca084c7e2e4cb1d8e7ec1",
+      "completedBy": "claude-code",
+      "completedRunId": "01293961-f418-44fe-9e20-c83c93d6620c",
+      "gitHead": "3a15420478bfcb77a7efdf639ac73908e06f0e17",
+      "sourceFingerprint": "sha256:9348e05ff63608ea9991ee92222a9b67dd84e915b95068c0c5ffa9eaa363de38"
+    },
+    "/docs/operations/deployment.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:3496dec0dfcbafe63fa9eee5b2830c3b3bb75a935cb2b2eb987f9fcc7d4da5cb",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/operations/local-runs.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:87b920a5719c2f49ff95b287619a6aa593ff50026b4dade7f3cd2d4b1892f49d",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/operations/metrics-and-cost.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:a29b4466d8a3372758adc8104fbf6bd44488a715d68e32f869484666602d06da",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/planes/capture.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:264f5f6f3395f2b5bf46339f493c716a94a35ccfeb45c813ff9f402b047edbac",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/planes/compose.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:abe882804af9171dcd264d3eaec2d063ea337512d6c7313a2f5bf7927f3619d1",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/planes/model-weights.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:445134435be1d49fd58a934fa3d8ae0eb708daf7ab42955d8060366649277af6",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/planes/simulation.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:2d2c4450905318862346496ae939cf9bee6bbafec716141dcfb057aaf2f557ff",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/quickstart.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:eb0e6537863eb814579b1ea62b62c8c3a68648b0277d9a96425e1b70e94796a0",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/security/authority-and-fence.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:0f10109d39badc3fa2ba9832ef27662b68697860cbb865f4833f828021d8e10e",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/security/sandbox-and-secrets.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:aeaeb74384a6bcc55ee8db023e2d12f98d59fc524d3e4490f95230915a55b30a",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/state/checkpoints-and-ledger.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:350443fdc1757b34ba1dc6ec5aa11b6e90b276d0a5148e03ec0790adb7580c88",
+      "completedBy": "claude-code",
+      "completedRunId": "0477fac4-71b0-4484-bb40-8661bf678a69"
+    },
+    "/docs/testing/tests-and-gates.md": {
+      "gitHead": "617f73c30316d3930b8c93a2ee213d82df5cfb56",
+      "sourceFingerprint": "sha256:4bcf81d31da8618b224d8d21758e5eb50f0412af4b6df0f6f1c787fd7667e834",
+      "pageVersion": "sha256:3ea966d84172ea44268c2136caf6160acb2589706c96e7cbbaeed1fdfb892964",
+      "completedBy": "claude-code",
+      "completedRunId": "6b007f7e-87cb-4fee-8b54-14842f70876d"
+    }
+  }
+}

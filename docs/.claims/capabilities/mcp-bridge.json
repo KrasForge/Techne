@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:06ecd9b7dc616508805f4e081938aa61bb3a69bccf0c01ad0d39e8184769c54a",
+  "claims": [
+    {
+      "id": "claim_a7c97f2b4afd4c2aab88c7d75b122937",
+      "statement": "The tool list presented to the model is a fixed set of nine schemas.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/tools.py#L35-L67",
+          "version": "repo-lines-v1:sha256:0898391c51c9e9b897c9c2a9b8daee5e13de83a00fefae246bd7db2db7ab79ad:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2ZDg1Njc5N2Q5OTc0YWEzMTkxMTM3M2QxMzYyZDQwYTAwMWRhNGZiZTA0NTg2MTM2MWJjYWM5NjhlYjIxYzgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE2M2FhZTM5YWQ1OWZhZjMyZDNhMDQ1OGI4OTM0NmU4ZTg4ZTkxZmRkNDA0NTQwM2E4OGEwNjdlYjU2Mjk5NjMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjZGE5ZWI0NDIxMmZhMWRiYzU5NjkzOTljYTZlMmQ4MGU5NjcwNzJhYzU3NTEwZTRlMmMwOTEzN2M5MDVkN2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4YWU0ZTAwMjU4NWNjZmQzNjIzZWRmZTYyNzQ3N2Y3ZWQ1MjY4YjBiNmRhZjU5NzA5N2Q0ZDIwMWNmZDFjNjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b157177e6f3b44c4b849cd4752483a46",
+      "statement": "invoke checks argument types, the grant, the phase and the server name, in that order, and then the fence, before it opens a connection.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/bridge.py#L249-L259",
+          "version": "repo-lines-v1:sha256:62df05c951f24280b8c973fd062c80cd00ae9dda4bd19bd7d1bbf74b0308b90e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRjMTAxMGNmZmYyMmZkNzZlZWEwNGEwZTA0ZGM4NTk5YWQ4MWRlZjA4NmFkYzlkNDA2OWUxZTFmY2YwNjY0YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUyNmRkNmRmNTc4NTk1YTM1NGU5YmYyZjdmMzA0YzE2NjMzMmEzOTE5ZDM2NjhjMDNhNjAyNGIyNWFjMTNjNWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5OGIzNzMyMjExZTU2YjM2M2Y1YjI1YzI3Y2RkMjZiMjdiMGMxMWJkMzAxYWIyYzdiYTIxMDQ5YjMwNWI3NTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhYWUyNzA3MDUwYTllNGU4OTNiNDUwZWIyYzE1NTYzZjE4NGU3NTQzZGRhN2Q1YmRiYTMzMDkxOWVhZmEyOWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_61139be1ffe146ec89dd4f9043bad871",
+      "statement": "Discovery queries servers concurrently, returns at most eight rows and lists servers that did not answer as unavailable.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/bridge.py#L279-L301",
+          "version": "repo-lines-v1:sha256:42b166808ce5b5533ba7e8e0078879546a55426b7ebc44650ebbc641b1952495:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiODIxMTk1ZmY0ZmVjZjg3YjQ0YmYxMzIyN2U2MTBkYjgwNzk2MmMwZmQ1YjBmMGNhZDU5ZjQ2NjFhOTA5MTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc3MmY5Njk1Yzc0NjdjNzQ3NzNjOWNlN2ZjNDI5YzVkMGQwZTQ4N2YzYzUxZDE1ZDY2NjhhM2QyNDA3MmJiOTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU3Yzg5ZDIxNjEzODYxNzcyMzA2NjlhOTU1MmQxN2U2NjYzZTMxZjhkNTVlYTA3NDc4MGRlY2QzMDA1YjNiMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwYTE3OWIzYmUyYThmYWMzNTRiNzBhOGNmZjZhNjgyMDJhMTRmM2FjZWM2NjAxNjU5YmRmODllYmI2OTc5YjMifQ"
+        },
+        {
+          "resource": "repo://src/praxis_harness/bridge.py#L33-L33",
+          "version": "repo-lines-v1:sha256:7077ba07a98631d4cf8d664aaeebf3331fe300e543803262d03d48be172391d5:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzA3N2JhMDdhOTg2MzFkNGNmOGQ2NjRhYWVlYmYzMzMxZmUzMDBlNTQzODAzMjYyZDAzZDQ4YmUxNzIzOTFkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzA3N2JhMDdhOTg2MzFkNGNmOGQ2NjRhYWVlYmYzMzMxZmUzMDBlNTQzODAzMjYyZDAzZDQ4YmUxNzIzOTFkNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjcxMWU1ODA2ZTllODY4MjYxYTZhZWU1YjQxZGFlZjVkY2M4ZjdiZTVlZjJmNjgyZGQwMDdkMjgyNmUwODc1ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjc5NTFlMjI3OWRhOTYzMDAwNzAwZTk2MDBlMzQ4NTIyYzUzNzJkODU0OWQwYTIxZjBmZmZjOGYxZDIyYWIxMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a1056ce7a0d4413a846ed05f01287502",
+      "statement": "A connection that is not ready within 20 seconds is cancelled and reported as server_unavailable.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/bridge.py#L187-L192",
+          "version": "repo-lines-v1:sha256:1bbb771631e9534be2c7df0d3c447978aa5a4ac7b3f13bea1955ee20bec43253:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjU2OWNiMDkyODBlZTA3ODE5NDVlNDhkNDA0MWJkMmRmYWFlNjkxYWQyZWFiZjVkM2NiYTA4NDZjNzIxNmNhYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWViODIyMjE2ZDYwZWE2MzE4OTg3MGRmOTUyMDBkZWMzMDZhZDFhOGRiN2MzYTBiMTgzODE5ZGM3OTMyODRmYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTU4MDFkNmVjOTlhMmNiMjBlMmM5OGI5MjcyMjI4NWMxMzc2YjkwMzgxMTY4Y2IwZDBiODBkMjY0ZTRjYzBkMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDUxYzRmODQyZDk1NjRmZWQ3MmQ5ZDczYzFmZGZhODdiMTE5NGMwZDJmNGY4NzBlMDBmMTRjZjE3NmNjN2VlNiJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/bridge.py#L34-L34",
+          "version": "repo-lines-v1:sha256:caf0ee70477f34b78aaaef5656dd3bc33a646394e6239a6de293d39173a02814:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2FmMGVlNzA0NzdmMzRiNzhhYWFlZjU2NTZkZDNiYzMzYTY0NjM5NGU2MjM5YTZkZTI5M2QzOTE3M2EwMjgxNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2FmMGVlNzA0NzdmMzRiNzhhYWFlZjU2NTZkZDNiYzMzYTY0NjM5NGU2MjM5YTZkZTI5M2QzOTE3M2EwMjgxNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDZkZmM3MGZhMDBkNmE0NWYxOWU0MThjNDNlZTJiMWUxMGE1YTA1MTFiYjk5NjNhYWZhZGFlMzBjOWYwOGM0MyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWEzZDRiOGRjNDljMzA5ZDEzMzkyODAxMGUzNDI5MDYzMjYxNDdkMzQ4YzExYmIzYTI1YTY4MzJhYTY5OTI5YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b4cff22c78684609b7801f1244b4553a",
+      "statement": "The {workspace} argument of a stdio connector is replaced by the run's directory and may not be the program.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/bridge.py#L162-L166",
+          "version": "repo-lines-v1:sha256:785cd4900c8fec9154935c6d51eb98311b81e3bb29734fa22ab5b188e359127e:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2ZmNjZmMzg4N2RmZGE0ZmZjZDZiYTljMDAxYTIxZTdkMGU2YTk4YWJmOTUzOGIxNzczNzY0MTU2Y2VkMjhhZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzAwMzczMmE4ZDQ3ZjI1NzA2OGMyYzFmMTJkMmIyZDBhZDU1NWQ0OTI3ODkzYTgyNzAzZTdkNjZkM2YwZWMyYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmFjZmM0MGE3YWU4OWU3MmM4NjVlZGEzZWNiYzJiMDhiZWM0ZTljOTQzNGViN2NkNWQ1ZjkyZDM4OWJiOTdjOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDllZDE0MjkyNDk0ZTZmNDM4MDdhMDIyNjliYWM5MDdhYmRjNTg3NGQxOGU3YzQ0MWNlMjQ4OWRiMDVmMWExMSJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/bridge.py#L71-L72",
+          "version": "repo-lines-v1:sha256:d043dce5d73332d5a999636af106e2190016ec275a677891f63d30996888ec9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjI3YjEyODE1YjY0ZDRlYmNkY2UzZmNjODkxNzdlNDQ0YzRiNmVkNGJkODJiNjU3NWQyOGYyNTU5Mzc0ZjIxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWU3YzIzOWUwOGViMzYzYzc3YzkzMGRiMmM2MjIzNDNkZmI0Nzc2YTcxOTQ2MzhmZjcxZjdmNDY3NDI5ZjUwOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDUwNTdhZmU2MTNjM2FjZTI5Y2Q3NTQzNTVkMjkzNDk0MmQ4MDdiYjBlN2ZiNWQ3NWI4NGNjZTU4MDg3ZDhmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDc4OGE0YTZmMWQ3Yzk1NGNmYTUyN2ViNjVjN2Q0NWYxNDMzYjMwNDg2NzI4NTM3ZGM2ZWUwNDc5OWY1OTMzZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d96a5d901857436d871988216be51e80",
+      "statement": "A call whose connection ends first fails with server_connection_lost.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/bridge.py#L196-L213",
+          "version": "repo-lines-v1:sha256:8c6cc6977d8fc4db27ca52b7e5d05ad21c92efaadba788302702fc4e2ab8c0df:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxZjc0ZDc2ZDc3MzcwYTZkNzRkNTg5OTIyMTU2NmU0YzRkOGExMmVkNWMzNWYzOTUyMTFmMDVjNmMxOTM1NzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZmQwOGIzMGE2ZDI0ZDlhMDY2YThjOWJhNTA0M2ZiOTBhOWY0N2E4MGJlNjJlYThlMDAwNWVjMjc2NGRmYmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1MWM0Zjg0MmQ5NTY0ZmVkNzJkOWQ3M2MxZmRmYTg3YjExOTRjMGQyZjRmODcwZTAwZjE0Y2YxNzZjYzdlZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJkNTkzNDRmMTQwOWIxMGFiY2Y5ZjQ3OTk0MmFmZjAyMDcyMzdiOTMyYzFkOTU4NjBkNTJjMmNkZjlkNjM2OGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cfda478e575944c6a35771b434547c31",
+      "statement": "Each connection is opened and closed by a task of its own because the SDK's transports must be left in the task that entered them.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/bridge.py#L153-L176",
+          "version": "repo-lines-v1:sha256:e5ddc2fe67c27f7219ed99d674832f6d8d2e9aa3c9def613fa6036e9ea7fb9b1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIzZTU5MjZkZTRhZmRkMjQ4YzExZTY5NDhjM2NkOWY1NmIwZTQ3OGZmMDhhYjhkMGE5MzhkNzAxZGQ3OWQ2OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxNjFjZTliMTJjOGMxZGQwOWU3MTcwMWUzNzU3Mjk3OGU1MWU3YTQ3ZDA4ZDAwYzEwM2JkODE2NmU3NTFjNzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5MDNhYTQ4MWI4YWRhYWNiNWRlNWJkMmFiZjQ4NTZkYThhYzlmZWFmMTUxODA0MzdlOGJjNTVmMmRkODNiYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0OTljMjNjNDlmNzkwNTQxZmI2ZDBhMzhmYmI3NDNlMDZlNDE3MmZkOGI3NWVhZjJkODQ2NTUxMjJmNjk3ZGEifQ"
+        },
+        {
+          "resource": "repo://src/praxis_harness/bridge.py#L97-L104",
+          "version": "repo-lines-v1:sha256:6ea2af742c96c6bb2e6773e1b5ceb799bfcb36b4761a4bec909779f97325c54c:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZmYmFlMGI5MWQ0NGZjMGQ0OWY1ZGU2OTFkYTZmYzQzMWYyNjAxMzRiZjczMWUwZTIxZjc2NDgwOTQzMzRjYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmUxYmJmYzk3Y2NjYWZjOGQ2ZDY4MzA1YjdkMGU0NzBlOWEzZTI4MTJlODU0MWYxMjMxZTE5MjE5ZGFmZjQxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNzU5ZjFkZDllZmFmMzY2MGMwOGFkZGZlNWE0OWZkYjkyZTgxYTg4MzRiODc5NWRlMGIwZTc0ZjFmZmQyNWRiMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTI0MTc2MWRjYjE4NmE2M2MwN2ZiZjQ3MTkyN2UwMTFmYjQzNjQ5MzVkNmZlZTIwNDBjOTg3NWM1MWE2YjBmNyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

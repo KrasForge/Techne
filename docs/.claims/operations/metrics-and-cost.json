@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a29b4466d8a3372758adc8104fbf6bd44488a715d68e32f869484666602d06da",
+  "claims": [
+    {
+      "id": "claim_c4cd62d09b4847bf9291afb39faf0564",
+      "statement": "Limits from several sources combine to the smallest value of each.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L245-L247",
+          "version": "repo-lines-v1:sha256:ed167122f349d96bca6948a5bdd6a06fc816284b8f95e0bdeea12a4ba2cec6ea:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzJkMzE4ZDQxNWUyMzEyOTQxMDM3ZmIxYTdlNDIwYzVlNzQwYjMzYTY2NWNkNjRjMWY3OTIyODE5YTQyNDVjZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjZkYjE4NjAzMTIxNjM3MjY1NmQ2NDE3MTA3YWRlNjhhYzczZGE5YjkzM2RhZjI3NjgwNDdmYzNmNTYxNTg4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2Y3MmFiOWFhZTM0ZmE4OGZlYmZhNmQ2MDZmN2EyNjkzOWIwYmI2NWZlODUzYjhkMDQwZjZhNzExMWM3Yzg2NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDRiMTgzMTdjZDc4Zjc3YzRjZjBjY2NhMmY0MDNkMTRiZDczOWVlZmQ5MGNmNDc1NzRkOTJlOTM3YzM3MjFiYyJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/limits.py#L38-L41",
+          "version": "repo-lines-v1:sha256:fc0140287ba8a3366e7c79ae4d519cafba42f8dfa3ed2af6cbef29fc04bdfb69:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzZiZTI4ZDRjNmQ0MDhlZGJlNTI1OGU2NzI5YThiNmE0ZDcwZTVjNzczNmQwZjRkZmZlOWZjM2U5NTQ3NDY0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjliYzBiYjlkODU3ODk5OTI5Y2ZhNjk5ZDlmNzUwOTA4YjA1Y2EzMTVkZmViOTIyZjIwODA5YTNhNzBjNTBjMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYTVlY2I3ODM1ZGQxM2JmNDBjNDBjYjdkYTU3NzhlMjgwOTVmYzAyYjMyY2FiNjc2ZDhlZTk4NWEzNDA3NDk4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWU0MmFmNWEwZjlmNTkyZWZkZDJlMWNlMjEwMzg5MmNhNjYzMDhkYjI0YWQ3Y2MxZWViNTUxODI0Mzg2YTQ5NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_60ad82613843478b818c5cb614c310b0",
+      "statement": "The input token ceiling stops a run when another request of the last size would exceed it, while the cost ceiling is compared with what was already spent.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/limits.py#L65-L75",
+          "version": "repo-lines-v1:sha256:3ed0b499e9c84d51cbb25b9c2c78af49d435ae6957a9a85a4f5de80d7b2bce07:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlYzYxYTI4NDg3MzA0MzE4MzRkMDUwNTY1ODBmMjc5NzRkZTFkOWQ0YWM4MmZiYTc1OTMwN2MyOTEyMjViYTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlN2M5NTdiY2I0NGZiNjczYzk4YjAwNTBhNzVkMzgwODJkYjgxZDkxOGRlMzEzYTNmMDdjMTIzNTMwNmQ3ZWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA2MjcwZGZhNTczNDZhMzlmZjMzMWJiOGEzNjRlNjBmYTgzMGU3OTM4OGE2MjIwODhjZmNjOWU1NTRkNDhjN2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlYjE0MGY2ZDdjNGYxODUzMjY0ODcwYWNjYmYwOTBjZDRhY2RlMmM0N2Q4ZjY0NDBlMjA4OWYxMTQzY2ViNGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0f963c34aa794b81aed29ee0f5f40980",
+      "statement": "Prices are USD per million tokens, with separate rates for cache reads and writes.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/routing.py#L39-L51",
+          "version": "repo-lines-v1:sha256:bf7a4a85b683280776548672c354c27fff75d68c04b6a4fbfc6b606ac11271e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2OWExMzk3NWMyNTZlYzgzMjBlMjAxNjA4M2M5NmRmNjM3Y2EzZDM1YmViZGUyMzE0YmVlM2E0NzExYjU2Y2EiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1ZjI3ZmI3NGYzYmFiZDA0NzQ5NDY4MTk0NmI4Yzg0Y2YyOWNmNzlkZjFhNjE1ZmIxZDk5YzhlMjE5Mjc5MDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1M2FmMzA3YmUzMWQ5NGM0YTgxNWI2MWI0Mzg0OTYzY2RmYThlMGVhYzNmMjQ1Yjk4NDM3ZTE3ZGEzMWU1MDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQxODEyODc5ZTFhNjRjZDFmY2M4ZmE3NjlkZDFjNzE5NDViODkyYWNhMmY2Y2ZhMDc3ZTVjYTA2MGEwYWQ2ZjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fbf1ca95ddcf4cfd81c74c890469877b",
+      "statement": "The cost per verified commit divides all model spending by the number of verified runs, and each process is counted once.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/metrics.py#L53-L65",
+          "version": "repo-lines-v1:sha256:b08db57cf78457cb9e2b5afab1850c3ec83eaa39fd14b997d0db48cd92dd2a08:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkZWZiOTExYzViNmM0M2JkYjBlZjQzOTk1ODQ4ZTgyNjg2MWVjNzQzMGRkMmQ4NDAxMTVhZGNhN2QxODlmOGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiZjZlODE0ZTc5MjcyNmExMzc5Y2FhNmQ3MGU5MTlmY2ZkZjkzZjE3ZDMzYzVlNmE3YjExMGY3OTI5NWIyOGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFjM2I0YzBkNDY3MzIwNWQ0ZmI2ZjExOGU3Mzk3YjcyZTg3ZDAzOTVmYWY2YWFhMjIyMzU3MWQ3OTkyNTZhNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkZTdiNWE1NTM1NzNhODQ3MDgzNGU3YTBjNGJlZTY5NjQ3N2FhZTMzYWU5MjA0MzY0YzM2ZWZhMzY4ZTZiOTIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7725e432c5d3421e8d87d6dd0d18a037",
+      "statement": "Metrics are pushed every 30 seconds to the OTLP endpoint and once more when the exporter closes; failures are logged once.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/metrics.py#L90-L129",
+          "version": "repo-lines-v1:sha256:5cddde4b853383a1a368a01ceca30ee54935e1f0df607f70f54084d92713867c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2YzFmYzI5OGViNGZkYzFjODliNzZjMTI0OWJiNjRjNTFjNDM2Mjg3OTA1MTkwYzcwYjc3MjU0NjI5MjUyYmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlMTE4OTI0MGQ2ZjkwN2UwMjg3NjY5ZGY3MzZmMjU0MzFiZjhhNTU0ZmYzNmNjMjYzYmY1NWJkYmUzZTc3NDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmNDlkYTM2NTQ0YjRhMWNjMTJkNWI0ZjlhYWM2NTViM2NjYjg1YjA2NWE5NjI5ZTMwNjg2YjU2ZDgyNmU4OTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6500c8c1d3174275a5e6651feb70713f",
+      "statement": "Offline replay ranks by approval rate, then mean cost, then cache-hit ratio, and counts runs without a verdict as not approved.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/telemetry.py#L107-L139",
+          "version": "repo-lines-v1:sha256:fa3ac2e0c6d54e6ef94716ee9d25150488617d076ff6a6df33f440aab1c0c168:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZTcxY2IzNDU5OTA2YWFkNzAzMDI3Nzk1Y2MxN2ZkM2E4NWNlYWIxZWViMWY4YjQzOWI3OTIxNGI3MGVkMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhhYTNmYmRmYmE0MmQxMGY0ZDdjMTViNTY1YjNlOWVjNTYzZTFkM2MyMDBlZDM3MzU5NWUzYThiZGExN2QxYjgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzMWJiNWYxMmI1ODljMzEwZTdiNDNlMjhlZDg4YWY0ZDdjY2ZkMjU3NmUyOWYxYzQyYmU4Mzg0YjA4NjZjYTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4ZTJkZmNmZGJhMjNkODBkMWUzNjZmMThhOWU4MzQ0YjAzMDA4NDgzNGYwZTMxOTUyYmMxMzI2MjZlODZmNGQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

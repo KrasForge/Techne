@@ -28,5 +28,38 @@ jobs:
         shell: bash
         run: |
           set -o pipefail   # without it the pipe into tee hides a failing pytest exit code
-          uv run pytest -q -rs -m "not live" | tee pytest.log
+          uv run pytest -q -rs -m "not live and not laplace" | tee pytest.log
+          ! grep -q "SKIPPED" pytest.log
+
+  # Laplace records programs in QEMU; the runner's KVM makes that take seconds instead of minutes.
+  phase4-gate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: KrasForge/Laplace
+          ref: 2e94c4eb5385ba5e3f6a91357b340ad87ce54ff6
+          path: laplace
+          persist-credentials: false
+      - name: Bubblewrap, QEMU, gdb and what builds Laplace
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y bubblewrap nasm musl-tools qemu-system-x86 gdb
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          sudo chmod 666 /dev/kvm
+      - run: make -C laplace
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+      - run: uv sync --locked
+      - name: A native bug is found, repaired, checked and published
+        shell: bash
+        env:
+          LAPLACE_DIR: ${{ github.workspace }}/laplace
+          QEMU_ACCEL: kvm
+        run: |
+          set -o pipefail
+          uv run pytest -q -rs -m laplace --durations=0 | tee pytest.log
           ! grep -q "SKIPPED" pytest.log

@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0f10109d39badc3fa2ba9832ef27662b68697860cbb865f4833f828021d8e10e",
+  "claims": [
+    {
+      "id": "claim_f3a61a2dbe064a9c888911b9471326b8",
+      "statement": "A dispatch without a grant view gives no grants, and a malformed view is refused.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/authority.py#L22-L30",
+          "version": "repo-lines-v1:sha256:a1abc60f52dbdae78839838520fd81fce1297db1b09b188cc65f172bcd414a00:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODIwYjQ1M2Y1ZTBjOTJkNWY2YzI1MWE1ZWExOTYwZDcyZjNiZDA3OTU2YWU4NTdkYTIwZTMxYTg4YzU1OTY5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWU5NmIxMDhiYWNhYjMwZjA3YWU5MGU1Y2FiNWJmZWYxYWNmM2M3MTdiMWVjYzcyM2Q0ZTc1OWE2Y2EwMDE4ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmNhYjgxYzk4MWVmZDIyMmE1ODgwMGYzOTcxMDgzNjgwOGE2NGRhNTE5OGE3M2MxMTllYWU1YTQxYzM5N2NiZCJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L232-L235",
+          "version": "repo-lines-v1:sha256:a9e92708418716a94d992aa724b1d982e6faef33bc0e258ac186803ed0dbf981:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjU2OWNiMDkyODBlZTA3ODE5NDVlNDhkNDA0MWJkMmRmYWFlNjkxYWQyZWFiZjVkM2NiYTA4NDZjNzIxNmNhYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTAzYjg3MjE5YmI2MDNkMDM3NTE0YTI1M2U0MDI3MmYyNjVmYWEwODllMWE1NjBmMGVjMDIwYzRmYmNlODMxZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDk3OTVlYzljM2VkZGZmZTQ0OWJhZjQ4ZGQwZDM0OTBiNGM5OTBhYmRlNWI0Yjg3ZmU2OTUxNTEyOTU0Nzg5NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI1MTYxYjNhZDIyNTU4YmYyZGQ5NGZkYzZlZjAwNzE1YWRiOTQ4MGRmNzBlNjI4MWM3MjQwMjQxMDA0NDJiYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_c55543d686b04afa9da10ccebf59e435",
+      "statement": "MCP tools can be granted as executor scopes or as mcp call scopes, and an mcp scope that names only a server matches nothing.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/authority.py#L50-L60",
+          "version": "repo-lines-v1:sha256:f59ea0d2b67c0cbe6970a599ce11263b4479119afe975ca4b2dcc5cb744f21e5:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzZDAwY2YyNzA5NjRkNDRhMTNkZmFjODc1MmIwOWZjYzQzNWIwZjE5YjMxNmFiY2Y4MWE3YWE2NGJiMTIyZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU1NWViNTQyYjVjYWNiNzlmMDFkNWE0MmY1N2RmYmNiYjFkYThmZmU4MjdmZWM4NzgzNmNhNTNkOWJjZmExZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE3YzQxYjE1ODI5MmJhY2Y2MzM1MTk3NDc3MjU0Zjc2ZjJhNjJkMDM3MWY3NDVhYWJmYmY3ODk3NWZiYzFhNjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkNTVjODQ3YjJmYTA3MTk1ZTcxN2I2OWQ3YmI3YWYzNmIwZmJkNDU1NmMwZmIyZmU0ZmFlMjViZTc4ODkzZDQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_263a5ab7d7ad4854b7e45eed3f0c06a1",
+      "statement": "A tool must be allowed by the grants and, when a profile applies, by the profile's scopes as well.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/authority.py#L62-L64",
+          "version": "repo-lines-v1:sha256:2ebeb312aac8dfb0e34a5358d959fa5498770cdab5b169d96d7c68f173f52eb5:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTJhMjU2ODZmMmJhNzNiNzQ0MTRlMTRlNjc3ZGM0NTcwMTFiZWFjODI4YmZkYjAwNTA5NDhhY2UwZDU0Y2IxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODllY2M5NWNjZDAxNTRhYTRlNzQ4YzhiNTRhYjlkNjE5MmQ3NzM2YmRjNmMzNDNiYmZhMzc3MzYyMTUzZWNmNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGJjN2UwZjgwNzZiMGUyOTI3MDBkMGNlNDdjMjA3NDBiYmRmOGE4OTJmYzc0NjczMGZmZjEwNDAwNjJhYjVhNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDE4MjdiMWQ2N2FjMGUxNTAyYzEwZmFkMjc3NzQyZGE2ODA2Y2NhNTBjNmUyMjc1OGU5NzU4ZWIzNTliY2UyZiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_90ecbf985c774e3da43e99871fcce48c",
+      "statement": "Only an unrestricted network:connect grant opens the whole network; grants for single hosts are reached through the egress proxy.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/authority.py#L35-L45",
+          "version": "repo-lines-v1:sha256:ea01f1833c546da45694d361db189cbc3cb9598dd5299d009cebabb5719f5be3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY0MDM1OWI3MzJlOTk5OTA2Mjg0M2RkYzNmMGNmMThhMTE4N2QzMTNhZDMwMmMwMjg5NmQwMWJiZDcwYzkyZTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3Y2ViYzg5ZDlmNmQ4YzIzNDUyZDcyODlhYzA0MzE2ZjYwYTUyOGRiYzE3NmIwMjM5YzYwYWRlMjg5ZWI5YTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNmNjUxNGEyYjQ3OGFlMDcxNGFiNmU2NjU3OTkxYzM2ZGU3OGIzNDA5YzBhZTExMTE2NTE5N2IxMzc4MjIwMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3NDIxOWE2Y2I0MTM4YzkzYzAzOWU4ODYyYmM0YWQzZTMyYzg5NzM2M2M0ODBjNTFmYzliOWYzYmM3ZTQ1MTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_af193ad0e0da4260ada2402ac7c56ff6",
+      "statement": "Revoking the fence is permanent and notifies its listeners synchronously.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/fence.py#L12-L46",
+          "version": "repo-lines-v1:sha256:f22cb40657bf75e39245a7b881d007f75cbf7b495898f8aaec9f23759123fb26:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1OTlkMTdjMjk0MGI1YmU1OWU0Y2VmMWU2N2RkODg0MGU5M2IwNzhiYjc3ZGFiYTljNWRmZWIxZjQ0OTAzMDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljYWEzNmIyMjU2OTE0NThhMzczN2YwMDY1NmY0ZWFlYWJkZmE2ZWNjNmFhMGFlZWVlYzk1ZTViMWI0ZTkwNDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2MWYxOWZiYzJhOTQwNTcwM2UyY2Q1MjZlOWE4OTVlYTQ4Nzg3NmU3MjJjMmFiYjkwNDc1MDZhMzE5MjcwMGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_761d84824ad74c08895ac1a1d392eb17",
+      "statement": "On revocation the executor aborts every running attempt.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L632-L641",
+          "version": "repo-lines-v1:sha256:f15ef6ef00b7b0cf49c2ee6baf64add24b42a944bdbc870bd9bff720ad8abab8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2NjA2NjM3NGEyYTY2ZmUzM2Y4Njk2MDA4OGFlOTUyZTgyNGIyYjdhN2Y5ZGU5Y2ViMjFiNWU5YmRiZWVmZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiZDE4NjE5YjQ2YjkxYTFiMWU4ZGZkODZmYWJlNDc1ZTVkZDYxMTE3ZWYwNDU1ODI2NmRiNjU5N2M1Y2JkZmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMxZDJmMjFkOTNlNDc3NTE1YjQ1YTY0ODUzNmRiYzFjYjAyYjFjNzY2YTJiODViMWUwZmZiOTVlYmY1ZDhlNDYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRlNjc1NDA1MzJhMjM0YTM4MjU5NzU4YzY2ZTI0ZTMxMDE0OWZjZjEwNGZhM2IwNjlhZDY1ZGY5M2M4MGQwYjEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

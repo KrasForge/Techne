@@ -10,18 +10,22 @@ scopes = [
     "laplace/where", "laplace/list_checkpoints", "laplace/list_processes", "laplace/rewind_to",
     "laplace/reverse_step", "laplace/step_forward", "laplace/reverse_stepi", "laplace/stepi",
     "laplace/read_memory", "laplace/get_registers", "laplace/watch_last_write", "laplace/verify_replay",
+    "laplace/load_bundle", "laplace/continue_reverse", "laplace/inspect_backtrace", "laplace/read_memory_and_regs",
+    "laplace/evaluate", "laplace/verify_bundle_determinism",
     "logos/run_z3_check", "logos/run_model_check", "logos/read_result",
 ]
 
 [playbook]
 path = "playbooks/root-cause-debugger.md"
-sha256 = "f20e94ad96ce7086796f41f254caae6765b03e02d3fe01a08198648fc4ad7bee"
+sha256 = "cfed518de0637f15c77ee6c9384b7cd2ccf2d8a31652f860f1157e147fe476a1"
 
 [phases]
 reproduce = [
     "laplace/where", "laplace/list_checkpoints", "laplace/list_processes", "laplace/rewind_to",
     "laplace/reverse_step", "laplace/step_forward", "laplace/reverse_stepi", "laplace/stepi",
     "laplace/read_memory", "laplace/get_registers", "laplace/watch_last_write", "laplace/verify_replay",
+    "laplace/load_bundle", "laplace/continue_reverse", "laplace/inspect_backtrace", "laplace/read_memory_and_regs",
+    "laplace/evaluate", "laplace/verify_bundle_determinism",
 ]
 prove = [
     "laplace/where", "laplace/read_memory", "laplace/get_registers", "logos/run_z3_check",
