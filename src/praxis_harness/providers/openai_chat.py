@@ -18,8 +18,9 @@ class OpenAIChatModel(StreamingModel):
 
     def encode(self, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]) -> tuple[Any, list[Any]]:
         head = {"model": self.model, self.max_tokens_field: self.max_tokens,
-                "tools": [{"type": "function", "function": {"name": t["name"], "description": t["description"],
-                                                            "parameters": t["input_schema"]}} for t in tools],
+                **({"tools": [{"type": "function", "function": {
+                    "name": t["name"], "description": t["description"], "parameters": t["input_schema"]}}
+                    for t in tools]} if tools else {}),  # an empty list is refused
                 "system": {"role": "system", "content": system}}
         encoded: list[dict[str, Any]] = []
         for message in messages:

@@ -1,6 +1,8 @@
 # Finds the first wrong write in a Laplace recording and checks the explanation with Logos.
+playbook_api = "v1"
 name = "root-cause-debugger"
 version = "2"
+command = "/autopsy"
 task_class = "root-cause-debugger"
 description = "Finds the first wrong write in a Laplace recording and checks the explanation with Logos."
 first_phase = "reproduce"
@@ -34,3 +36,35 @@ prove = [
 input_tokens = 6000000
 wall_seconds = 7200
 unproductive_turns = 6
+
+[result]
+path = "results/root-cause-debugger.json"
+sha256 = "a43ff56e3ca458fe98e103d7bcc6254c64e5a6fdd95e36c7bc4790ba626a1333"
+
+[inputs.failure]
+type = "string"
+description = "What went wrong, and where it was seen"
+
+[inputs.recording]
+type = "string"
+description = "The Laplace recording, if there is more than one"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 600000
+cost_usd = 2.0
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 3000000
+cost_usd = 9.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 20.0
+wall_seconds = 7200
+subagents = 6

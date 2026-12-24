@@ -60,10 +60,11 @@ class WorkerConfig:
     secret_hosts: tuple[tuple[str, tuple[str, ...]], ...] = ()
     limits: Limits = Limits()
     profiles_dir: Path | None = None
+    catalogue_token: str | None = None
 
     def scrubber(self) -> SecretScrubber:
         """Knows every credential of this worker, so none of them can reach a transcript or a log."""
-        return SecretScrubber(s for s in (self.registry_token, self.kernel_token, *(p.api_key for p in self.providers),
+        return SecretScrubber(s for s in (self.registry_token, self.kernel_token, self.catalogue_token, *(p.api_key for p in self.providers),
                                           *(c.bearer for c in self.connectors)) if s)
 
 
@@ -88,6 +89,10 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
         if not isinstance(variable, str) or not env.get(variable):
             raise ValueError(f"{name}_env must name a set environment variable")
         secrets[name] = env[variable]
+    catalogue_env = raw.pop("catalogue_token_env", None)
+    if catalogue_env is not None and not standalone and not env.get(catalogue_env):
+        raise ValueError("catalogue_token_env must name a set environment variable")
+    catalogue_token = env.get(catalogue_env) if catalogue_env else None
     connectors = []
     for name, entry in raw.pop("mcp", {}).items():
         entry = dict(entry)
@@ -137,6 +142,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
                         secret_bindings=tuple(sorted(bindings.items())), secret_sources=tuple(sorted(sources.items())),
                         playbooks=playbooks, routes=routes, prices=prices, secret_hosts=tuple(sorted(hosts.items())),
                         limits=limits, profiles_dir=Path(profiles_dir) if profiles_dir else None,
+                        catalogue_token=catalogue_token,
                         **{k: server[k] for k in ("host", "port", "tls_certfile", "tls_keyfile", "tls_client_ca")
                            if k in server})
 
@@ -188,7 +194,7 @@ async def serve(config: WorkerConfig) -> int:
                            secret_bindings=dict(config.secret_bindings),
                            playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices),
                            secret_hosts=dict(config.secret_hosts), scrubber=config.scrubber(), limits=config.limits,
-                           profiles=ProfileLibrary.load(config.profiles_dir))
+                           profiles=ProfileLibrary.load(config.profiles_dir), catalogue_token=config.catalogue_token)
     try:
         registered = await worker.register()
     except TransportError as exc:

@@ -1,8 +1,10 @@
 # Changes a parametric design until its Morphe checks pass, or a building layout until its Chora checks pass.
 # A worker needs only the server it uses. Packing files for fabrication (morphe/verify_and_pack_fabrication)
 # is a release step and left out on purpose. Chora is KrasForge/Chora (`chora serve`).
+playbook_api = "v1"
 name = "hardware-engineer"
-version = "2"
+version = "3"
+command = "/co-design"
 task_class = "hardware-engineer"
 description = "Changes a design until its Morphe checks pass, or a building layout until its Chora checks pass."
 scopes = [
@@ -20,3 +22,33 @@ sha256 = "8dc747f81e7311b28baf0535c78b054638e924f2e2e67e98b9751557f5214236"
 input_tokens = 4000000
 wall_seconds = 7200
 unproductive_turns = 4
+
+[result]
+path = "results/hardware-engineer.json"
+sha256 = "e4a71d12b17a75083618cb865f82643548eb7fd9a9d46a56d84cbd3e78f04eea"
+
+[inputs.project]
+type = "string"
+description = "The Morphe project or the Chora manifest to change"
+
+[inputs.goal]
+type = "string"
+description = "What has to pass, and what must not change"
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 1.0
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 2000000
+cost_usd = 6.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 15.0
+wall_seconds = 7200
+subagents = 4

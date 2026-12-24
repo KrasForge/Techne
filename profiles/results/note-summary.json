@@ -1,0 +1,25 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "summary",
+  "key_points"
+ ],
+ "properties": {
+  "summary": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 2000
+  },
+  "key_points": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 10,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 300
+   }
+  }
+ }
+}

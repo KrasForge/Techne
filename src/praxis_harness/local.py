@@ -170,7 +170,8 @@ async def _drive(config: WorkerConfig, state: Path, run: LocalRun, resume: bool,
                                 RouteTable(dict(config.routes)) if config.routes else None),
         connectors={c.name: c for c in config.connectors}, checkpoints=checkpoints,
         playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices), scrubber=config.scrubber(),
-        metrics=HarnessMetrics(), limits=config.limits, profiles=profiles, keep_artifacts=None, on_step=write_session)
+        metrics=HarnessMetrics(), limits=config.limits, profiles=profiles, keep_artifacts=None, on_step=write_session,
+        unreviewed=True)
     attempt = uuid.uuid4().hex
     harness = {**run.harness, "resume": True} if resume else run.harness
     request = ExecutionRequest(run.process_id, attempt, ProcessSpec(run.objective, "harness", inputs=run.inputs,

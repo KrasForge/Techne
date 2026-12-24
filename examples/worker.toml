@@ -16,6 +16,8 @@ default_model = "anthropic/claude-sonnet-5-5"
 # Specialist profiles: profiles/ in this repository, or this path in the image. A process picks one with
 # metadata.harness.profile = "<name>".
 # profiles_dir = "/usr/share/techne/profiles"
+# A token that opens GET /v1/playbooks, the catalogue of these profiles, and nothing else:
+# catalogue_token_env = "TECHNE_CATALOGUE_TOKEN"
 
 [server]
 host = "127.0.0.1"

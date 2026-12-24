@@ -153,10 +153,21 @@ class TurnLedger:
         for _, kind, body in self.run(process_id):
             if kind == "model":
                 spent.add(body["usage"], body["cost_usd"])
+            elif kind == "reserve":  # handed to a child process, which cannot spend more
+                spent.input_tokens += body.get("input_tokens", 0)
+                spent.cost_usd += body.get("cost_usd", 0.0)
             elif kind == "progress":
                 spent.unproductive_turns = body["unproductive_turns"]
             spent.wall_seconds += body.get("seconds", 0.0)
         return spent
+
+    def subagents(self, process_id: str) -> int:
+        return sum(kind == "reserve" and body["role"] == "lane" for _, kind, body in self.run(process_id))
+
+    def playbook(self, process_id: str) -> str | None:
+        """The digest of the playbook file that the present run started with."""
+        return next((body["playbook"]["digest"] for _, kind, body in self.run(process_id)
+                     if kind == "start" and body.get("playbook")), None)
 
     def session(self, process_id: str) -> dict[str, Any]:
         """The run as one ``techne.session-v2`` document (``schemas/techne.session-v2.json``)."""

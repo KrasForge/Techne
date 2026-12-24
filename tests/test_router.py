@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import shutil
 import sys
 from pathlib import Path
 
@@ -227,10 +228,11 @@ def test_a_profile_is_closed_and_its_playbook_is_pinned(tmp_path):
     (tmp_path / "playbooks").mkdir()
     playbook = tmp_path / "playbooks" / "hardware-engineer.md"
     playbook.write_bytes((ROOT / "profiles" / "playbooks" / "hardware-engineer.md").read_bytes())
+    shutil.copytree(ROOT / "profiles" / "results", tmp_path / "results")
     path = tmp_path / "hardware-engineer.toml"
     path.write_text(source)
     assert load_profile(path).servers == ("chora", "morphe")
-    for old, new in (("morphe/audit_bom", "morphe/*"), ('version = "2"', 'version = "2"\nadmin = true'),
+    for old, new in (("morphe/audit_bom", "morphe/*"), ('version = "3"', 'version = "3"\nadmin = true'),
                      ("playbooks/hardware-engineer.md", "../../etc/passwd"), ("wall_seconds", "wall_clock")):
         path.write_text(source.replace(old, new))
         with pytest.raises(ProfileError, match="invalid_profile"):

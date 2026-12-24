@@ -18,8 +18,9 @@ class GeminiModel(StreamingModel):
 
     def encode(self, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]) -> tuple[Any, list[Any]]:
         head = {"systemInstruction": {"parts": [{"text": system}]},
-                "tools": [{"functionDeclarations": [{"name": t["name"], "description": t["description"],
-                                                     "parametersJsonSchema": t["input_schema"]} for t in tools]}],
+                **({"tools": [{"functionDeclarations": [
+                    {"name": t["name"], "description": t["description"], "parametersJsonSchema": t["input_schema"]}
+                    for t in tools]}]} if tools else {}),
                 "generationConfig": {"maxOutputTokens": self.max_tokens}}
         encoded: list[dict[str, Any]] = []
         for message in messages:
