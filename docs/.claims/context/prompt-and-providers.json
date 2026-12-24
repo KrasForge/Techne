@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:80215af5e7810416d3de5ea90880c8741388e4d87e0e990218a3289cc68220b2",
+  "pageVersion": "sha256:7d1c6228edb7d62f09ae338bb8469a2fc4aa609c978ca084c7e2e4cb1d8e7ec1",
   "claims": [
     {
       "id": "claim_2a8e440f380048f7a96115abc7c08c9f",
@@ -79,10 +79,34 @@
           "version": "repo-lines-v1:sha256:e04069cda32c829497ffda44b61239e0269563edacfea7fa477280b71efe3d07:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0OTkxNjFlNGRmYWVhNDQ0MzEwNzkyNjJmNzg0MjcxZDYyN2U5YmIxYTQwNGYxY2VhYTNlODQ5ZjQ1MmQ3MzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwMzAyYzZlZTViODE3MjZlZTlmZWRlOGIyODlhNzFhNDMxN2U4NjkzNWZiZjVmYjE1YWU1NjcwOGIzMDVhNGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZkOGEzMDQxYTc0YWFmZDY0NWI0ZTQzOTA3MGJlYmVjNjgzY2IzOWFlNTU4YzMyZjY4NzkxZDY3Njg3YjBjZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRiZTE2ODVhMzA4YjU3MGI3NzhiMmEyYWMwYzQwN2E2OTBiOWIxMTkyZjZjM2I5ZDVlMjYwODQ0Y2ZkYzI2NjEifQ"
         }
       ]
+    },
+    {
+      "id": "claim_28895a59790347c2aa1fa38202ba7a26",
+      "statement": "The Gemini driver returns each tool call with the signature it arrived with, which the transcript stores unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L460-L461",
+          "version": "repo-lines-v1:sha256:0615030a0c55c8200f06900fecb467985c6776da546593e3f86880603349ee86:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWY2MWJlZjQwN2E0NjYwMjg4NTBhNmJjOTVkMDBhNmNkM2U2ZTViOTM1NDEyNDRhNjA2MzVkNDI2OGRkZjQ3YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGUwMzUwYjc2ZmQyZTZiOGYwMzVjNzVjM2I1YmVjODI4MDZiODFjOTM0N2RkOTM1YzUzNDUxZjRhMmU4NWQ4ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2ZiZmIwODU3ZDAyOTViZDhjMzRlOGU0YzgwZjBmMGIyNDJlM2ZlNWVmYzFlNjc3ZGJlZGM5YmRjZDBiYjdkYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDZhOTJmZDJmZDUwYTk2NTQ4NTg5ZWYxNDgyNDQ3YWM0ZDAxY2ViNWM1YWVhZjgyNjdkZjJmNTk0ZGM0ZjU5YSJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/providers/gemini.py#L28-L30",
+          "version": "repo-lines-v1:sha256:9856a27b5e9a2cb8f09e1bbf976a1e474f93e1bda1590d5108092406eea9c26c:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWNlZTdkNjNjMDRlMmUwY2ZkMTcyNTk3NDkwYzQxN2I2YzVjZTRhMzc0MjgzNjk2NzkzY2FmYTk4OTUyMjc3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTUwNDA3YTI4MDVkNDI5MTExN2E2MTgwODdhYmYyZjQ3ZDI3OTAxMGUwMTQ3OWUyN2VmNzJiZGIxZjJlNzk5YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTMwMWI5N2UzNjYxMTdmZDc3MTgwZjAwM2RjMmY0YWQ1ZWU5MzhmN2MzYjQ1YjUzZjNjYTFmMTAzMGVlN2M5MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY2MWMxYmY2ZDlkYmNmY2YyZGU1ODY3ZjYzNTIzZWY1MTEyM2FkYThmZmE2ODU2NGVjOTA0ZmFlNDFmODRjZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_942f8a63498c45ca93f7792d83deea04",
+      "statement": "Gemini thinking tokens are counted as output tokens.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/providers/gemini.py#L68-L70",
+          "version": "repo-lines-v1:sha256:e1fa01ac0ac14f617fdef1f8a37e9ae9696fed59f2efdef108696b7605afc489:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2YxN2Y0ZmZjMmUyMTk4MWQ3OGQ3NTM0OGI3NTJmOTZhMWNhNzc1YWU0ZjI2ZWM2MjRiNDU3MjFlNWRlMmEzZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjgzZGIzNGJhMWUzZTJmMTc5MGQ0OWI1NmFjMDU2NjE3YTNiYjViZmQ5Yjg4ZTE5MmJlMDI4ODJmNWMzYjA3OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2JjZjIyNWRjOTkwMGRmNmRiMTk4MzZmMTg0YjljZDFjZDc4MDFhMmI3YjQyZmY3ZGRhODNkYTM3MTNiYjI1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjIsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDBkYzE5YzAxNTIzZDdlNTVhYzUwMDNmNzI3ZjI5MGQ1ZmNmNTBlOGRjMDZiNDIxN2Y5M2ZiYzk0Njg2NzFhZiJ9"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.11.0",
-    "at": "2026-12-23T21:35:58.704Z"
+    "at": "2026-12-24T00:07:11.879Z"
   }
 }

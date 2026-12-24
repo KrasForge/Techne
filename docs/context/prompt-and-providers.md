@@ -5,13 +5,17 @@ description: "The frozen prompt head, the guard that enforces an append-only tra
 tags: [prompt-cache, prefix, providers, streaming]
 verified:
   - by: openwiki/0.11.0
-    at: 2026-12-23T21:35:58.704Z
+    at: 2026-12-24T00:07:11.879Z
 sources:
+  - id: openwiki-source-5d3eb2022bb994e6df714457
+    resource: repo://src/praxis_harness/executor.py
   - id: openwiki-source-0c8b777355b5ad73c3f92ea6
     resource: repo://src/praxis_harness/prefix.py
   - id: openwiki-source-32d0ce36401645aabb4b81f0
     resource: repo://src/praxis_harness/providers/base.py
-generated: { by: "claude-code", at: "2026-12-23T21:35:58.704Z" }
+  - id: openwiki-source-3a02cecdde9eefd4c50c6e2f
+    resource: repo://src/praxis_harness/providers/gemini.py
+generated: { by: "claude-code", at: "2026-12-24T00:07:11.879Z" }
 ---
 
 # Prompt prefix and model providers
@@ -48,6 +52,8 @@ After a [resume](../state/checkpoints-and-ledger.md), `prime` feeds the restored
 All of them stream server-sent events over plain `httpx`, without a vendor SDK. This matters for cancelling: leaving the iterator closes the connection at once, and the provider stops generating. Streams are limited to 32 MiB and 200,000 events. A status other than 200 raises `ProviderError` with the first 200 bytes of the answer. The run then ends as a retryable `harness_model_error`; the harness does not retry by itself.
 
 Usage is normalised to four counters: input, output, cache read and cache creation tokens. [Cost](../operations/metrics-and-cost.md) and cache statistics are computed from these.
+
+Gemini attaches a signature to tool calls and, from Gemini 3 on, refuses a call that comes back without it. The transcript therefore stores the signature unchanged next to the call. Gemini's thinking is billed as output and counts towards `max_tokens`, so set a higher `max_tokens` for it than the default of 4096.
 
 When the output limit ends a turn inside a tool call, the incomplete call is dropped and the complete ones are kept. Invalid JSON in a turn that was not cut off is an error.
 
