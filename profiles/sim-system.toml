@@ -1,0 +1,18 @@
+# Needs only Chora 2 (KrasForge/Chora, `chora serve`), which leaves a card for Modulo's inbox after each failure.
+name = "sim-system"
+version = "1"
+task_class = "sim-system"
+description = "Turns a drawing or model into a sweep, finds the tipping point and leaves a run to rewind."
+scopes = [
+    "chora/chora_validate_model", "chora/chora_run_sweep", "chora/chora_rewind_inspect",
+    "chora/chora_render_frame", "chora/chora_layout_graph", "chora/chora_solve_field",
+]
+
+[playbook]
+path = "playbooks/sim-system.md"
+sha256 = "eda97bd5612a796be2814eab7fc313c6375a0342065d2cdef2f747379721a871"
+
+[limits]
+input_tokens = 4000000
+wall_seconds = 3600
+unproductive_turns = 6

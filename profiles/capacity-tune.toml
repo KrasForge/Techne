@@ -1,0 +1,18 @@
+# Needs only Chora 2. It proposes settings; a person or a reviewed change applies them.
+name = "capacity-tune"
+version = "1"
+task_class = "capacity-tune"
+description = "Checks settings for a worker pool on Chora's twin before anyone changes the real one."
+scopes = [
+    "chora/chora_validate_model", "chora/chora_run_sweep", "chora/chora_rewind_inspect",
+    "chora/chora_render_frame",
+]
+
+[playbook]
+path = "playbooks/capacity-tune.md"
+sha256 = "d1d4f72e343da789962f4fd669d0a25d7625df5bfe4277536da39c176633cdf3"
+
+[limits]
+input_tokens = 3000000
+wall_seconds = 3600
+unproductive_turns = 4

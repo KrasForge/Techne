@@ -43,7 +43,7 @@ A profile is a TOML file in `profiles_dir`; a process selects it with `metadata.
 | `phases`, `first_phase` | Optional; together they must cover every scope |
 | `limits` | Optional ceilings, see [Metrics and cost](../operations/metrics-and-cost.md) |
 
-The repository ships five:
+The repository ships nine:
 
 | Profile | For |
 | --- | --- |
@@ -52,6 +52,12 @@ The repository ships five:
 | `native-bug-fixer` | Recording a native program in Laplace, finding the bug and repairing the source |
 | `hardware-engineer` | Enclosures and boards with Morphe and Chora |
 | `security-auditor` | Security review |
+| `sim-system` | From a drawing or model to its tipping point, with Chora 2 |
+| `stress-test` | Broken rules, with proofs in Logos and sweeps in Chora 2 |
+| `capacity-tune` | Settings for a worker pool, checked on Chora 2's twin before anyone changes the real one |
+| `co-design` | A device whose parts fit in Morphe and stay cool in Chora 2 |
+
+A mission such as `/sim-system` is a process with that profile. There is no separate file for chains of missions: a chain is a workflow in Praxis.
 
 `Profile.capabilities()` lists the smallest set of grants that a kernel must give for the profile. `techne run` uses it to turn `--profile` into authority.
 
