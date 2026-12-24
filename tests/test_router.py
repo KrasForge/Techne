@@ -135,8 +135,17 @@ RUNS = {
                           [("morphe", "verify_and_pack_fabrication")]),
     "security-auditor": ([("audit-core", "surface_scan"), "triage", ("audit-core", "scan_all"), "review",
                           ("audit-core", "add_finding"), "prove", ("audit-core", "invariant_suite"),
-                          ("logos", "run_z3_check"), "report", ("audit-core", "validated_findings")],
-                         [("audit-core", "fork_test"), ("audit-core", "disclosure")])}
+                          ("audit-core", "chora_sweep"), ("logos", "run_z3_check"), "report", ("audit-core", "validated_findings")],
+                         [("audit-core", "fork_test"), ("audit-core", "disclosure")]),
+    "sim-system": ([("chora", "chora_validate_model"), ("chora", "chora_run_sweep"), ("chora", "chora_rewind_inspect"),
+                    ("chora", "chora_render_frame")], [("chora", "simulate_scenario"), ("logos", "run_z3_check")]),
+    "stress-test": ([("logos", "run_z3_check"), ("chora", "chora_run_sweep"), ("logos", "run_model_check")],
+                    [("chora", "chora_solve_field"), ("audit-core", "add_finding")]),
+    "capacity-tune": ([("chora", "chora_run_sweep"), ("chora", "chora_rewind_inspect")],
+                      [("chora", "chora_solve_field"), ("metron", "execute_backfill")]),
+    "co-design": ([("morphe", "build_parametric_cad"), ("morphe", "check_assembly_interference"),
+                   ("chora", "chora_solve_field"), ("chora", "chora_render_frame")],
+                  [("morphe", "verify_and_pack_fabrication"), ("chora", "chora_run_sweep")])}
 
 
 def execute(tmp_path, profile, steps, grants, harness=None):

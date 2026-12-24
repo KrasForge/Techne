@@ -1,0 +1,19 @@
+# Needs Morphe and Chora 2, with one workspace that both see. Packing files for fabrication is a release step
+# and left out on purpose.
+name = "co-design"
+version = "1"
+task_class = "co-design"
+description = "Changes a device until its parts fit in Morphe and stay cool enough in Chora."
+scopes = [
+    "morphe/build_parametric_cad", "morphe/check_assembly_interference", "morphe/render_orthographic_views",
+    "morphe/run_eda_checks", "chora/chora_solve_field", "chora/chora_render_frame",
+]
+
+[playbook]
+path = "playbooks/co-design.md"
+sha256 = "29a4f9ddb688a20b178117d7312f6984f036b7472d45f43cf1ced30858a31570"
+
+[limits]
+input_tokens = 5000000
+wall_seconds = 7200
+unproductive_turns = 4
