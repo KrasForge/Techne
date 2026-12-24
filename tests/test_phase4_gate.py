@@ -1,5 +1,5 @@
 """Phase 4 exit gate: a native bug is found by running it backward in at most 8 tool calls, repaired, and published
-only after the kernel's laplace-replay check tried the repair (docs/ROADMAP.md).
+only after the kernel's laplace-replay check tried the repair (issue #10).
 
 The model is scripted, but each step comes from what the tools answered: names, addresses, functions and lines are
 read from the answers, and only the rules of the playbook are built in. Whether a real model does the same is not

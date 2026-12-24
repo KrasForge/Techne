@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3496dec0dfcbafe63fa9eee5b2830c3b3bb75a935cb2b2eb987f9fcc7d4da5cb",
+  "claims": [
+    {
+      "id": "claim_9d7c88cb06fc4045ac78545a9360c675",
+      "statement": "Unknown settings in worker.toml are errors, and tokens are read from environment variables named in the file.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/cli.py#L131-L135",
+          "version": "repo-lines-v1:sha256:e5d7819726229543925571ecbcddc59255e73352d9fc1a41bf22aa893f274828:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzcwM2NmNzNjYWZkOGQyYzQxYWQ1ZjJkMTJiNzJjZGEzM2ZjNTlmMDAyM2Q0ZTFjMzgwZjI4Yzc5MGY4ZWVjMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOGQyMTYzZjcxZGQxMWQxNjM1MGRkNTY4YTc1NWU5M2FhYzZkZTY3OTE4NWIxNWMxY2NmODdjZjFmY2ZmZjY2OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOGUxZTQ4ZTVlNmYzZTQzNTY2NzdlODM3MDgxNGJlM2VhNGJmZTAxMDZjOTE2YmM0ZmY2ZWRmYWQwMTYyODA0NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOWIyZDhlZDY3YzE0Mzg4NWM1ZTUzMDdlZDQzZGM5ZjYyNmUzMTg5MDQ2ZGE4MTQ0MGEyZmM4NmYzZGQ0MDM3ZiJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/cli.py#L82-L90",
+          "version": "repo-lines-v1:sha256:3615de6b1bcc3971168668e9ce948a77d14f8addc1c192130b04090ffbc5fb73:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDk4MmMzNThmOTIwZjM2MmRiYzIxNGNjMmQwMTY0OGUwYjAyNjgwZTM5ODkwYzFhNDQ1ZThjY2MxZGJkYjYzMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc2YjY0NTRjYjMxZjFhMDhjMDZiNTI0MDBhMDc0YzNjMDU2ZWZiOTVjYTFjNzkwNWZhNTUzZWM0M2YxYTk0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2Y4MTkyMDg4MWZlMTcxZWNmNjVjNjJlYzY4OWY5YzAzOTIxMDZmYzI3ZmMxMDgyZjZhNmQyMjBiNjkzOWY4YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGIyNDU4YzU1YTVkMDYxNjUxMTliM2Y1MDAxMmQzNTQ1NmNjZTJiOTA3OGQyNTkyMmZjZWY2NzQ0ODJiZjExYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_70f6de2eb9604ebbbe8c061f39aad33a",
+      "statement": "The preflight check reports missing Bubblewrap isolation, incomplete or missing TLS files, a non-loopback listener without client certificates, and playbooks or profiles that do not load.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/cli.py#L144-L168",
+          "version": "repo-lines-v1:sha256:3ccc8bbf72169593de401a4d7b9b4f1afd8c0bb357e49c10fa4f099b268be572:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwZmNiZjg2ZWY5YzQ5MzY1MWJiYTVhMjE1ODk4MmI0Nzg3M2Q0ZmYzY2NjZDVlNTJlZjU5ZGE4ZjgyMDA4NWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyMzRiMTc2NjE2MmIxYzk4YTYyNjkxNWVhODZiZTU4ZWQ5MmRmOWM5NmY1ZDU4OTA5NWQ5NjIwYjc1MTk2NmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg3ODdhZTRjN2EyZWJlNDM4NDgzM2UyYzgwMzU0ODBhNzA3YjAzYzM1NmU1ZTFhZmNjNTA1MWVjNWQ3OGQyZDMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2MmU4YmEzYmE1Mzc4Zjk0OGIyMDcwOTJkODNmZWM1Y2I2NDdmOWViMjQ4YzAyNzhiNWYxZmE4MzNkNWEwYzkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ce9981b87ec94cddb25d073e4b58663e",
+      "statement": "serve returns 1 when the fence was revoked and 0 otherwise.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/cli.py#L243-L247",
+          "version": "repo-lines-v1:sha256:391f391ad0ade81a861507d4a8b6c68dbc2e2002b82fee30f2272ca7893eb27c:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY0ZjhlODM5NWEzMzdkM2Y0NmRjMTMyOTA4YTIxYTMwMTNmZDI3ODU5MjAxZTBjZjA4ZjU4ZWRiZjk1YzVkMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE0ZGEyNWE0OTZiYjEyZDVhYTM0OGFjMWJlY2ZmNjI5YWRmMmNmNmFjMjRhMDBjODRlNjFhNjdiMGQzMmQzMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWY4YWI5ODg3NTlhMWNiNTYyMDQwYzgwMTc1YjRmZWEyYmEzNzU3NGNlZGE2YTUxNjgwYTllZTY1NTMwZDg5NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzVjYjMzMDQ0ZWJkNDNhNmMxYWU4NjNiMWIzNjVhZWY5ZTdiODA1YTQyMTA2MjcxNGQ1N2UzYjljZmM5MTRlOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bd01d80957734c70ae881b2d07e536eb",
+      "statement": "The image runs as user 1000, exposes port 8710, ships the profiles and reads its configuration from /etc/techne/config/worker.toml.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L18-L25",
+          "version": "repo-lines-v1:sha256:e930ad36be925f899f3d0196a45832ff7594240fc99612449e111d30a9901d18:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGRkNDIxN2ZkM2VhMGQwMDU2YzA5YzRhMDYyMmYxNzM5YWVjZjNhZWI3ZjIyYzFmMGFjOTBhMzNiYjFkYTM4ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGI4ZGE5NGMzOTQyMDRmMmQyNWM3MDE3YTNjYWRlNDdhMGEyZmEwYTQ0NjZhMmE0ODQ2ZmRjMjZjMWE4N2Y4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2UwZTUzNDEwZTU4MDBkYTc3NWI2OWUyMTQ3YmEyNWJiOGE5NjBiYTk4ZjRmNDE1ZjVjNTQ2YWE2Y2UzNTBjMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a6e13ff86ec94e7b8594620c01dec903",
+      "statement": "The image installs packages into its own Python because Bubblewrap mounts only /usr and sandboxed steps import the package.",
+      "evidence": [
+        {
+          "resource": "repo://Dockerfile#L8-L10",
+          "version": "repo-lines-v1:sha256:ef9c756a819f5f2dc8e37eb0483161bdabf3bae060272c777047e80933bf0b1f:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmE4NzEzZTRiNTU5YTY0MTcyNGYyYjQ1YmQ0YzljNjg5NGYwMjAxODVlN2ZhZmQzODA4ZjAyMTI0MTAxMzEyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWIxNWFjMTIyZjBjNGFjYzhlNjU1NmYxMDZlMzA0MDIyNzU4YjdiMjM0M2Y1NWI0NTllNTcxMTVjZmFjYTdiZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTIyNWZkYWYxMWNiZjE2NTA0NmJiZmViNTMyNTYxOWZkOTk2MjgxZTQzNjBiOTM0NWQwNTg3ZjlhN2IwZTg3OCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmM0OWU2NzJmNDA4NDQzNjQ4MGZkMzVjZjI2MWU5MTMyNTk5Yjc3MWQwYWM4NTIyZjMzMWZkYzYzNjg5OTg5MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_93dcc5c98ac0497c9ec3bfab0df60487",
+      "statement": "Renewed server certificates are followed without a restart.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/tls.py#L57-L72",
+          "version": "repo-lines-v1:sha256:0dface41b2e02bf002f321aa18ce1114882694bb714b826fa3838ccca7f41071:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4ZmQ5NmEyNTc5M2RlMWNkZDVkMjExNTljMmE0YWY4NDVkOWY5NzQxYjdhYjVlZWI4ZmNjM2JhNDE0YmRjNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YWQwNTJjNDRiOTUzZjBkODMyODZhMmRkZGVjMjE4NWU3ZjE4OWRiMGU0ZjUwMmM2ZjA2ZjM0NzU4NDU0YTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMzZDA1MjYwZTc0YWUzY2M0MGE3ZTI2ZGJkYWQxZDU0ZGQ2NGRjMzdhZDhhOTI1ODg0ZWIwZTliZDNhMjZjMmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

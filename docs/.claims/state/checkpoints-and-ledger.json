@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:350443fdc1757b34ba1dc6ec5aa11b6e90b276d0a5148e03ec0790adb7580c88",
+  "claims": [
+    {
+      "id": "claim_c9df0ca0b9f94c1ea88aaf08cb3cc035",
+      "statement": "A checkpoint is a closed canonical document; unknown fields, a wrong digest or a non-canonical form are refused.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/checkpoint.py#L75-L94",
+          "version": "repo-lines-v1:sha256:33e5cafdeeefd6b0d4ce413233aa18d36aae73e9a9436a19d1859912406dfc26:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyMGI0NTNmNWUwYzkyZDVmNmMyNTFhNWVhMTk2MGQ3MmYzYmQwNzk1NmFlODU3ZGEyMGUzMWE4OGM1NTk2OWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkY2NmZjU2NGUxN2M0NWUzNGJiM2E3NTY3NjgzMDAxZDAwMzEyZTJkOGFjMjYzYTNmMGE0ODZmZmRjZmI1OTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzOTQzMTM4YTI5YTk2NmVmNmZhMmQ3OGJjZGMyZmQ5MWEyODVlZjVkZmQwNTRiNjY2M2FiZjcxYmI1ODliNTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBhZTM5ZTVjYjUxYzM1OTBkMDAwNTU2MjI5MmIxZmNmMDlmM2QzOTU5MTE2YTBkYTdlZWNjMTY4MDc5YTU0NTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_603519b523ff428d98f81587cda3aa6a",
+      "statement": "A resume requires the same prompt head and the same workspace digest as the checkpoint.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/checkpoint.py#L96-L106",
+          "version": "repo-lines-v1:sha256:15eb59b44941a5b2a498a2a4da7b02661d1fccea6573d0a0e5bb694d18bf5d46:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkYTdjMWZhOGZiYzY2ODEyOTRkMDgzMTAyNGRlNWM4YjFmMDNjNTMyYTg5YzNlNWM1ZThkMjAwYTNmNGQ3ZDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkNDdiNGQzZDgyOTg1NmU5MDQ2OWMyZTM0N2FkMmU2NjVkZmJjMGQzNzY1ODA1YTdiN2QzYWM4OGY2MzAyYWIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlMWVjYjFmOTRmYjIxNWNkOWVmM2NmOTJjMGIyNmYxNzBlYjcxMGZiYzExOGY2ZTljYmU3MTE3MmEwZmNlNmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5N2NiZTI4MDM2N2RiNDU0NTA2YzhhYjY2MmFmOWI1ZDc5Mzg3MTc2YWVmYWE0YzJiZjUyZmZkZDA3ZmUyMmIifQ"
+        },
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L274-L282",
+          "version": "repo-lines-v1:sha256:7aa64a6dc1088e4b8b1a0dc8d09414e85aaf7401c148ef3ead0d6a712e6ce96d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDRiYjA2NzcxNWE1OGJhYjA2OTRlMjgyMDc5MDhjYjk3MDZkODgwOGQwNzRhOWIxYjJmYTU4NWQxMWE0ODcwZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODEzZmZkNDA0MjdlMzU3OGI3N2U3MDdhZGYxNTE2ZGMwZGU1NmYwNjljYzk0MWQxZjdkZTc3YWYyZTM4YmY2NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmMzNjVjYWJhMGZhY2Y2OGM4YzA4Mjk5ZGMwMTVjMDAxNDEzZjNhMDcyYWNlZjljYjQ0ZGM2NTFlNTliZTFmNCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI1MTNkMzBkNjJmNmQ0Mjg3NGYxMzEwYjQ1MzM4MGE2ZjM0NDBhYzUxNTNhNDIzM2I5ODAwYjEyYmE1NGM3ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5881c7d5c670432f999bdb5011a60956",
+      "statement": "Ledger rows are chained by SHA-256, and triggers abort updates and deletes.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/ledger.py#L78-L99",
+          "version": "repo-lines-v1:sha256:6fd6c1a8d5e12faf8236cc2c1744499931447dea3ca8b4f203244aafb3270020:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzY3ZTM0YzhmNzcyNjE3MmJlNzQxMGM0YTgwYTIxYmFkNGUxMDA3YzllZjk2OWRhYzcwOWNhZTcyYjY4OWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxNGFhM2QzMDQzOGVhYTczY2IzNzY5MTc2NjMwNGI0NjUwZjEyMGE0ZmZlMTAyMmY0Nzc5MTRhMDk5Zjk5YmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzYmFhNzg0NTBkNGNjZDJlMmYyYTcwMWVkOWQwMjgzZGE3YWJiYjczYmM2M2UwNjdjMjk2MWM0NWM0MzQyZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3ZTRiYWU2ZWQzNDRiZGEyNzM0ODkwMGE3NzMyMmY4ODkxZGVlYzlmZDY5YzAxNjczZjY5ZGUzNWE5YjljZWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e2658e99a16456ea033dca859059ea1",
+      "statement": "A broken chain makes reading the ledger fail with checkpoint_integrity_failed.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/ledger.py#L101-L115",
+          "version": "repo-lines-v1:sha256:4af5c56e584416c5aed67e8b002db7492fe92b3055e8265476095887092ed1de:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVjMjA4MmIzNWEwZjZlOTU1Yzg0ODFjNjY4ZGUyYjAxNGNiY2U3MmFkMDJjMzA1NWE2MGRmOGJjNWRjOWZiNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMTUzY2RjMWQ4ODRkNWQyMjhmMThlYWJhMzFhYzBhMzQ2ZWEzNGZjYTRiNTBkZGQyOTMwMjJiY2M1N2MxMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZlYzI2MDY3MzY2N2Q0ZDBhMDgyZjM4YTNkOGQzNzNlYmQyNmI2MTE1MWFjOGQ2NjkyZTczNDdkMjMyMDE4MjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVhOTA1NTE5YmFkMzRlNzU4NjY1NjE2MDM0MzZjOWVkNmE5YWZjMDRlMzkxNjY5NmQxZDczOWQ5MDMwMGQ0MDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e026e0f95bc2429e99bd30f90f0abf59",
+      "statement": "A tool call that had started before a crash without leaving a result is reported to the model as interrupted instead of being repeated.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L340-L354",
+          "version": "repo-lines-v1:sha256:f6cfc1736567afef612be1cc2cc404695766d56ac5b4961a4e9c905b53c772e2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5OWNjZGVlYWUxYmM5MWZmZTZiY2FkN2EyZWY3YThjZGRhNDNlOTIwMTE0NTZhM2E0MzU4NmVhM2FlOTMyNjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcxYmQ1OWJhZjEwOThhZTk2ZmQ3ODY0ZjM2ZTg4MjJjNTExMWFlMGZkNzBmNmFiODI2MzZmZWUyZTg1ZjRhYjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjZWE0OTA2ZjliMGIyMWRjNjkwZWJmMjMxZTAwMTM5MTcxY2ViMDAyNjY1YWZhNGRmNTE4MDRkNDY4MDI1NDciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjZTViYzg2ZmY3MzEwNzBjYTIyNDE4ZTgzYzI1ZjE4ZTBlOWY0MDNkMzc5NTBlMGM3MTM3NjM4MWFhYzMwMDAifQ"
+        },
+        {
+          "resource": "repo://src/praxis_harness/ledger.py#L28-L29",
+          "version": "repo-lines-v1:sha256:0b087c3b0b32cbf7fc6ee25b25fbca76174dc8559e335f87c0150faa521a7e0b:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTJlYjQ5ZDZhYWI0NDcyZTM3OGM0OWM5ODEyNDRkYzJhODc4ZjNkYTc1ODkxZTc3YmNiZjQ1YjQxYWRhODVmMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWI5MTcwZTNkZTk2OWYyNjYwMjVhOWVjZWI2YjkxMGQ2YWRjMjNkYmIwNGZiMTY2ZjZjMWJkZTNmMmMwZjY3MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWZiNTFjYzBmYTI2OTFkNmI0ZjQyOGM4ZmVmMTU4OGNiOTNjMDBiMDM4OTllOWVlZGM5YTU0NDk2OWU3MTMwNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjc2MDk2MzUzYzZkODMxMzQ2YzdjM2Q0NGI4MWY2MjhhNWVkNmVmOGU2NzIxOWMxZWJjODRjODFkYjk3NmYyMyJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/ledger.py#L3-L6",
+          "version": "repo-lines-v1:sha256:955d53a31e6f13a369ae1be61303742656ccd2ae00d25977a212a4e20b9c930c:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTY5ODFiOTQzYTM0NTg0MDBiM2E3MmQ5ZjM2NjUyNDMwMDkwNWU4NTQ1NjQwZDMzZDA1Yjk4NWJjNDA5NDlmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTgyZGM5OTRjZjFlZjVhZGE2OWE2ODYzN2JhODUxMjAyOWU1ZjVhZWExYjNjM2YwYmQ2N2VlNmEzYzgzY2VlMSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWYyYzY2ZWUxMmYxYWJmYWE0ZjRlYmZjYzdhYmI5MjM0ZmVkMzk0NTVhYWU3ZmJkYzEwYWFlNDllYTQ3NjIyNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2RkMDJkYWNiZWJkOGY1YzAxMWFhZmVhNTVhZDIwZDg1ZjU3MWQwZDAwNGQ3YWM4MGQ1NGJjMjY4Y2Q1ZTNkMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_466ebc6240e6424e99696003370b84b0",
+      "statement": "After a crash the executor uses the crashed attempt's own directory if it matches the recorded digest or a tool was running at the crash.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L312-L338",
+          "version": "repo-lines-v1:sha256:7e6929cd1350d60f4346d4af541ca8fba7f27795d30bcf5cb1f3df51528a296d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1YjI0YmFmOTBkNDg3ZjhkMmNlNmE4OTU3MmFjOTE1ZmIyMWFiYzMwZGViNjRmZjQzMGIwZjVjYjg5ZTkyYWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVkMzkxZmIzNzI5ZWY0OWFlYmI3YmRkYTRjMGVlNzU3OTJkZjBmYTkyZTQ2ZmEzMTVkOGVmNjAxMThlOTdkYzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQyOTMyMzI2MzZiODFkZjE1ZTU2ZDlmYTQ5OTkyOTRmZTI1ODdhY2NhYWI4M2E2ODEzYjA0YTA4ZTM3OTE2ZGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUxYjkzNjAyY2ViZGY0YTIxN2ZkNzM5ZTA5ZWJkODhiZDM3NThjOTBlMGJhNzNlYjIyZTZlOTJkMmRlNTA5NTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_75cd7ea9ac9a4935921c7285f97c13a4",
+      "statement": "A dispatch that does not resume starts a new run whose spending excludes earlier runs.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/ledger.py#L117-L122",
+          "version": "repo-lines-v1:sha256:ff41400989b25f132d8145ad8dfc656cc46b279952242e83c37415ca8c6a504c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjcxMDdlOTZkZmE4MDUzZGMzZmIxYjA2ZWM2ZWYyMjMzMjJhZDAwOTU5YWI2YTQxOWUzMzA5OWNmYzgxY2NiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWU5NzJkYTE2NmZjNTQyODVhYjUyMWFmYjFhZTY0Zjc0NmRkZTFmNmU5Yjg5YWNiNTJlYTY1N2FmMzkwZTU3NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMWIzOTljMGY3MGQ4NzdhYjc5NDE2MDMwYWQxZmUxNTc4OThmNTlmN2FhMjU1N2NlOTA4NGJhZDY0M2EzYTFiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGViYzFkZDlhMjc3ZTJkM2ZmY2VkOWExYmFlNWY3NmZjNjM2ZDY5YjhjNDFiYTgwNzdlZmQ3ZTE4ZjFjOTAzMCJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/ledger.py#L151-L159",
+          "version": "repo-lines-v1:sha256:2b910fcfa321027309ee08466d75680973eba311cd1f5053bab97ff1844235c8:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzhkZWFkYzJlNGQwYWJhMmViMjM0NmEwOWFlNzA0NTYxMDI2OTBmMmU5ZGQyNDQwMTRkYTdkODg2ODc2ODIyOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNmZjNDg4ZmI4NzRiMzRhODMxYjRkZTM2ZTdjZWY3ZWI5YjUxOWIzOGQ5ZTM2ZDc4ZTliMWU4NGQzOTdkZTllOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjhjNmFmNzFhY2JiMDVkNmRmYjE5MGU4ZjE5ZDQ2ZmM0ZDllODIxY2FiOTlmZGE5NTgwOTFjYjE5MWM0M2YyOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWVkYTA5MzlmMTk3ZjFkYjg4YjNmMmY5OWUxOWM0NDBkMjI0MmI5MmI1OTBhOWE5ZWQxMmY0ZDI5N2M2OTBmYyJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

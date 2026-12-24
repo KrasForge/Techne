@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5f5fb10953c829b80aee239e51c2f48446b9a55f78dcd6cefb9a9e17bb1b44bb",
+  "claims": [
+    {
+      "id": "claim_9cf3b4b8c6aa43d08d0ec06828569f28",
+      "statement": "A result whose JSON form exceeds 2,048 bytes is written to .praxis/artifacts under its SHA-256 and replaced by a techne.spill-digest-v1 handle.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/spill.py#L18-L19",
+          "version": "repo-lines-v1:sha256:6efe0085c2a8496ccb11cf69cb37b85784aff2114e62dbcdddf73775db72098f:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTg1ZTJlNjNhYTQ2MjJlZmVlZDg0MDJjYTBhNzg0Mzg1YjA3ZTU5MmM2NGU0ZTUxY2FmYWIwNjQ4NzQ2YWEyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjEwMmU3NDYxN2RkNWEwOWQ2MGNmZWU2YmQ0NDUyNmEyZDAzNWI3OTUzZTRkYzY3ZDVjOGI4NWJkNGYyYzdmZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2QzNWE0Y2UwNGEwNjRhNjJhNzAwZDU1NGRmM2EwYzBlNWVlNTk4MGNmMDQ2YjBlNmU4MDg0NDY4MGU0NmVhYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNGI1MDEzNWEzZDFkNjlkZDFmZmY2MThkZjU3MzMwNWQ2MWEwNjUxYzFiMjFlYWY3NWI3ZDc0ZGM0YjA0NDIxNiJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/spill.py#L75-L109",
+          "version": "repo-lines-v1:sha256:8995d0d1798d60338be440f9c40d18b8cafdc82082f31a6d370847d612c6077f:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzZjJmZTI1ZWVkZmIwN2Q3ZGQzZWQ1YjQxMjYwYTEzMTNmZmEyYzcwYTI1NDE0NTM2MTBiNjJmMTI3NzVkNjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViODk2MmE1MDc3MDFlZWI3YzdkMTY2YTE0N2FlNjUyZDYwYjIxN2Q2ZWYwYmQ0MjlkM2M2ZWI2YWYwNjgxYzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyOGU0M2FmYzJiYTBiZGNhZjUwOThjNzc0YjgxY2YwZjg1NmY0Mzg4M2M3MWE4NTUyZTM5MDAzNjdkNDcwOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzN2ExMzU1NmZkM2RhMTAzODNmNDFhMzQ2YjE1YTE1YmFiN2QxMDRhNTAyZWY2MzIyMmFkMmYxYWM2MjdlMmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7bcbf0064e8544c5a59bc612e10ae5a7",
+      "statement": "Text is summarised as code, as a table with its columns, or as a log with the line numbers of errors.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/spill.py#L49-L67",
+          "version": "repo-lines-v1:sha256:c70a7e5ba8fb707cc32245fd032f1fbab7495e92289d3a284581bcd4e7ee4cef:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDM1MjQ1YWFhYzVlMWJmYjRhNzBjZjEwZGM4NGYzNDRlYWFmYzJjYmRkMjZhMDQzNWFkYTRlNTcwOGE0NjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViOTI1MDAxZjQ5ODE1OGRhMWI4M2VmMmNmMmI4ZDA3NmQyMzVkZmQ2ZjYzZmE3NDViMDNmMjEzNDc3MjE5MDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjMjI0YWMwNzM5OGViM2RhNWFiODhhNWZjYjdkMjgzNDM5NDAyMTU5Zjg1NmI1MTVkNDJkNGMxZjhmNGU2ODUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlYjAwOGMxYTI0YjY2ZjhmZDc0MmE5YTRhMGI4MjhmYTJiNjQwNGM1YTg1ZmFmNjE5ZWEyMzdmMDAwZGUzODQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_02fccc22991642509a60354a82f78f81",
+      "statement": "Artifacts are verified against their digest on every read, and symbolic links are ignored.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/spill.py#L112-L120",
+          "version": "repo-lines-v1:sha256:a78cd1bc11ac6bd4fc13b6ba0f5f9e11491f83c602f3d9a88dbe48fb9f3b374a:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTU0ZjNjZWQwZmEwZmViNmQwZGM2ZmVlODQ1NzNkMmU3Y2FhMTk0NDQ3NTlmMTAyYmM2ZmJkODU0NTczMjA5YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQ1ZmIyZTdlMWM4M2IyYWI5YmM4MGE1MzdhNjcyYTBlYzdmMWRmMTZjMmI4YWEyYzQyZjkyN2M5ZGEyZWRkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTQwYzExMDk2ODUwNGQ5MzEyYmM1ZjgyNzEzNGY3MzlmYTUzYzE4NGIzNzI1ZGJmYmViZTM1ZDU1MjE5NWUzNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmU2MmM2ZGIwNWFlNjY3ODBjMWJjMjA3NDliMzQ0N2ZjYTIzY2RhZmI5OWU5ZmQ3NzE4ZjQxZmZiMDc4N2JmMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_5209f7a5b9a44148bfaa23b9b2a508a4",
+      "statement": "Slices are limited to 2 KiB and carry the URI of the remaining range in next.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/spill.py#L123-L174",
+          "version": "repo-lines-v1:sha256:5b5b95be7950c1edbdd132beb8bceb2dd21d8244f841f5f9b38c3bd36708912d:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI0MzEzNjkxZmIwNjBjMGYzZWI3NjYzNWM0MTNiYzg3ZDYwOGEyMzcyZTkzMzlkNTc2ZGViMDA0MDUxNTk2NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZhMTFjMDU2N2QwYTVmOWU5YjEzNWY2NWNkMjUzNzJkZmQ2Mjg3NzVmN2MxZWQyNTNmOGJhZDQyZGQyZDY2NjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmNTk1NjhmZTU5ZDUyNjI2NzdlMDFmMDIzMzcwNjdjYzUzN2EzNzcxM2FiZWY2MTQ0YWY5ZTFiMDE2MTAyY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0MTY3YTk5ZjA1MGY0OTkxZmUyMGVlYTBlZWZjYmY5NDA4ZWU4NzkwZmYxNjM5MDg0ZjUzODcwNDNmZDZkYTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0d806d3840ce427c91e03f5d34b4ad4d",
+      "statement": "Pruning removes the oldest artifacts until the rest fits, because Praxis refuses bundles over 8 MiB.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L46-L46",
+          "version": "repo-lines-v1:sha256:39f0d1c9aa2bf965c5113bec689236edc86005a69a865a3f3c5246821d0e6c42:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzlmMGQxYzlhYTJiZjk2NWM1MTEzYmVjNjg5MjM2ZWRjODYwMDVhNjlhODY1YTNmM2M1MjQ2ODIxZDBlNmM0MiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzlmMGQxYzlhYTJiZjk2NWM1MTEzYmVjNjg5MjM2ZWRjODYwMDVhNjlhODY1YTNmM2M1MjQ2ODIxZDBlNmM0MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGIwMmUyMzc0ZWE4M2YxZjYzNjFmYzgwYWIwOTRjM2M5OTMzYTAxYTk3MWFhNTY1OGE2Mjc1YTc1OTM0MjQwOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWEyNDU2NmM0YTNhNGQ4M2RmYmViNTBjYTAwMzhkOTM2MDA3YjFmMzAxNDBhMzYwNDdhMGJjMjYyZjU3NGRlMyJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/spill.py#L177-L190",
+          "version": "repo-lines-v1:sha256:47d67372e1d9646fc66886b385371f028855ab6297f2dc804e64eee67f6f7075:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2YTcyZDU1NzVkMmUwNTVkYmNhNDU2MWQ5ZDQ2YzA1ZjkxMGIxMDAxMTE4Zjk0ZjBlNzJmOWJkZjIxZjYxY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkwOTA4ZDcxM2Q4NDMyMmNjMWZjMTc0NDU0NDZhYTVkMzJiZWQ5NjAwZWQyNTMzZTA1MmU2YjE1YzQyZGExNzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ3MjIzMTA2ZmQ4NzQyYjcwZWEyMzNmOWRjMzU5ZjRiMDJiYmIwNjliNzI4M2VlZjc2MjQ5OTUxNmJkN2I5YzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7fc923e8cb0140c5a06b42bb431cfb0d",
+      "statement": "The executor prunes before it computes the workspace digest of a stopping run.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L437-L440",
+          "version": "repo-lines-v1:sha256:e765293910179256cf80563cd3057d0d07baa219ad69de6dbb77871f895b8825:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTQ1NGFiYzI3ODk5NWExNDdlMWQzODZjZWQ4N2RiNDNiYjYxNzU5MGJhNzM5ZTA0ZjU3OGNiYzcxN2VlMmVmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWUzZWE0ODhhNTg1Yjg1YTg1YjU4M2U2NzczNTEyMDFiNmI0Mzg1NTA2OWViNzc5YTgxYTVmYzgyNWE3ZmM4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzA4YWZmOWZmMDY1MjkzZTgwNGI4OWQxOWFkMGMxYWE1MDE1ZjE5YTA1MGQxMWY2NGY5Njc2NGNkMjgzMDAxMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmJiNzYxMGY2OGM1ZjNkMDdkNzEyMjljZjZkZDZmYmRiY2QzYzA0YmNhOGQ1ZjI3M2NjNWQ2ZjNjMGQ0MDI5MiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

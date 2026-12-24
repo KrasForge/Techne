@@ -17,7 +17,7 @@ It is a separate repository so that Praxis keeps zero runtime dependencies outsi
 - **HARNESS-05:** checkpointable runs and live mid-flight steering.
 - **HARNESS-06:** versioned playbook loader and model-routing telemetry.
 
-The architecture and phased plan are in [docs/ROADMAP.md](docs/ROADMAP.md); see the [issues](https://github.com/KrasForge/praxis-harness/issues) for scope and acceptance criteria.
+The architecture is in the [wiki](docs/quickstart.md); see the [issues](https://github.com/KrasForge/praxis-harness/issues) for scope and acceptance criteria.
 
 ## Worker (HARNESS-01)
 

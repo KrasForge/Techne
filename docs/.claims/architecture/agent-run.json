@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f725d51de21c39814e511be20dca10982bd6e5a5e388ce51a13918b2a2cd3455",
+  "claims": [
+    {
+      "id": "claim_30df199a522b435f9e152472d9d5895b",
+      "statement": "Starting the same attempt twice returns duplicate for an identical request and identity_conflict for a different one.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L223-L225",
+          "version": "repo-lines-v1:sha256:6ac78a9885dc75c9bfb5fc7e7d9a5ec08cb80aae618b27f5b527543f65bb4f4d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTljMzdkN2YzNWY1NWNiN2M4ZDQxM2UxOGY1NDlhM2QyNmFjM2I0MTQ4MjdjMTc1ZmVjNTJjMjBjOWEzZGRmZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjUwNjQ3NWNkMmFkM2Y4NmNlYzY5OWYyMzRjNDI1YWQxMTQyZWNjYWFmZTIwYmY3NmYwNWVhNzMyOTEwMWQwYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2YyZDUwZmE5Njc5NGY3YWM5MmVlYjQ4NzcxMzEyMWEwNDlkNTNlNzNjZDFmNWRlOWM0NjIyNGE0YjI2ODgwZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjRmNGI1NzMyMTYwMTU1YWY4NWUyNDU3NmJiYzVhZjBkNzI2NzFhNWYzNGUxZjMzN2I5YmI2ZmRiNzkzZTc3NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_926edb1167dd494aa79e09c6efc1cd5b",
+      "statement": "A cost ceiling without a configured price for the model refuses the run with price_not_configured.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L257-L258",
+          "version": "repo-lines-v1:sha256:aa5c05e2e521879d883833419509741265894074217bf13003db850c3b8cd3f0:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWM0NTQ1ODliZmM3ZTE2MmEyZDdmZjI2YjdmMmZlNzgwZTA4ODkxZWE3YWRiMzg5YTkzYmIyYTQxYTU4Y2FmNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzQyOTk1OTBjM2M0MWQzZDVmMzJkNzFmMGNhZTBmNjE1NDU3YmNhOTQ0ZDY3NDM4NTYxNjljMWEzYmU1ZWM5MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNmM2NTI1MzQ0OWFlNjFlOTlkNDE5YmNkNTczYjVmMGM0MzVlZDBkYzU5N2M4NjRhMzJhZTU2OGU4NmQzMDc2NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjNkZTgwMzExZjczMTA4ZWU0NDdiMzFlZmEzNmFkMDRkMjM3Mjc3NDkwMGJjMTY4NGJjZjhmMjYxM2EwZDhlMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_4c7b373d8df34ccf90f49ee3b47ead5e",
+      "statement": "A turn is unproductive when every call failed or when its calls and results equal those of the previous turn; other turns reset the count.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L422-L429",
+          "version": "repo-lines-v1:sha256:0fcfaaf33ceeecb34377e13ab8c18c92cec2404603bc00a1882afafa9c3dd191:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDYyNTAwOTU5OGVkNTI2ZjFiNzUwMzQ2NTZlODc4NDA3Nzg1NDg1ZGYxYzA3OWM5MTIwZGExZDE3NmEyODA5NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGZhMTY5MDM2NjFhOTg4OWFiM2RkZjJjYzBjYTViNTE5NTljOTgwNGZlYTBlYzIzYjEyNzBjYmY3YjBiYzUxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjI4NThhZmEzZDU4YzljZjg0ZWU2ZDY0NjJlY2Y0MTRlNWE0ZTFmNGM0ZjIyZjg4NzBkZTJmZWE3Yzc3YWUxNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWZhNDBlNDg5YjZjYmQwYjEwNjU2M2EyYmU4Yjg1MzEyOTJjY2M5ZWVhZDg1Nzk3N2I0ZmUxZDg4ODAzYjQzNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_56fad512397a44b785eda6cf9c4e31f3",
+      "statement": "Steering messages are appended as user messages at a turn boundary, before the checkpoint is saved.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L430-L443",
+          "version": "repo-lines-v1:sha256:5dde76f4e147394c129f4ad1cadd3f3f781e2f7e86e6cebd6d9ebe63e1522d4c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0NDY3ODYxNTI5NGEyNWM3ZGU0ZWU3YTM2MzNiOWMxMzg0NGYxYWUyOTc1YjA5MTZiZmJhNjljMDNjOWM3ZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ3NjFkMWI1MDUwYTZjOWQ5ZjZhNDdjNDM4Y2JjYWFhYjIzMjg4YWFhN2ZhMmZhMjEzYTdlMjM3MzViZmI0MzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkYWY0MWJmNzgzZTc4MzU2MDFlMWU5MzczZDcwMmEzYjlhNTVmZTA4MzZmNjgyOWIzNDViNzQxODBhNmQ5ZjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzMWFlMmQ4NzZkY2VhY2VkZjNlNTFjZjAzNjkzNzQzZDNkYzRmYmE3MzBiMGVhMzFkNDk3YmFhMWJjYmY3NjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c74faba4db91482d9f0cfe82fe04c75f",
+      "statement": "A cut-off turn without tool calls is followed by a request to go on, and a second one in a row ends the run as harness_answer_cut_off.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L462-L476",
+          "version": "repo-lines-v1:sha256:2a94cce13bb11b4c014530f389dc7d8c6920deaf6ffed5e04eac762b331eda6f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0MWRhN2E3YWFjNmU2NTc1YTlmMDk0Y2MzNmFkZDJkN2I2NjExZTYyYTEwNTRjNTlkYzM0YjllMjI3NWFkNmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyZDJiMjkzZGE4NmMzNGJjNGYxMzBmOTFiNTVhNzkwYjBhM2EzNDg0MGM3ZWFhYzQ1MjNlY2FkZTJkZjdjOGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0OGZlOTc0NGY2ZDc2ODM1MzE3MWE4NGI2OTg5MWQwYTkxNTEwMTIyNDFkZGU0NWYxNDM1ZWNjNWRiMTYzYzYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRjZjAzMjBlZDk1YjAwMjk1ZTg3NzI5YjJkMmU4Y2IyNjljODI5MzYwZTY0M2FlMThhM2NmYTE3YTdjMGM2OGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ec4f0199ba54a3c92e13d955468db63",
+      "statement": "The wall_seconds ceiling is a timer that aborts a running turn and ends the run as harness_budget_exhausted.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L367-L373",
+          "version": "repo-lines-v1:sha256:183f02161b63bb47f5aa673d5101ca1ce8df8e6aace8e7abbcbcb98c21bbd435:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjE3MzVmNmVkNzdhZjljZWU3NzJkZTQwZTAwZTk4NzhlZjAzYmFhZTc0Mjk4YjRiMmJlMGQ3NmIyODdlOTQxOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNGY5ZDhhNThmMWNhOTgwYmY4ZDY2MWQ2MmI2NDcxMDljZDU3YjU3MWExZjM3YjEyNWQ4NzllNzNjNDM1MjMyOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNjYmQzZjZlMjQ5ZjE0MzY2ODY2MWU0ZTc4YjFmZmY1NjE4YjExOTcyZmNhNWM2N2VjMTVjY2E1MDIyOGVjMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGY4MDc0ZDgxZjlkNDJkNjg4NmQyZDYzYTFkM2JkNTI1MThjODZkNDE1ZGQ4Yzg0M2Y1Yzk0YWU2YjI5Njk0OSJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L383-L384",
+          "version": "repo-lines-v1:sha256:ea74e53e699275146479ad547f9eea0d5d6689f7630d6b3eab88cb82a370fc6c:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWFjMTg2MDI4NGM3MmQ4YTlkMmY4YzhjMDUxNWU1ZTI1YTU0ZDc5N2VkYWY2NWE4MWI1MjMzZDRkMjZjN2QzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2Q3OTA0ZGIzNTNkMWNiOTc4YmUzNGNmZDgwZmFmZDNjYjhjZTI0ZThkNWJlNjI3NzA5NjQyMjJjMWU3ZDFiOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGNhMzQ5YzhmNjc3ZWYyODE1OTkxNjhkMTAyM2YzZGFlOTY2OWM1ZWNkYTEwOTNjNTljOTFjZTg2OWMxYjM5ZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWQ2ZWY1ZWUxMTlmNTRlY2QxN2U3MmEyMzRiMmZjZmE3YzgwM2U0NzM2MWU2NTQ0OWE0ODc0MDc5Zjg3OGUyYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_1bbc96e8ef7d439e9aba50b984923207",
+      "statement": "Any exception that is not a prefix, fence or cancellation error ends the run as a retryable harness_model_error.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L387-L388",
+          "version": "repo-lines-v1:sha256:5464399a8815c0a8c7ce92b4702bb53192f55b8f83c7e0e2af9e369ee47fb2c4:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGM0YTYzZTUyMDg4MTkzYmMwMzk3MmNkMTU1MTE0NmI5NGJmMzBlZDZiY2M5ZTUwZDMyMjExMWE4YjE1MDRmMCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2EzZmRjODZkNjNkMGU5MWM2Y2FkYTcwNmE3MjUxM2QwODUzZGM3NGVkOGFlMTBjNmM1YWU1YzA5NzY1ZTJhZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZjFiMjM2OTVlNjQ2NDAzOTAzNDQ2ZjQ1MGM2ODVlODg2OWJmNzczNWM0ZjE0YzgzZDFjNjdiZmYzMGIyMjQ1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGNkZjdhNzBhOWU0YjZiZDk3ZjdkOWYxZTBlOTE0NjJhMmY0Zjg1MzhkZjAwZWM0YTIxNTUxZWU0ZTYwMDc2MiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_859e64cd39c748538db1d64a01f82714",
+      "statement": "Cancelling kills the sandbox processes, aborts the bridge and cancels the run task, then waits at most CANCEL_GRACE_S.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L44-L44",
+          "version": "repo-lines-v1:sha256:abdad32b87caad24783d883b06a47335c8e8009b4fe6b2049307636b4538739b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWJkYWQzMmI4N2NhYWQyNDc4M2Q4ODNiMDZhNDczMzVjOGU4MDA5YjRmZTZiMjA0OTMwNzYzNmI0NTM4NzM5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWJkYWQzMmI4N2NhYWQyNDc4M2Q4ODNiMDZhNDczMzVjOGU4MDA5YjRmZTZiMjA0OTMwNzYzNmI0NTM4NzM5YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyMzM1ZjZhZDJhZGU1YjEzNjRmYmZlZjk5NTJmMzhmOGY1YWM3YmJkYmY1MDAxYTExMjJiNjVmNmM0Y2Y2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTZiZDY1ZWIzMWUzNjdkZmRmZmU1MmFjOWFkMDEzMWQwNGI3MzRhMjI1YTNjOTQ2MzIwNjAxZGEwMjE5NDZjYiJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L614-L630",
+          "version": "repo-lines-v1:sha256:4043e62e16ec5c977fc34892b9fd53bd2041407727b36a6a4503990d45d787d0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhZjA2OWFhNGRkZjQ2MzIyZTg1NmY4OGY3YmQ4ZTk5NzIwZmVkMzQwZmIyYjk5MzA4NDQ1NjhjZDlkMDU2NjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4MzIxOGZhNjE3YTI3MjhkNzJhOThkNTc1ODMwMmUxZjQ4ZWVkOGY0NjBhYzFhMDMzODM1ZWMxOGQ4NGQ5ZTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE0YTVlZDFjM2Y3YWI3NzNhYTMxZDM4YmE2MjUwODhlNzU2MDVjY2M0NGZmZThhYmM1NWFjZmYxYmMwNDQzNGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlMTJmMDU1MWNiM2MzZTM2NmZiNDI4NDAwM2M1ZTI0M2E4ODM4ZmNjMjMyNmI5N2ZjMjZkNzIxODZlNTI5NjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_65da4d2010964ef68a4c8458f94cd37d",
+      "statement": "A child process gets the phase of its parent, and a phase supplied by the model in the inputs is dropped.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L575-L577",
+          "version": "repo-lines-v1:sha256:bf7d54a17a3a9e8adc480013d89090032e1723c00a42d1663fd44afc5d882579:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjBjM2I4MzhmZmQ5M2E3ZTZkOThkZDMxZTUxMGFlOTFkMzFmYWRmMjAxMWNkMTdjMzllNGQ1ZGNjZTU3N2Y4YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMGIyMmZiMTBlMmE4NGMwOWU2NTQ1Nzg5ZmJiYzE0ODZjZThhOGM4ZWM2YjdiNzZkODZjYzc3N2IxZDQzNDU5MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjdiZGYyNzRkNDg3NTgyYmQ5ODUxMzNhMzExZTg4NTg0NDA1NDQyMjM4ODVlOWE3ZDk1MTY5OTJlNmVmOGZjNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTY4OTk2M2FjZjhhZWZhMTQxZDZhNjNlYTU2MTk3MzFlNzgyOWQzYjVhYTFlMTg5NTgzOGY4YmM3NDkwNjZjZSJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:46:19.352Z"
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8fbbe50829766638ac62453f1d9ced53a97628ddda3e53ef1639d7cc05187f75",
+  "claims": [
+    {
+      "id": "claim_6c4f142fd879421a8ed73af4ad6ae2ef",
+      "statement": "A fan-out starts 1 to MAX_LANES (10) children in parallel, requires an output schema for each lane and divides the budget fraction equally between them.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L535-L560",
+          "version": "repo-lines-v1:sha256:aa69c768b18b1fd96bae0da013023526718b3db029b22908a59f9d3d8a2a25d8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM0YTAyNTY1Y2VlMDk1N2RkMDU4YzIzNzM0Mzc2MTIwMTcwOTY5N2U4N2Q0Yzc4YmEyY2Y3NDQ3Mzk1Yjg0ZTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM5ZjViODhkMGZjMzllOGJlZmVhZjNlZTdkOGVkNjUwMzcwOGFiNDE0OTU2ZjkxMjVkZGY5MGFhMTcwMWRmNGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViMWY1YzgxMmIzOTAzMDhlZDZjMDliMTU4YmVjMGIyNDQ0M2NlNzM5M2UzODI4ZGQ4ZDI2ZTlmNWYxMDJiMDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU0NDVjYTkzM2ZjZWQ4MTc1YzE5YjlhMTVhMzkyZTYxODBkOWUyMWViY2QyNGFjYjExNjJlMDc4NjM0ZjNiODgifQ"
+        },
+        {
+          "resource": "repo://src/praxis_harness/fanout.py#L20-L20",
+          "version": "repo-lines-v1:sha256:5831018126890aef6366c23093711978c43665fe57433448255adf9be1f8a15b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTgzMTAxODEyNjg5MGFlZjYzNjZjMjMwOTM3MTE5NzhjNDM2NjVmZTU3NDMzNDQ4MjU1YWRmOWJlMWY4YTE1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTgzMTAxODEyNjg5MGFlZjYzNjZjMjMwOTM3MTE5NzhjNDM2NjVmZTU3NDMzNDQ4MjU1YWRmOWJlMWY4YTE1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWVhMzc3NGYxNmJlMjc0ZjJjZmZjNjhmZDNiYmZhYTBlZTczYWUwNzYwNGIwZWI5YmExM2I5ODY5MDI1NDYxMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYWZkZDZhNjFhZGFjYzQ5YmRkYjQ1NGJiZjQ4YjE0N2U3NjNlYTE0YWY0M2I4NmI4ZTFjOWJkZmEzNTNjMmZkOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a50dc5e92aa54dde8725f8334b3834de",
+      "statement": "A single delegation uses a budget fraction of 0.25 by default.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L533-L534",
+          "version": "repo-lines-v1:sha256:e078b69c66a6d29e2f5e9d2f488fb3b0eb31ca63cb6e87f2d5d2c10ff4bcc435:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjAyMmJlYzY2Y2E2MDY5MTRjOWM2M2ViMThmZjFhNTMzZWI1Nzg1ZjQzNTg2ZDI3YjljMmQ4ZGEwNTRhNWEzMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjVmNTJkYjM5M2UyZDQwNDE4MGEwNDgyM2M0ZjkwZWVmYTU2NmUwMjRjNzliNzE3MGY3N2FmMzg3MWRjZDFhNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOWI3OGY3YmI5MjgyOTUwODA3OTQwZjExY2QyOWM2YTMxNTJmYzA4ZDBjYzVlZTA2ZjI0MGY2NzliZDZhZDUwMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTUxZWUzNDU2ODc0NTJlMDc0MmUxNjI1Yzk5MWRkYjE3ZjlmOWMzYmJlYTFjM2QzNDcwZmJlM2ZlNDQ4ZmJjMSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0379b7e988764a9bbc9d3e2bcd46ccd7",
+      "statement": "For an unapproved child the parent receives only the child ID, state, approval flag and reason.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/executor.py#L596-L598",
+          "version": "repo-lines-v1:sha256:d4f2d1714156e974cd1f7f4de863cba3a49d5f8cf4c39c30fff66cd5964657d7:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzk2ZjczODIwNDUxMGY5YzNmZTcyOGJhNzYzMzkwZTk5MjRiNzAyMTdjODFlZTdiYjM3NzEzMTI1YmE3NmYxNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2M1NWEwYzhlNDljZjgzYjE0ZjUxZjE2OTBmNDhjNzdhZmQ2NzA0NDQ3ZmRkZmZmYWJiNDg3OWIyMzdhN2Y0MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2YwMWI3Y2JlY2MyNzc5MGUzMDg2MzRmNDZlYmUxODdkY2NhMDNlMTE5YzUzMjhkNjI0MDI2ZGE4NjJhNDk1MiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3ZjYwOTIzNDcxMmQ3ZjhlZjBmNTFkMTkzNGMyM2YyN2U5YTQwNDc0NmFkYTQwZWE5YTI4OTI2YzY0NWRmYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_bcb1bf7724b04140804a4b6f5b029515",
+      "statement": "Output schemas are limited to 16 KiB and may not contain references outside themselves.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/fanout.py#L21-L21",
+          "version": "repo-lines-v1:sha256:b3e10f8e6f91c93701a01557e678d6a92c4b734926dd2fb7b4b3dc9fcd1379a6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjNlMTBmOGU2ZjkxYzkzNzAxYTAxNTU3ZTY3OGQ2YTkyYzRiNzM0OTI2ZGQyZmI3YjRiM2RjOWZjZDEzNzlhNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjNlMTBmOGU2ZjkxYzkzNzAxYTAxNTU3ZTY3OGQ2YTkyYzRiNzM0OTI2ZGQyZmI3YjRiM2RjOWZjZDEzNzlhNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjlkMzE2MDM2YTNkM2FjN2MyOWNiZjMzNzFhZjllYjY3Yjk0YzhhOGEyOWRjZjVmMjFhOWJlNzQ0YzkyZmViNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGY4ZDA0ODZlODI5MGFkNmFiOTZhZTJiYjFjOGFiYmQwYWI5ZDA1ZTc0MTliNWM5MTQwMjhhMDZhZGQ1NGNhNCJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/fanout.py#L33-L48",
+          "version": "repo-lines-v1:sha256:728062e0fcb365a096cad133dd9b7fc82d9ea9007cb8dc7701b14ccb6844e7a0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzNmVmYWNkZTljOWNiNGM1M2EzZjQ3OTQ1OGEwNTQ4MmIxMTllY2UzNTZhZGI5MTgyYTYwYTBhYTcxZjNlODciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1N2M0YTJjOGRiN2UzZjE5MTRkY2RkMDY4ZGJhNzE3OTg3MzgyNjI1OGJkZjM1MzJjZTExMTJlMWEzZWY0YTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmMmRlNzMyYTA3NDJlYjVjNTBkMTUwNDg2MTU2ZjdmNTQwM2U2ZmU4NjcwZDkwZjk4NDk4MGM1MDBjNzNhMTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxOTVjYzM1NWY5ZWUyYTQyMGUzZDdlMDE4NWJiYThkYThiZmU0NmE0MGZhMzRiZmE5ZGUxZDQxMDBjZTNmMTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_87f50c181c9f4cb1a78097eb0d06f067",
+      "statement": "An answer that is not JSON or violates its schema is rejected with a reason instead of being shown to the lead.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/fanout.py#L51-L65",
+          "version": "repo-lines-v1:sha256:14443bf140cb1f79fa83af63f518f6e3d52f2b49b27c1828d90d16bc8fb2d09f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI4OWQzOWQzM2VkOTdkMzhhMTJjZTkxMmQ0ZjU3OThlNmY4Nzg3N2MxMjhhMmRmODMwN2MwZWM3NTRiM2RjZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5M2ExMzA2MmYxMGVlNGYxMjE4ZDkzZTM3YTZmODFkMzQ2ZmYxMWVjN2U1NWRkNTQyZTJkMmQyZWYwNzExZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjlkZTZhODg4ZTUxMTY3YjJhMzI3YTRjYjJkNmFlZDhkZjUxYzAxMDIzMzM3YmNlZTc4NGZiMjE0ZTZlYThhYjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzOTgwNDQwYWIzMDY1Y2ZhYmU4NTMwMmZkYTlkZGQzZmNkNmJmZjg3NjU5ZjhmYWVmMjZkMTI4MGYxZWIyZWEifQ"
+        },
+        {
+          "resource": "repo://src/praxis_harness/fanout.py#L77-L78",
+          "version": "repo-lines-v1:sha256:5b7c03ac7dfc70f9bd02ec13af57d053c7e6246df8eae8682cc0e4b38343b7e7:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTk3YjQ3YmI4MWNlOTNjYmE2N2FmYzA4Njk4YTgwY2ZhMDkzYTg2NjdlOWM5Zjk2NTMzNzgxOGQ2NTc4ZDE4NSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzRjMzRkYTY2OWQ5YTlkNTEzNzJhMTc0ZWI0ZTQwZWQzZDVlODExZDRiNjEzMjQ5OTdlN2Y1YjhiMWUzNzkyMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWExOThiNDIxNGIzMzM1MjEyYzBlZTlkNTBkMWNlYzc3YzBjZTQxNWM0Y2E1OGU1OGU5MWM0ZWY0Y2E2MmUyMSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzAzYmRlOTJkMjc2ODZhZjE5YjkxNTA0YjEzZDY1YzQ1ZDEwYjk0MTY4NWI3NzIyZjkyNTUyMTU1ZDRiZDI4OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_85bc103c2af742cc8664ca412c80de62",
+      "statement": "Each lane gets an equal share of 6 KiB, and a larger output is replaced by an artifact handle.",
+      "evidence": [
+        {
+          "resource": "repo://src/praxis_harness/fanout.py#L19-L19",
+          "version": "repo-lines-v1:sha256:e56cdb1a3b3d98ecf83e8bf1b49ffe686667def62c497738f76a03bbf7313598:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU2Y2RiMWEzYjNkOThlY2Y4M2U4YmYxYjQ5ZmZlNjg2NjY3ZGVmNjJjNDk3NzM4Zjc2YTAzYmJmNzMxMzU5OCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU2Y2RiMWEzYjNkOThlY2Y4M2U4YmYxYjQ5ZmZlNjg2NjY3ZGVmNjJjNDk3NzM4Zjc2YTAzYmJmNzMxMzU5OCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMmRhNzg0ZTIzMWY1M2IwZGRlZjQxZjA3ZTMzMGQ3YTE2ZmJjZGZmYTJjYjYwNTQ5M2M4ZjMyODliNzVhYTEyZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTFiMjUwNmVlZTMwMDZlZmM3YTJjODIzZjMwNGEwM2VhMDE2NWNhZmZmYmM2MGRiNTllODc2MTAxNDk2OGYwNCJ9"
+        },
+        {
+          "resource": "repo://src/praxis_harness/fanout.py#L68-L79",
+          "version": "repo-lines-v1:sha256:c3e88c95e56a031caeac7a564884af0d00edb4329542bbfdb729af0771a3f2c3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0YTg0OTVjMThjNTVkZDlhNjE1ZWY0NjQ5YmQ4YmZiNTMyNjE4YzdkOWFlMWQ0YmU5MWVhMTFmYzc4Mzg4MDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0NGIwNDUzNWYzOWMwZjBjNDhmZTJiNzZlYzM0NGM5NWE3MDNhZDU3NTc0NjllODczZGQwZTI2MzNjMzQxMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5ZWUxOTMyODRlODJmYjc2YWY0ZjRmNTgzZTQzZjA1MDdiNWYxMzJiMTY0ZTZkMzUyM2JhZmI5NGMwYzdiMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJjM2M5MmU0ZWQ4M2VjOGU0MTg3MDQ0ZDY0OWE0NmU1ZDE5NmFmOTEyNjNhN2JlODA3MzRjMDM2ZWRiMmExYWQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}

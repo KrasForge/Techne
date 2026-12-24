@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:264f5f6f3395f2b5bf46339f493c716a94a35ccfeb45c813ff9f402b047edbac",
+  "claims": [
+    {
+      "id": "claim_4376115fb32a435396795bdd13a02d8a",
+      "statement": "The capture journal refuses updates and deletes through database triggers.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/capture/archive.py#L30-L43",
+          "version": "repo-lines-v1:sha256:9a35c97850a5e16455466bf85b8fa2cfe17300f93808ba71bf16aa30a06ddaeb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhMDY1OGY3MWU5NDg4ZDYxNDZmMmIyOWRlNjFmNjI0ODFjNDFlMDI5YWYxZDViYjQxNGRiNTVkMmY5MjA2ZmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzMDNlY2RkNGE0ZDEwZjE5YzczZmQ0MmZkMTI0MzdmZDMzNTRhODI2ODE2MDVkYTUyNTVhOTdhMzkwNjhkYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4ZGUxYzZkMTNiMTE4N2Q3Y2JlMjhmMzkxM2U4ZWEyZDIxMDllNjBjZjVlNDM0OWRjMzczY2VmYmYzNzc0M2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwY2UzZjI0YWI0N2MyZjVhOWQzMzdmMzc3ZWQ4NTczZmE1NjU4NDA3NjQwMmYxYWYwNTRhM2RlZDYxOTQ2MmYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c118f8bbf1174dd0a0344664ca6f9560",
+      "statement": "Blobs are written durably before the capture that refers to them is journaled.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/capture/archive.py#L92-L143",
+          "version": "repo-lines-v1:sha256:cdf0778f417b364adea43dc02cb5b545ff270a8618b71ff16fe6ccc9c0abddce:eyJzZWxlY3RlZExpbmVDb3VudCI6NTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0OTZjZDI4YzExNDU1M2M4N2U2NGVlOGY4NTdmNWFlOWUyMWY0NDYzNjYwODRhMWU5M2Y2MTM3Nzc2MzlmMmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4NDE5NmE3NWNjMTkyNTU1NWZiYmQ4NWVjNTljM2M1NTgwYzQ0M2Y0ODhhNmM5MmMzYjhlODk1ODY0YTExNDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjViMWU4ZTQ0ODMyNGQ5MDQ0ZTBmZTNkODhjZGZiYzc5NDZmNWY4MjBiNTAxNGJlYzZlMWM5ZjIxZGQ5NTc5NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlYWZlOTExZjUwZWY3MDJmMGZlMmQxOGY0NmQ0YjAyYTMxZGM5Y2RlNjhjNWM3MDMwYmE5ZDlhZDJhZDU3ZjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0f4f04b604bf45879433d9aab35d8881",
+      "statement": "A derived item is stored with a locator into its parent capture.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/capture/archive.py#L169-L184",
+          "version": "repo-lines-v1:sha256:eddb2216e8fbbfe9145a838c4adb0b82ee73eaa99a147773fb0918fd0a6e011b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1OTkzYjEyZTE5MDYwNDc2NThlNTFlNjEzZTA5YmYyZjIyZTZhYWRlNzNiNmUwNDQ5NDY2ZTIxZDFlODIzZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYwZDlmOTQxYWNmYTI5YTczZDJmOTgzNjk0OTcxN2NmODU3YTI3NzM0ZmJjZGIzODM1Y2Y1ODRkOWNjZGZlZjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM1NTJhYWE4NWNjZDU3Nzg5NWQzYjgyYWNjOTIxN2RkNjM2Y2Y3YWY1ZDFmMDZiMDExNmM3MWE0ZjI4MWQ3OTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ1OTgzYTM4M2I5MzBkZjcxY2MzYTlmODI0MjA2ZmQxZjBkMjU2NmQ5OTI1NWM4YTFlMDQzZjIwOTg0M2ZjZjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d5821fef491d44a398c6aa3c43d830a2",
+      "statement": "Events pass the privacy decision and the scrubber before they are staged and committed.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/capture/collectors.py#L133-L154",
+          "version": "repo-lines-v1:sha256:662760a521b5c94c658492ed460acc90ca155ea9118d530ba65a7a20dba000fe:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2ODRiNGI0OGJmMmNkNGNjZmYzOGU3OTI2MjAwYTQxY2M1Njc2MGU3MjZhNGE2YmE1ZDJiYjU4NDJlYzUwZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4ODY1ZGIzNDhkYTg0M2FkOGViYzA2OWVjMTZiZDQzN2NmZWI1MzZjMGVlYzQ5MmQzMjRmOTk5ZDZmMjQzMjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg4NWE0YmNiZjg1MjgwOGU3OTNlZTA4NGQ1NGI2YWVhNmM0ODRjZWE1ZTZjM2Q4ODBjYWFiZTJhMGRkYjdjNGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjNGM4OWExM2NkNmRkYzVmMTRhODc3N2E3NWFiYjZmNmI0MzkyZWUyMzA4NTE2NjhhNGJlODRiMzhjNmRmMGQifQ"
+        },
+        {
+          "resource": "repo://src/techne/capture/collectors.py#L251-L292",
+          "version": "repo-lines-v1:sha256:dea6bd8b961ae1438a87b848790b4e9673ad907678666b330e5fc7b01972f681:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0ZWIzOGY0NjIzODMzNjVhMmNkMzI2NDg4MmQ1ZWFhY2NkOThhNGM0ZmQ2MTI2MmU0ZWI5ZjNjMjU0YzA0Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMWE0NmVmYWQyNzQ5NmEyNDgwMTgwZDk5YmViY2MwY2RjNjhjNWZmYWZjNzU4MDU1ZTAyZjZmYTg2NWY1NWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzMDE5MWEzNGY1ZTUyNjMyNDI4MTVjOGFmYmM1NWJiYTc2ZmU1M2UwYjk0MTE0N2UyZDc0ODRkN2ZhOGFkZTEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM3OTY1YWRlNjY1ZWEwZGY2ZWU3Mzc1YTBhNjE4ZjJkN2U2MzMxZTQwNGMxZGY3ZGUzZGI1MjVmMGU0YWFiNGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_468b72ec7bfd492cbd0768edb061462f",
+      "statement": "The feed uses a cursor with a message authentication code.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/capture/feed.py#L52-L87",
+          "version": "repo-lines-v1:sha256:31bd2143dd6cfe001cd869e180f5fa3b2d9795277c3b12bcb644dd027d2b8941:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyOTg3YzY5MmU0M2FhYTMxNjY2MDlhODE1ZTg3NDNmNGU3MDc4ODAxZTkyMWE1ZjI5MzAwNjM0ZTY2YjEyOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYzN2UxOTQ1MWI3MTg1YThiYTljMTVlZTJlZjI1MDkwM2ZlYzljNjkxNTA5NTI5MTMzZDcwZmJlM2QzNzY0MGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjZhY2RlZDBmMzZmZWY1ZTcwNmMzNDI2YWM0YTlmNGU5MGRmY2M4YmU5Mjc5NGEwNTBkOTFiYmIzNzRlZTBhYjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjNGM4OWExM2NkNmRkYzVmMTRhODc3N2E3NWFiYjZmNmI0MzkyZWUyMzA4NTE2NjhhNGJlODRiMzhjNmRmMGQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9647da9a87974cecb8a86b6c820add3f",
+      "statement": "Feed items are routed either to Noesis or to Modulo by their kind.",
+      "evidence": [
+        {
+          "resource": "repo://src/techne/capture/feed.py#L37-L42",
+          "version": "repo-lines-v1:sha256:53a7c1eefff98b518a8f5a1ec6c86072ca4d0dcf14bb549441ffa6324326e2dd:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmZiNTRkNzk2NjgzZTBjMTA4NzI1ZDU1ZWNiYjczM2MzNjQwMzgzNDZhY2YzN2RiMzkxODBhYmZjZDNlN2UzOCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDNkMDQwYTY2ODM1MGMwYmI4MjFlNmYzYTY3ODFlMWRkNzQyZDgxYjE1ZTQ3M2NlZjE1ODVhZjI3ODE4MTA3YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWJmODBmMGQxNGJjMzczNWFiODdiMTljOGU4YWNkOTM0MzAwYmJmM2ZlM2I1OTE0NzM1MjZjYzhhZWU1YWI2YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTcxYzJlMmNmZjYwZjYyZjYzOWQ5MmViMDE2ZWM1NjY4OWRhMjUzYzBmN2Y1ZWE4YzFiNDYzMzY3YzYyYTk2ZiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.11.0",
+    "at": "2026-12-23T21:35:58.704Z"
+  }
+}
