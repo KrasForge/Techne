@@ -1,0 +1,56 @@
+# Domain III v2.2: Deterministic 10-mode Information Intake router and preflight dispatcher.
+playbook_api = "v1"
+name = "intake"
+version = "1"
+command = "/intake"
+task_class = "epistemic_research"
+description = "Routes user intent across the 10 Noesis intake modes, runs preflight pack/license checks, and opens a tracked session."
+scopes = [
+    "noesis/route_intake_mode",
+    "noesis/preflight_intake_mode",
+    "noesis/start_intake_mode",
+    "noesis/coverage",
+    "metron/list_assets_and_lineage",
+    "modulo/stage_draft",
+]
+
+[playbook]
+path = "playbooks/intake.md"
+sha256 = "b4db03546fec41ad9d5f567c1e3e027241c356099829f1a1a1bf7572aee5c0b9"
+
+[limits]
+input_tokens = 900000
+wall_seconds = 1800
+unproductive_turns = 3
+
+[result]
+path = "results/intake.json"
+sha256 = "656bee2bd5e49866dd539b0d10b9aeb4acbbb74448ac9466d43ecaebf1943ae1"
+
+[inputs.prompt]
+type = "string"
+description = "Intent, anomaly, question, or work prompt to route into an intake session"
+
+[inputs.mode_hint]
+type = "string"
+description = "Optional intake mode hint"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 200000
+cost_usd = 0.5
+wall_seconds = 300
+subagents = 0
+
+[depths.deep]
+input_tokens = 500000
+cost_usd = 1.5
+wall_seconds = 900
+subagents = 2
+
+[depths.campaign]
+input_tokens = 900000
+cost_usd = 3.0
+wall_seconds = 1800
+subagents = 4

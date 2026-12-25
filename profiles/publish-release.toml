@@ -1,0 +1,72 @@
+# Domain III v2.2 Mode 7 (Externalization): Audited, double-built release staging with Ed25519 approval gate.
+playbook_api = "v1"
+name = "publish-release"
+version = "1"
+command = "/publish-release"
+task_class = "epistemic_research"
+description = "Audits citations and stages a reproducible pdf/html/deck/av release or scrubbed Modulo public garden for Ed25519 approval."
+first_phase = "audit"
+scopes = [
+    "noesis/start_intake_mode",
+    "noesis/command_intake_mode",
+    "noesis/verify",
+    "compose/audit_citations",
+    "compose/render_preview",
+    "compose/stage_publication",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/publish-release.md"
+sha256 = "b4d5fdecea05ba6711bc8a76997ca0e00a20370b8aaa39afd0145432bdf46b44"
+
+[phases]
+audit = [
+    "noesis/start_intake_mode",
+    "noesis/verify",
+    "compose/audit_citations",
+    "compose/render_preview",
+]
+stage = [
+    "compose/stage_publication",
+    "noesis/command_intake_mode",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 900000
+wall_seconds = 3600
+unproductive_turns = 3
+
+[result]
+path = "results/publish-release.json"
+sha256 = "8c0fccdb97106320829878c5beae0e493e3159b3144aa5ca0803934f1cde9864"
+
+[inputs.target]
+type = "string"
+description = "Dossier or Modulo garden target to audit and stage for release"
+
+[inputs.format]
+type = "string"
+description = "Target externalization format"
+required = false
+default = "pdf"
+choices = ["pdf", "html", "deck", "av", "garden"]
+
+[depths.recon]
+input_tokens = 250000
+cost_usd = 0.75
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 600000
+cost_usd = 2.5
+wall_seconds = 2400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 900000
+cost_usd = 4.5
+wall_seconds = 3600
+subagents = 4

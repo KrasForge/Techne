@@ -1,0 +1,43 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "claim",
+  "verdict",
+  "disagreement_cause",
+  "vintage_checked",
+  "locators"
+ ],
+ "properties": {
+  "claim": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 2000
+  },
+  "verdict": {
+   "enum": [
+    "supported",
+    "contradicted",
+    "abstain",
+    "revised_vintage",
+    "scope_mismatch"
+   ]
+  },
+  "disagreement_cause": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 2000
+  },
+  "vintage_checked": {
+   "type": "boolean"
+  },
+  "locators": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 500
+   }
+  }
+ }
+}

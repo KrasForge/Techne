@@ -1,31 +1,96 @@
-# Answers questions from Noesis evidence and published Metron data, read-only.
+# Domain III v2.2: 10-mode intake-governed, phase-locked, multi-origin adversarial researcher.
 playbook_api = "v1"
 name = "epistemic-researcher"
-version = "2"
+version = "2.2.0"
 command = "/research"
-task_class = "epistemic-researcher"
-description = "Answers questions from Noesis evidence and published Metron data, read-only."
+task_class = "epistemic_research"
+description = "10-mode intake-governed, multi-origin adversarial researcher over Noesis v2.1, Metron, Capture, and Compose"
+first_phase = "scope"
 scopes = [
-    "noesis/search", "noesis/documents", "noesis/claims", "noesis/coverage", "noesis/inspect_source",
-    "noesis/ask", "metron/list_assets_and_lineage", "metron/get_contract_and_schema",
+    "noesis/route_intake_mode",
+    "noesis/preflight_intake_mode",
+    "noesis/start_intake_mode",
+    "noesis/command_intake_mode",
+    "noesis/search",
+    "noesis/verify",
+    "noesis/inspect_source",
+    "noesis/coverage",
+    "noesis/export",
+    "metron/list_assets_and_lineage",
+    "metron/get_contract_and_schema",
     "metron/query_published_vintage",
+    "capture/search_captures",
+    "capture/get_span",
+    "sim/define_experiment",
+    "sim/run_sweep",
+    "sim/export_figure",
+    "compose/inspect_outline",
+    "compose/patch_block",
+    "compose/audit_citations",
+    "compose/render_preview",
+    "compose/stage_publication",
+    "chora/layout_graph",
+    "modulo/stage_draft",
 ]
 
 [playbook]
-path = "playbooks/epistemic-researcher.md"
-sha256 = "29ada597247687a1457a7b99578d8ba8c81bea3d85b9df22ef74bea67262ad4b"
+path = "playbooks/epistemic_researcher_v2.md"
+sha256 = "7f2f8032cc9f80419d4a4af353259290cc3e2019892d18139373b49c496529fc"
+
+[phases]
+# r0: Open Intake session, decompose claims, select d<NNN> packs, check existing Metron tables
+scope = [
+    "noesis/route_intake_mode",
+    "noesis/preflight_intake_mode",
+    "noesis/start_intake_mode",
+    "noesis/coverage",
+    "metron/list_assets_and_lineage",
+    "metron/get_contract_and_schema",
+]
+
+# r1-r2: Parallel supporting + counter-hypothesis acquisition & locator.v1 span extraction
+acquire_and_falsify = [
+    "noesis/search",
+    "noesis/inspect_source",
+    "metron/query_published_vintage",
+    "capture/search_captures",
+    "capture/get_span",
+]
+
+# r3-r4: Origin collapsing, vintage uncertainty checks, citation graph layout, & verdict locking
+triangulate = [
+    "noesis/verify",
+    "noesis/export",
+    "metron/query_published_vintage",
+    "sim/define_experiment",
+    "sim/run_sweep",
+    "sim/export_figure",
+    "chora/layout_graph",
+]
+
+# r5: Reproducible composition, intake completion, & non-destructive Modulo staging (zero new search)
+synthesize = [
+    "compose/inspect_outline",
+    "compose/patch_block",
+    "compose/audit_citations",
+    "compose/render_preview",
+    "compose/stage_publication",
+    "noesis/command_intake_mode",
+    "modulo/stage_draft",
+]
 
 [limits]
-input_tokens = 4000000
-wall_seconds = 3600
-unproductive_turns = 5
+wall_seconds = 5400
+cost_usd = 6.00
+input_tokens = 900000
+unproductive_turns = 4
 
 [result]
 path = "results/epistemic-researcher.json"
 sha256 = "ad9cb731fabea80bf2e2423f03eeb1ea2099d9f8f2429ac71f003694b2100349"
 
 [critic]
-scopes = ["noesis/inspect_source", "noesis/claims", "metron/query_published_vintage"]
+scopes = ["noesis/inspect_source", "noesis/verify", "metron/query_published_vintage"]
 playbook = { path = "critics/epistemic-researcher.md", sha256 = "b17fe3067ea40306ce1f4782b98a26027a637c5ddbd65cbd098827dbb0c0aca0" }
 
 [inputs.question]
@@ -39,19 +104,19 @@ required = false
 default = ""
 
 [depths.recon]
-input_tokens = 400000
+input_tokens = 300000
 cost_usd = 1.0
-wall_seconds = 600
+wall_seconds = 900
 subagents = 0
 
 [depths.deep]
-input_tokens = 2000000
-cost_usd = 6.0
-wall_seconds = 1800
+input_tokens = 600000
+cost_usd = 3.5
+wall_seconds = 3600
 subagents = 4
 
 [depths.campaign]
-input_tokens = 4000000
-cost_usd = 15.0
-wall_seconds = 3600
-subagents = 12
+input_tokens = 900000
+cost_usd = 6.0
+wall_seconds = 5400
+subagents = 8

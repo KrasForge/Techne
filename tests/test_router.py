@@ -17,6 +17,7 @@ from praxis_harness.executor import AgentExecutor
 from praxis_harness.fence import Fence
 from praxis_harness.model import ModelTurn, ScriptedModel, ToolCall
 from praxis_harness.profiles import ProfileError, ProfileLibrary, load_profile
+from praxis_harness.routing import Price
 
 from conftest import requires_bwrap
 
@@ -125,8 +126,12 @@ def test_a_server_that_dies_during_a_call_is_an_error_and_not_a_hang(tmp_path):
 
 # What each specialist does in a mocked run, and what it must not be able to do.
 RUNS = {
-    "epistemic-researcher": ([("noesis", "search"), ("noesis", "claims"), ("metron", "query_published_vintage")],
-                             [("metron", "execute_backfill"), ("noesis", "add"), ("metron", "promote_staged_snapshot")]),
+    "epistemic-researcher": (
+        [("noesis", "route_intake_mode"), ("noesis", "coverage"), "acquire_and_falsify",
+         ("noesis", "search"), ("capture", "get_span"), "triangulate",
+         ("noesis", "verify"), ("metron", "query_published_vintage"), ("chora", "layout_graph"), "synthesize",
+         ("compose", "audit_citations"), ("modulo", "stage_draft")],
+        [("metron", "execute_backfill"), ("noesis", "add"), ("metron", "promote_staged_snapshot")]),
     "root-cause-debugger": ([("laplace", "where"), ("laplace", "watch_last_write"), "prove", ("logos", "run_z3_check")],
                             [("laplace", "resume"), ("logos", "run_lean_proof")]),
     "native-bug-fixer": ([("laplace", "open_program"), ("laplace", "watch_last_write"), ("laplace", "verify_replay")],
@@ -149,7 +154,7 @@ RUNS = {
                   [("morphe", "verify_and_pack_fabrication"), ("chora", "chora_run_sweep")])}
 
 
-def execute(tmp_path, profile, steps, grants, harness=None):
+def execute(tmp_path, profile, steps, grants, harness=None, *, prices=None):
     """Run ``steps`` with a scripted model; a plain string moves the run to that phase, as the kernel would."""
     log = tmp_path / "log"
     workspaces = LocalWorkspaces(tmp_path / "ws")
@@ -170,7 +175,8 @@ def execute(tmp_path, profile, steps, grants, harness=None):
     model = Model([ModelTurn(text=s) if isinstance(s, str) else ModelTurn(tool_calls=(ToolCall(
         f"c{n}", "invoke_capability", {"server": s[0], "tool": s[1], "arguments": {}}),)) for n, s in enumerate(steps)])
     executor = AgentExecutor(workspaces, Fence(1), lambda request: model, profiles=PROFILES,
-                             connectors=suite(log, *{s.split("/")[0] for s in profile.scopes}))
+                             connectors=suite(log, *{s.split("/")[0] for s in profile.scopes}),
+                             prices=prices)
     box["executor"] = executor
     spec = ProcessSpec("work", "harness", metadata={"harness": {"profile": profile.name, **(harness or {})}})
     request = ExecutionRequest("p", "a", spec, handle.workspace_id, workspaces.path_for(handle, "p"),
@@ -191,15 +197,16 @@ def test_every_profile_does_its_work_with_exactly_its_minimal_grant(tmp_path, na
     profile = PROFILES.profiles[name]
     steps, forbidden = RUNS[name]
     work = [s for s in steps if not isinstance(s, str)]
-    control, results, calls, model = execute(tmp_path / "work", profile, steps, profile.capabilities())
+    prices = {"Model": Price(input=1.0, output=1.0)} if profile.limits.cost_usd is not None else None
+    control, results, calls, model = execute(tmp_path / "work", profile, steps, profile.capabilities(), prices=prices)
     assert control.applied and calls == work and results == [{"ok": tool} for _, tool in work]
     assert len(model.heads) == 1 and profile.playbook.text in model.heads.pop()  # pinned, and frozen across phases
     # Even a grant of everything does not open a tool the profile leaves out.
     everything = [{"resource": "executor", "actions": ["execute"], "scope": "*"}]
-    _, results, calls, _ = execute(tmp_path / "wide", profile, forbidden, everything)
+    _, results, calls, _ = execute(tmp_path / "wide", profile, forbidden, everything, prices=prices)
     assert calls == [] and results == [{"error": "capability_not_granted"}] * len(forbidden)
     # And the profile alone grants nothing.
-    _, results, calls, _ = execute(tmp_path / "none", profile, work[:1], [])
+    _, results, calls, _ = execute(tmp_path / "none", profile, work[:1], [], prices=prices)
     assert calls == [] and results == [{"error": "capability_not_granted"}]
 
 

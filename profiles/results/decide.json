@@ -1,0 +1,42 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "decision",
+  "pareto_options",
+  "recommended",
+  "invalidation_triggers",
+  "draft_staged"
+ ],
+ "properties": {
+  "decision": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "pareto_options": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 500
+   }
+  },
+  "recommended": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "invalidation_triggers": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   }
+  },
+  "draft_staged": {
+   "type": "boolean"
+  }
+ }
+}

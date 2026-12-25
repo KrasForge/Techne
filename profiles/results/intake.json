@@ -1,0 +1,53 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "mode",
+  "session_id",
+  "workflow",
+  "preflight_ok",
+  "missing_packs",
+  "time_budget_minutes"
+ ],
+ "properties": {
+  "mode": {
+   "enum": [
+    "Awareness",
+    "Exploration",
+    "Deep Research",
+    "Decision Support",
+    "Problem-Solving",
+    "Creation",
+    "Externalization",
+    "Internalization",
+    "Iteration",
+    "Maintenance"
+   ]
+  },
+  "session_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "workflow": {
+   "type": "string",
+   "pattern": "^/[a-z][a-z-]{0,30}$"
+  },
+  "preflight_ok": {
+   "type": "boolean"
+  },
+  "missing_packs": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 200
+   }
+  },
+  "time_budget_minutes": {
+   "type": "integer",
+   "minimum": 1,
+   "maximum": 240
+  }
+ }
+}
