@@ -12,6 +12,7 @@ import contextlib
 import json
 import re
 import ssl
+import time
 from collections.abc import Awaitable
 from contextlib import AsyncExitStack
 from dataclasses import dataclass, field
@@ -29,6 +30,13 @@ from praxis_harness.authority import GrantView
 from praxis_harness.fence import Fence
 from praxis_harness.tls import ClientTLS
 from praxis_harness.tracing import TracedClient
+from techne.harness.telemetry import (
+    TelemetryRecorder,
+    W3CTraceContext,
+    classify_mcp_outcome,
+    current_trace_context,
+    sha256_hex,
+)
 
 MAX_ROWS = 8
 CONNECT_S = 20.0
@@ -117,12 +125,14 @@ class Bridge:
     ``<server>`` or ``<server>/<tool>`` entries; ``None`` is every granted tool."""
 
     def __init__(self, connectors: dict[str, Connector], grants: GrantView, fence: Fence,
-                 phase: frozenset[str] | None = None, workspace: Path | None = None):
+                 phase: frozenset[str] | None = None, workspace: Path | None = None, *,
+                 telemetry: TelemetryRecorder | None = None):
         self.connectors = connectors
         self.workspace = workspace
         self.grants = grants
         self.fence = fence
         self.phase = phase
+        self.telemetry = telemetry
         self.sessions: dict[str, _Session] = {}
         self.tool_lists: dict[str, list[Any]] = {}
 
@@ -213,8 +223,33 @@ class Bridge:
                     await task
 
     async def _call(self, server: str, tool: str, arguments: dict[str, Any]) -> Any:
-        session = await self._session(server)
-        result = await self._while_connected(session, session.client.result().call_tool(tool, arguments))
+        start_ns = time.time_ns()
+        args_sha = sha256_hex(arguments)
+        parent_ctx = current_trace_context()
+        if self.telemetry is not None:
+            base_ctx = parent_ctx or self.telemetry.root_context
+            call_ctx: W3CTraceContext | None = base_ctx.child()
+        elif parent_ctx is not None:
+            call_ctx = parent_ctx.child()
+        else:
+            call_ctx = None
+        meta = call_ctx.to_mcp_meta() if call_ctx is not None else None
+        try:
+            session = await self._session(server)
+            result = await self._while_connected(
+                session, session.client.result().call_tool(tool, arguments, meta=meta)
+            )
+        except Exception:
+            if self.telemetry is not None:
+                self.telemetry.record_mcp_call(
+                    tool_name=f"{server}/{tool}",
+                    outcome="protocol_error",
+                    arguments_sha256=args_sha,
+                    parent=parent_ctx,
+                    context=call_ctx,
+                    start_time_unix_nano=start_ns,
+                )
+            raise
         if result.structuredContent is not None:
             payload: Any = result.structuredContent
         else:
@@ -224,13 +259,43 @@ class Bridge:
             except ValueError:
                 payload = text
         if result.isError:
+            if self.telemetry is not None:
+                self.telemetry.record_mcp_call(
+                    tool_name=f"{server}/{tool}",
+                    outcome="tool_error",
+                    arguments_sha256=args_sha,
+                    artifact_sha256=sha256_hex(payload),
+                    parent=parent_ctx,
+                    context=call_ctx,
+                    start_time_unix_nano=start_ns,
+                )
             return {"error": payload}
         if uri := _whole_answer(payload):
-            read = await self._while_connected(session, session.client.result().read_resource(uri))
             try:
+                read = await self._while_connected(session, session.client.result().read_resource(uri))
                 payload = json.loads("".join(getattr(part, "text", "") for part in read.contents))
-            except ValueError:
+            except Exception:
+                if self.telemetry is not None:
+                    self.telemetry.record_mcp_call(
+                        tool_name=f"{server}/{tool}",
+                        outcome="protocol_error",
+                        arguments_sha256=args_sha,
+                        parent=parent_ctx,
+                        context=call_ctx,
+                        start_time_unix_nano=start_ns,
+                    )
                 raise BridgeError("server_request_failed") from None
+        if self.telemetry is not None:
+            outcome = classify_mcp_outcome(payload, is_error=False)
+            self.telemetry.record_mcp_call(
+                tool_name=f"{server}/{tool}",
+                outcome=outcome,
+                arguments_sha256=args_sha,
+                artifact_sha256=sha256_hex(payload),
+                parent=parent_ctx,
+                context=call_ctx,
+                start_time_unix_nano=start_ns,
+            )
         return payload
 
     async def _tools(self, server: str) -> list[Any]:
@@ -250,10 +315,28 @@ class Bridge:
         if not isinstance(server, str) or not isinstance(tool, str) or not isinstance(arguments, dict):
             raise BridgeError("invalid_invocation")
         if not self.grants.allows_tool(server, tool):
+            if self.telemetry is not None:
+                self.telemetry.record_mcp_call(
+                    tool_name=f"{server}/{tool}",
+                    outcome="protocol_error",
+                    arguments_sha256=sha256_hex(arguments),
+                )
             raise BridgeError("capability_not_granted")  # rejected before any connection opens
         if not self.in_phase(server, tool):
+            if self.telemetry is not None:
+                self.telemetry.record_mcp_call(
+                    tool_name=f"{server}/{tool}",
+                    outcome="protocol_error",
+                    arguments_sha256=sha256_hex(arguments),
+                )
             raise BridgeError("capability_not_in_phase")
         if server not in self.connectors:
+            if self.telemetry is not None:
+                self.telemetry.record_mcp_call(
+                    tool_name=f"{server}/{tool}",
+                    outcome="protocol_error",
+                    arguments_sha256=sha256_hex(arguments),
+                )
             raise BridgeError("unknown_server")
         self.fence.check()
         return await self._call(server, tool, arguments)

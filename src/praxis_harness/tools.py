@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +16,7 @@ from praxis_harness.sandbox import Sandbox
 from praxis_harness.scrub import SecretScrubber
 from praxis_harness.skeleton import SkeletonError, language_of, skeletonize
 from praxis_harness.spill import SPILL_BYTES, SpillError, read_slice, size, spill
+from techne.harness.telemetry import sha256_hex
 
 MAX_READ = 32 * 1024 * 1024
 IN_THREAD = 64 * 1024  # larger results are scrubbed and spilled off the event loop, which has to stay cancellable
@@ -84,6 +86,24 @@ def _weight(value: Any) -> int:
     return 8
 
 
+@dataclass(frozen=True)
+class ToolCallTelemetry:
+    spill_bytes: int = 0
+    artifact_sha256: str | None = None
+    artifact_uri: str | None = None
+    scrubber_redactions: int = 0
+
+
+def _spill_info(value: Any) -> tuple[int, str | None, str | None]:
+    if isinstance(value, dict) and value.get("schema") == "techne.spill-digest-v1":
+        return (
+            int(value.get("byte_size", 0) or 0),
+            str(value["sha256"]) if isinstance(value.get("sha256"), str) else None,
+            str(value["uri"]) if isinstance(value.get("uri"), str) else None,
+        )
+    return 0, None, None
+
+
 class WorkspaceTools:
     def __init__(self, workspace: Path, sandbox: Sandbox, fence: Fence, bridge: Bridge | None = None,
                  delegate: Callable[[dict[str, Any]], Awaitable[dict[str, Any]]] | None = None, *,
@@ -98,6 +118,7 @@ class WorkspaceTools:
         self.scrubber = scrubber or SecretScrubber()
         self.saved = saved
         self.closed = False
+        self.last_telemetry: ToolCallTelemetry | None = None
 
     def check(self) -> None:
         """Before a spill is written: a thread may still be at it when its run was cancelled."""
@@ -107,31 +128,72 @@ class WorkspaceTools:
 
     async def call(self, name: str, arguments: dict[str, Any]) -> str:
         """The result as the transcript gets it: scrubbed, and at most 2 KiB."""
+        if self.bridge is not None and self.bridge.telemetry is not None:
+            self.bridge.telemetry.last_mcp_span = None
         result = await self._dispatch(name, arguments)
         hint = str(arguments.get("path", "")) if name == "workspace_fs" else ""
         if _weight(result) > IN_THREAD:
-            result = await asyncio.to_thread(self._contain, name, result, hint)
+            result, info = await asyncio.to_thread(self._contain_with_telemetry, name, result, hint)
         else:
-            result = self._contain(name, result, hint)
+            result, info = self._contain_with_telemetry(name, result, hint)
+        self.last_telemetry = info
+        if (
+            self.bridge is not None
+            and self.bridge.telemetry is not None
+            and self.bridge.telemetry.last_mcp_span is not None
+        ):
+            span = self.bridge.telemetry.last_mcp_span
+            span.set_attribute("aristoteles.techne.spill_bytes", info.spill_bytes)
+            if info.artifact_sha256 is not None:
+                span.set_attribute("aristoteles.artifact.sha256", info.artifact_sha256)
+            if info.artifact_uri is not None:
+                span.set_attribute("aristoteles.artifact.uri", info.artifact_uri)
+            span.set_attribute("aristoteles.techne.scrubber_redactions", info.scrubber_redactions)
         return json.dumps(result, ensure_ascii=False)
 
     def _contain(self, name: str, result: Any, hint: str) -> Any:
-        result = self.scrubber.scrub(result)
+        return self._contain_with_telemetry(name, result, hint)[0]
+
+    def _contain_with_telemetry(self, name: str, result: Any, hint: str) -> tuple[Any, ToolCallTelemetry]:
+        result, redactions = self.scrubber.scrub_with_count(result)
         if name == "delegate_subprocess" and isinstance(result, dict) and "lanes" in result:
-            return result  # the reducer already holds a fan-out to its own limit
+            return result, ToolCallTelemetry(
+                spill_bytes=0, artifact_sha256=sha256_hex(result), scrubber_redactions=redactions
+            )
         if size(result) <= SPILL_BYTES:
-            return result
+            return result, ToolCallTelemetry(
+                spill_bytes=0, artifact_sha256=sha256_hex(result), scrubber_redactions=redactions
+            )
         if name in ("workspace_exec", "workspace_fs") and isinstance(result, dict):
             # Text is stored as text, so that its lines are the lines of the slices.
             keys = [k for k in ("stdout", "stderr", "content") if isinstance(result.get(k), str)]
             room = SPILL_BYTES - size({**result, **{k: "" for k in keys}})
             share = room // max(len(keys), 1)
+            total_spill = 0
+            first_sha: str | None = None
+            first_uri: str | None = None
             for key in keys:  # a stream that needs less than its share leaves the rest to the other
                 others = sum(min(size(result[k]), share) for k in keys if k != key)
-                result = {**result, key: spill(self.workspace, self, result[key], hint=hint, saved=self.saved,
-                                               limit=room - others)}
-            return result
-        return spill(self.workspace, self, result, saved=self.saved)
+                spilled = spill(self.workspace, self, result[key], hint=hint, saved=self.saved, limit=room - others)
+                s_bytes, s_sha, s_uri = _spill_info(spilled)
+                total_spill += s_bytes
+                if first_sha is None and s_sha is not None:
+                    first_sha, first_uri = s_sha, s_uri
+                result = {**result, key: spilled}
+            return result, ToolCallTelemetry(
+                spill_bytes=total_spill,
+                artifact_sha256=first_sha or sha256_hex(result),
+                artifact_uri=first_uri,
+                scrubber_redactions=redactions,
+            )
+        spilled = spill(self.workspace, self, result, saved=self.saved)
+        s_bytes, s_sha, s_uri = _spill_info(spilled)
+        return spilled, ToolCallTelemetry(
+            spill_bytes=s_bytes,
+            artifact_sha256=s_sha or sha256_hex(spilled),
+            artifact_uri=s_uri,
+            scrubber_redactions=redactions,
+        )
 
     async def _dispatch(self, name: str, arguments: dict[str, Any]) -> Any:
         self.fence.check()

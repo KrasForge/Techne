@@ -102,21 +102,55 @@ class SecretScrubber:
     def known(self) -> tuple[str, ...]:
         return self._known
 
-    def text(self, text: str) -> str:
+    def text_with_count(self, text: str) -> tuple[str, int]:
+        count = 0
         for secret in self._known:
             if secret in text:
+                count += text.count(secret)
                 text = text.replace(secret, marker("secret", secret))
-        text = self._apply(PATTERNS[:1], text)
-        return self._mnemonics("".join(self._lines(part) for part in _chunks(text)))
+        text, n_first = self._apply_counted(PATTERNS[:1], text)
+        count += n_first
+        parts: list[str] = []
+        for part in _chunks(text):
+            cleaned, n_part = self._lines_counted(part)
+            count += n_part
+            parts.append(cleaned)
+        text, n_mnem = self._mnemonics_counted("".join(parts))
+        return text, count + n_mnem
+
+    def text(self, text: str) -> str:
+        cleaned, _ = self.text_with_count(text)
+        return cleaned
+
+    def _lines_counted(self, text: str) -> tuple[str, int]:
+        text, count = self._apply_counted(PATTERNS[1:], text)
+        extra = [0]
+
+        def sub_assigned(match: re.Match[str]) -> str:
+            if looks_random(match[1]):
+                extra[0] += 1
+                return self._replace(match, "entropy", 1)
+            return match[0]
+
+        return ASSIGNED.sub(sub_assigned, text), count + extra[0]
 
     def _lines(self, text: str) -> str:
-        text = self._apply(PATTERNS[1:], text)
-        return ASSIGNED.sub(lambda m: self._replace(m, "entropy", 1) if looks_random(m[1]) else m[0], text)
+        return self._lines_counted(text)[0]
+
+    def _apply_counted(
+        self, patterns: tuple[tuple[str, re.Pattern[str], int], ...], text: str
+    ) -> tuple[str, int]:
+        count = [0]
+        for kind, pattern, group in patterns:
+            def _sub(m: re.Match[str], k: str = kind, g: int = group) -> str:
+                count[0] += 1
+                return self._replace(m, k, g)
+
+            text = pattern.sub(_sub, text)
+        return text, count[0]
 
     def _apply(self, patterns: tuple[tuple[str, re.Pattern[str], int], ...], text: str) -> str:
-        for kind, pattern, group in patterns:
-            text = pattern.sub(lambda m, k=kind, g=group: self._replace(m, k, g), text)  # type: ignore[misc]
-        return text
+        return self._apply_counted(patterns, text)[0]
 
     @staticmethod
     def _replace(match: re.Match[str], kind: str, group: int) -> str:
@@ -124,9 +158,9 @@ class SecretScrubber:
         return match[0][:start] + marker(kind, match[group]) + match[0][end:]
 
     @staticmethod
-    def _mnemonics(text: str) -> str:
+    def _mnemonics_counted(text: str) -> tuple[str, int]:
         if text.count(" ") + text.count("\n") + text.count(",") < 11:
-            return text
+            return text, 0
         index = wordlist()
         found: list[tuple[int, int]] = []
         run: list[re.Match[str]] = []
@@ -158,23 +192,49 @@ class SecretScrubber:
             close()
         for start, end in reversed(found):
             text = text[:start] + marker("mnemonic", " ".join(WORDS.findall(text[start:end])).lower()) + text[end:]
-        return text
+        return text, len(found)
 
-    def scrub(self, value: Any, _name: str = "") -> Any:
-        """Scrub every string of a JSON-like value; a random value under a telling key counts as assigned."""
+    @staticmethod
+    def _mnemonics(text: str) -> str:
+        return SecretScrubber._mnemonics_counted(text)[0]
+
+    def scrub_with_count(self, value: Any, _name: str = "") -> tuple[Any, int]:
+        """Scrub every string of a JSON-like value and return ``(scrubbed, redaction_count)``."""
         if isinstance(value, str):
             if NAMED.search(_name) and looks_random(value) and re.fullmatch(r"[A-Za-z0-9+/_=-]+", value):
-                return marker("entropy", value) if value not in self._known else marker("secret", value)
-            return self.text(value)
+                return (marker("entropy", value) if value not in self._known else marker("secret", value)), 1
+            return self.text_with_count(value)
         if isinstance(value, dict):
-            return {self.text(k) if isinstance(k, str) else k: self.scrub(v, str(k)) for k, v in value.items()}
+            total = 0
+            out: dict[Any, Any] = {}
+            for k, v in value.items():
+                if isinstance(k, str):
+                    ck, nk = self.text_with_count(k)
+                    total += nk
+                else:
+                    ck = k
+                cv, nv = self.scrub_with_count(v, str(k))
+                total += nv
+                out[ck] = cv
+            return out, total
         if isinstance(value, (list, tuple)):
             if len(value) >= SIZES[-1] and all(isinstance(v, str) for v in value):  # a mnemonic as a list of words
                 joined = "\n".join(value)
-                if self._mnemonics(joined) != joined:
-                    return self._mnemonics(joined).split("\n")
-            return [self.scrub(v) for v in value]
-        return value
+                cleaned_mnem, mnem_count = self._mnemonics_counted(joined)
+                if cleaned_mnem != joined:
+                    return cleaned_mnem.split("\n"), mnem_count
+            total = 0
+            items: list[Any] = []
+            for v in value:
+                cv, nv = self.scrub_with_count(v)
+                total += nv
+                items.append(cv)
+            return items, total
+        return value, 0
+
+    def scrub(self, value: Any, _name: str = "") -> Any:
+        """Scrub every string of a JSON-like value; a random value under a telling key counts as assigned."""
+        return self.scrub_with_count(value, _name)[0]
 
 
 class StreamScrubber:
