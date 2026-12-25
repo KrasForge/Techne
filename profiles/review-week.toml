@@ -1,0 +1,47 @@
+# Domain VI quiet weekly review synthesizing fitness, finance, Askesis retention, and Techne ROI.
+playbook_api = "v1"
+name = "review-week"
+version = "1"
+command = "/review-week"
+task_class = "epistemic-researcher"
+description = "Synthesizes fitness, finance, Askesis retention, and Techne ROI metrics into a quiet weekly planning brief."
+scopes = [
+    "metron/query_published_vintage", "noesis/coverage", "modulo/stage_draft",
+]
+
+[playbook]
+path = "playbooks/review-week.md"
+sha256 = "c1917cfe1a8526be4b95a2b5d88d1d0559a4f64f120f6b44de5cad333cbcadd5"
+
+[limits]
+input_tokens = 1500000
+wall_seconds = 3600
+unproductive_turns = 3
+
+[result]
+path = "results/review-week.json"
+sha256 = "af5b15fcaf32c630165fe5384ffe8173e23f4a641fdbd5d07d42c04e9747af6a"
+
+[inputs.week]
+type = "string"
+description = "ISO week to review (e.g. 2026-W52 or current)"
+required = false
+default = "current"
+
+[depths.recon]
+input_tokens = 250000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 800000
+cost_usd = 2.5
+wall_seconds = 1800
+subagents = 1
+
+[depths.campaign]
+input_tokens = 1500000
+cost_usd = 5.0
+wall_seconds = 3600
+subagents = 2

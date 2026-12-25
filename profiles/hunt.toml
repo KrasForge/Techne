@@ -1,0 +1,59 @@
+# Domain I supply-chain YARA/AST scan, air-gapped Laplace detonation, and STIX 2.1 CTI ingest.
+playbook_api = "v1"
+name = "hunt"
+version = "1"
+command = "/hunt"
+task_class = "security-auditor"
+description = "Supply-chain YARA/AST triage, air-gapped Laplace detonation, and STIX 2.1 threat attribution to Modulo CTI."
+first_phase = "scan"
+scopes = [
+    "audit-core/scan_all", "noesis/search", "noesis/claims",
+    "laplace/open_program", "laplace/summarize_syscalls",
+    "modulo/ingest_cti", "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/hunt.md"
+sha256 = "67396e1e74f2d7051ec9d5fbf533dd60890a01477d3d827518f7918a7d9c73bc"
+
+[phases]
+scan = ["audit-core/scan_all", "noesis/search"]
+detonate = ["laplace/open_program", "laplace/summarize_syscalls"]
+attribute = ["noesis/claims", "modulo/ingest_cti", "modulo/post_inbox_card"]
+
+[limits]
+input_tokens = 5000000
+wall_seconds = 28800
+unproductive_turns = 5
+
+[result]
+path = "results/hunt.json"
+sha256 = "91d13f05774e143c8cc28ff2fd8e481b2662149f47f4890f920871d0fcc3f1b5"
+
+[inputs.indicator]
+type = "string"
+description = "Suspect package, hash, domain, or supply-chain indicator to investigate"
+
+[inputs.ecosystem]
+type = "string"
+description = "Package ecosystem (npm, pypi, cargo, or auto)"
+required = false
+default = "auto"
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 5000000
+cost_usd = 18.0
+wall_seconds = 28800
+subagents = 4

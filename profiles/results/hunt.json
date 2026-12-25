@@ -1,0 +1,38 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "indicator",
+  "malicious",
+  "stix_indicators",
+  "syscalls_summary",
+  "cti_ingested"
+ ],
+ "properties": {
+  "indicator": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "malicious": {
+   "type": "boolean"
+  },
+  "stix_indicators": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 100,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   }
+  },
+  "syscalls_summary": {
+   "type": "string",
+   "maxLength": 4000
+  },
+  "cti_ingested": {
+   "type": "boolean"
+  }
+ }
+}

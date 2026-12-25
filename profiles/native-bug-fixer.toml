@@ -1,7 +1,8 @@
 # Records a native program in Laplace, finds the write that broke it, and repairs the source. The contract should
 # have a `laplace-replay` check (Praxis docs/host.md), so that a repair is tried before it is published.
+playbook_api = "v1"
 name = "native-bug-fixer"
-version = "1"
+version = "2"
 task_class = "native-bug-fixer"
 description = "Finds the write that broke a native program by running it backward, and repairs the source."
 scopes = [
@@ -17,5 +18,37 @@ sha256 = "6462bd68ed1775dcd036e325346e5d6d3148d49162e8c840fece17ff1d052e2b"
 
 [limits]
 input_tokens = 4000000
-wall_seconds = 7200
+wall_seconds = 28800
 unproductive_turns = 6
+
+[result]
+path = "results/native-bug-fixer.json"
+sha256 = "524fdf5456c3d2a837dd5df3e82b5b12ff46540f0523a580a5b6dc159e0d68d6"
+
+[inputs.program]
+type = "string"
+description = "Native x86-64 Linux program or build target to record and repair"
+
+[inputs.symptom]
+type = "string"
+description = "Observed crash, assertion failure, or corruption symptom"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2000000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 18.0
+wall_seconds = 28800
+subagents = 4

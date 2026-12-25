@@ -1,0 +1,41 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "repo",
+  "files_updated",
+  "claims_verified",
+  "open"
+ ],
+ "properties": {
+  "repo": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "files_updated": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 500
+   }
+  },
+  "claims_verified": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "open": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 50,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 2000
+   }
+  }
+ }
+}

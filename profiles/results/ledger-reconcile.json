@@ -1,0 +1,33 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "ledger",
+  "conserved",
+  "discrepancies",
+  "draft_staged"
+ ],
+ "properties": {
+  "ledger": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "conserved": {
+   "type": "boolean"
+  },
+  "discrepancies": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 100,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 2000
+   }
+  },
+  "draft_staged": {
+   "type": "boolean"
+  }
+ }
+}

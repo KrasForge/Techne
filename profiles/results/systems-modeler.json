@@ -1,0 +1,54 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "model",
+  "status",
+  "runs",
+  "tipping_point",
+  "invariants",
+  "assumptions"
+ ],
+ "properties": {
+  "model": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "status": {
+   "enum": [
+    "approved",
+    "breached",
+    "inconclusive"
+   ]
+  },
+  "runs": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "tipping_point": {
+   "type": "string",
+   "maxLength": 2000
+  },
+  "invariants": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 100,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   }
+  },
+  "assumptions": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 100,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 2000
+   }
+  }
+ }
+}

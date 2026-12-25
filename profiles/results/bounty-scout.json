@@ -1,0 +1,61 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "target",
+  "summary",
+  "leads",
+  "card_posted"
+ ],
+ "properties": {
+  "target": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "summary": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 4000
+  },
+  "leads": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 50,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "title",
+     "severity",
+     "proof_status"
+    ],
+    "properties": {
+     "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+     },
+     "severity": {
+      "enum": [
+       "critical",
+       "high",
+       "medium",
+       "low"
+      ]
+     },
+     "proof_status": {
+      "enum": [
+       "reproduced",
+       "lead",
+       "refuted"
+      ]
+     }
+    }
+   }
+  },
+  "card_posted": {
+   "type": "boolean"
+  }
+ }
+}

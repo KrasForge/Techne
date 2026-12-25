@@ -1,6 +1,8 @@
 # Needs Logos and Chora 2.
+playbook_api = "v1"
 name = "stress-test"
-version = "1"
+version = "2"
+command = "/stress-test"
 task_class = "stress-test"
 description = "Looks for broken rules with proofs in Logos and sweeps in Chora."
 scopes = [
@@ -15,5 +17,37 @@ sha256 = "ebaf44911d3c2b275748502e402ef640f0ebf8e2b71b463e54e9a8624e35c3e3"
 
 [limits]
 input_tokens = 6000000
-wall_seconds = 7200
+wall_seconds = 28800
 unproductive_turns = 6
+
+[result]
+path = "results/stress-test.json"
+sha256 = "159a0fac4631fe6bdae0653d781292d6f4f6f6eb89a858468795cd75a5d2931f"
+
+[inputs.target]
+type = "string"
+description = "The mechanism, worker pool, or market model to stress-test"
+
+[inputs.rules]
+type = "string"
+description = "Specific invariants or failure modes to prioritize"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 20.0
+wall_seconds = 28800
+subagents = 6

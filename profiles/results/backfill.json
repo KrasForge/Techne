@@ -1,0 +1,38 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "assets",
+  "partitions",
+  "plan_token",
+  "status",
+  "approval_required"
+ ],
+ "properties": {
+  "assets": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "partitions": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "plan_token": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "status": {
+   "enum": [
+    "queued",
+    "awaiting_approval",
+    "completed",
+    "failed"
+   ]
+  },
+  "approval_required": {
+   "type": "boolean"
+  }
+ }
+}

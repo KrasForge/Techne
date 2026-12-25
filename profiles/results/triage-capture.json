@@ -1,0 +1,39 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "capture_id",
+  "category",
+  "locators",
+  "draft_staged"
+ ],
+ "properties": {
+  "capture_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "category": {
+   "enum": [
+    "knowledge",
+    "finance",
+    "inventory",
+    "task",
+    "unclassified"
+   ]
+  },
+  "locators": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 64,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 500
+   }
+  },
+  "draft_staged": {
+   "type": "boolean"
+  }
+ }
+}

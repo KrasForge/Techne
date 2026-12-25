@@ -1,0 +1,64 @@
+# Canonical Domain II formal specification verifier backed by Logos and Laplace counterexample lowering.
+playbook_api = "v1"
+name = "formal-verifier"
+version = "1"
+command = "/verify-spec"
+task_class = "formal-verifier"
+description = "Verifies TLA+, Lean, Z3/SMT, and Logos models, refuting vacuous specs and lowering counterexamples."
+first_phase = "check"
+scopes = [
+    "logos/run_z3_check", "logos/run_model_check", "logos/run_lean_proof",
+    "logos/check_contract_drift", "logos/lower_counterexample", "logos/read_result",
+    "laplace/load_bundle",
+]
+
+[playbook]
+path = "playbooks/formal-verifier.md"
+sha256 = "67b4dc5ca23bdd1492deaadd3480acaab06672a5510833290549f034369c11d0"
+
+[phases]
+check = [
+    "logos/run_z3_check", "logos/run_model_check", "logos/run_lean_proof",
+    "logos/check_contract_drift", "logos/read_result",
+]
+lower = [
+    "logos/lower_counterexample", "logos/read_result", "laplace/load_bundle",
+]
+
+[limits]
+input_tokens = 6000000
+wall_seconds = 28800
+unproductive_turns = 6
+
+[result]
+path = "results/formal-verifier.json"
+sha256 = "012ecdfc76e81e8129f2b9ecb36ceae967181d2baa45468e5d00aec1d180ce58"
+
+[inputs.spec]
+type = "string"
+description = "Path or identifier of the .tla, .lean, .smt2, or logos.model-v1 specification"
+
+[inputs.backend]
+type = "string"
+description = "Preferred verification backend"
+required = false
+default = "auto"
+choices = ["auto", "tla", "lean", "z3", "datalog"]
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 20.0
+wall_seconds = 28800
+subagents = 6

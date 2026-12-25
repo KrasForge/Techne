@@ -1,0 +1,55 @@
+# Domain III Metron partition backfill planner and Praxis wave submitter.
+playbook_api = "v1"
+name = "backfill"
+version = "1"
+command = "/backfill"
+task_class = "data-engineer"
+description = "Plans and executes Metron partition backfills into Praxis waves, gating >24 partitions via Modulo Inbox."
+first_phase = "plan"
+scopes = [
+    "metron/list_assets_and_lineage", "metron/plan_backfill",
+    "metron/execute_backfill", "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/backfill.md"
+sha256 = "4837a7f88fb8caff504a60b02011a4f3335cef82159a0cee427211c4d4ef3e15"
+
+[phases]
+plan = ["metron/list_assets_and_lineage", "metron/plan_backfill"]
+execute = ["metron/execute_backfill", "modulo/post_inbox_card"]
+
+[limits]
+input_tokens = 4000000
+wall_seconds = 28800
+unproductive_turns = 4
+
+[result]
+path = "results/backfill.json"
+sha256 = "2d25b4de7c7ccd528d86554b545f87cff9a46d376d9a810bf02e89fb22ae9b54"
+
+[inputs.assets]
+type = "string"
+description = "Comma-separated Metron asset identifiers to backfill"
+
+[inputs.range]
+type = "string"
+description = "Partition range (e.g. 2026-01-01..2026-01-31)"
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2000000
+cost_usd = 6.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 15.0
+wall_seconds = 28800
+subagents = 6

@@ -1,0 +1,61 @@
+# Domain I differential upgrade audit verifying storage diffs, PoC replays, and contract drift.
+playbook_api = "v1"
+name = "patch-verify"
+version = "1"
+command = "/patch-verify"
+task_class = "security-auditor"
+description = "Differential upgrade audit verifying storage layout diffs, replaying prior PoCs and Laplace traces, and checking contract drift."
+first_phase = "diff"
+scopes = [
+    "slither/storage_layout", "audit-core/surface_scan", "audit-core/invariant_suite",
+    "chora/hunt_econ", "laplace/verify_replay",
+    "logos/check_contract_drift", "logos/run_z3_check", "logos/read_result",
+]
+
+[playbook]
+path = "playbooks/patch-verify.md"
+sha256 = "dd9de115e95a513806aa628611335f9d2bdede327b6c251a87102482f27ffb70"
+
+[phases]
+diff = ["slither/storage_layout", "audit-core/surface_scan", "logos/check_contract_drift"]
+replay = [
+    "audit-core/invariant_suite", "chora/hunt_econ", "laplace/verify_replay",
+    "logos/run_z3_check", "logos/read_result",
+]
+
+[limits]
+input_tokens = 5000000
+wall_seconds = 28800
+unproductive_turns = 5
+
+[result]
+path = "results/patch-verify.json"
+sha256 = "cd0ca39189f6f0003eda992b95a9f65e9831dbf73d7d37275a063fbf1c1f7361"
+
+[inputs.repo]
+type = "string"
+description = "Repository or protocol path under upgrade review"
+
+[inputs.commit_range]
+type = "string"
+description = "Commit range or diff specification to verify"
+required = false
+default = "HEAD~1..HEAD"
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 5000000
+cost_usd = 15.0
+wall_seconds = 28800
+subagents = 4

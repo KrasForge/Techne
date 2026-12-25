@@ -1,7 +1,8 @@
 # Needs Morphe and Chora 2, with one workspace that both see. Packing files for fabrication is a release step
 # and left out on purpose.
+playbook_api = "v1"
 name = "co-design"
-version = "1"
+version = "2"
 task_class = "co-design"
 description = "Changes a device until its parts fit in Morphe and stay cool enough in Chora."
 scopes = [
@@ -15,5 +16,35 @@ sha256 = "29a4f9ddb688a20b178117d7312f6984f036b7472d45f43cf1ced30858a31570"
 
 [limits]
 input_tokens = 5000000
-wall_seconds = 7200
+wall_seconds = 28800
 unproductive_turns = 4
+
+[result]
+path = "results/co-design.json"
+sha256 = "5a7be07ac9dccefa80d7b9920a1360f6f1dc76866824df23b8ad4cd49955470c"
+
+[inputs.project]
+type = "string"
+description = "The Morphe project directory shared with Chora"
+
+[inputs.goal]
+type = "string"
+description = "Clearance and thermal limits that must pass"
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 5000000
+cost_usd = 18.0
+wall_seconds = 28800
+subagents = 4

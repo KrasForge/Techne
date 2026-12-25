@@ -1,0 +1,52 @@
+# Domain IV BOM sourcing auditor checking Morphe ratings and local Modulo electronics inventory.
+playbook_api = "v1"
+name = "bom-source"
+version = "1"
+command = "/bom-source"
+task_class = "hardware-engineer"
+description = "Audits BOM ratings, derating, and parity against local Modulo electronics inventory and 8-criterion alternates."
+scopes = [
+    "morphe/audit_bom", "morphe/check_alternates",
+    "modulo/query_inventory", "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/bom-source.md"
+sha256 = "16641f43817f140ea41cfa2ab7119128ea3e3450d73410b72ed57f8a3d9e27a9"
+
+[limits]
+input_tokens = 3000000
+wall_seconds = 7200
+unproductive_turns = 4
+
+[result]
+path = "results/bom-source.json"
+sha256 = "53dbec05f6ee1f578c25d9d38a90908762e8308a5bac46754d32a3c8f3c4010a"
+
+[inputs.project]
+type = "string"
+description = "Morphe hardware project whose bom.rollup is audited"
+
+[inputs.allow_alternates]
+type = "boolean"
+description = "Whether to evaluate 8-criterion Alternate.check candidates"
+required = false
+default = true
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 5.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 3000000
+cost_usd = 10.0
+wall_seconds = 7200
+subagents = 4
