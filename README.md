@@ -62,7 +62,8 @@ uv run techne run "find the failing test" --config worker.toml --workspace ./rep
 uv run techne resume PROCESS [--message "try the other branch"] [--phase prove]
 uv run techne cost
 uv run techne replay PROCESS            # the verified ledger; --session for the techne.session-v2 document
-uv run techne eval ./repo/.praxis/telemetry
+uv run techne eval ./repo/.praxis/telemetry                     # JSONL scores; --format krisis for krisis.eval-v1
+uv run techne eval ./repo/.praxis/telemetry --format krisis --verdicts verdicts.json
 uv run techne check --config worker.toml
 uv run techne skeleton src/main.rs      # signatures, with bodies cut out
 ```
@@ -145,7 +146,7 @@ Every turn boundary (the point where each tool call of the last turn has its res
 - **Hardware engineer:** `examples/playbooks/hardware-engineer.md` with the `morphe` connector in `examples/worker.toml` is the same setup without `profiles_dir`: it resolves collisions between enclosure and board by changing parameters in turns of build, check and render. `tests/test_hardware_engineer.py` has an opt-in run with a real model and a running `morphe-mcp`.
 - **Spatial engineer:** `examples/playbooks/spatial-engineer.md` with the `chora` connector is the profile for building layouts: it moves obstacles until the clearance and evacuation checks pass. `tests/test_spatial_engineer.py` has an opt-in run with a real model and a running `chora serve`.
 - **Telemetry:** each turn is a `worker.usage` event. Its values carry the budgeted `tokens`, `tool_calls` and `cost_microusd` (from `[prices."<provider/model>"]`, in USD per million tokens) plus the cache counters. Its `usage_id` carries `turn-<n>;task=<class>;model=<provider/model>;cache=<permille>`. The full record, including playbook hashes and the final turn's outputs, is appended to `.praxis/telemetry/<attempt>.jsonl`.
-- **Offline replay:** `praxis_harness.telemetry.replay` ranks models, or model+playbook pairs, from logged records with no API calls. Approval comes from the kernel's verification when known, else from a Praxis `Contract`'s required outputs. Ranking is by approval rate, then mean cost, then cache-hit ratio. `evaluation()` turns the ranking into a Praxis `Evaluation` for `evaluators/`.
+- **Offline replay & Krisis eval harness (TECHNE-210 / M4):** `praxis_harness.telemetry.replay` ranks models, or model+playbook pairs (`--by pair`), from logged records with no API calls. Approval comes from the kernel's verification (`--verdicts`) when known, else from a Praxis `Contract`'s required outputs (`--contract`). Ranking is by approval rate, then mean cost, then cache-hit ratio. `evaluation()` turns the ranking into a Praxis `Evaluation` for `evaluators/` (`techne eval --format praxis`), and `krisis_evaluation()` emits the closed, deterministic `krisis.eval-v1` envelope ([schemas/krisis.eval-v1.json](schemas/krisis.eval-v1.json), `techne eval --format krisis [--cache-target 0.85] [--out report.json]`) containing per-candidate `cost_usd_per_verified_commit`, prompt-cache target checks (`cache_target_met`), aggregate ROI summary, and the embedded Praxis evaluation fields.
 
 ## State of a working copy
 

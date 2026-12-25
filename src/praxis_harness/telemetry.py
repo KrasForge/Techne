@@ -1,4 +1,4 @@
-"""Per-turn routing telemetry and offline replay (HARNESS-06).
+"""Per-turn routing telemetry, offline replay and Krisis eval export (HARNESS-06, TECHNE-210).
 
 Each turn is reported to the kernel as a ``worker.usage`` event. Its values carry the budgeted
 measures (``tokens``, ``tool_calls``, ``cost_microusd``) and the cache counters. Its ``usage_id``
@@ -7,9 +7,15 @@ The same record, plus the cost in USD and the playbook hashes, is appended to
 ``.praxis/telemetry/<attempt_id>.jsonl`` in the staging Workspace, which Praxis keeps out of
 canonical publication. ``contract_approved`` isn't known per turn: replay joins it from the kernel's
 verification result, or checks a Praxis ``Contract``'s required outputs against the run's recorded outputs.
+
+Offline rankings can be exported either as a Praxis ``Evaluation`` (``evaluation()``) or as a closed,
+deterministic ``krisis.eval-v1`` envelope (``krisis_evaluation()``, see ``schemas/krisis.eval-v1.json``)
+carrying per-candidate ROI (``cost_usd_per_verified_commit``), prompt-cache target checks, and the
+embedded Praxis evaluation payload.
 """
 
 import json
+import math
 from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass, field
 from typing import Any
@@ -19,6 +25,10 @@ from praxis.kernel.contracts import Contract
 
 TELEMETRY_DIR = ".praxis/telemetry"
 SCHEMA = "techne.turn-telemetry"
+KRISIS_SCHEMA = "krisis.eval-v1"
+KRISIS_SCHEMA_VERSION = 1
+DEFAULT_CACHE_HIT_TARGET = 0.85
+RANKING_POLICY = "approval_rate_desc,mean_cost_usd_asc,mean_cache_hit_ratio_desc"
 
 
 @dataclass(frozen=True)
@@ -144,3 +154,86 @@ def evaluation(scores: list[Score], evaluator_id: str = "techne-routing-replay")
     return Evaluation(evaluator_id, "ok", scores=tuple((s.key, round(s.approval_rate, 6)) for s in scores),
                       comparisons=tuple((a.key, b.key, 1) for a, b in zip(scores, scores[1:])),
                       rationale="approval rate, then mean cost, then cache-hit ratio")
+
+
+def krisis_evaluation(scores: Iterable[Score], *, evaluator_id: str = "techne-routing-replay",
+                      by: str = "model", cache_hit_target: float = DEFAULT_CACHE_HIT_TARGET) -> dict[str, Any]:
+    """Build a closed, deterministic ``krisis.eval-v1`` envelope from ranked replay scores.
+
+    Includes per-candidate ROI (``cost_usd_per_verified_commit``), prompt-cache hit-ratio target checks,
+    aggregate totals, and the embedded Praxis ``Evaluation`` fields. Fully offline.
+    """
+    if not isinstance(evaluator_id, str) or not evaluator_id.strip():
+        raise ValueError("invalid_evaluator_id")
+    if by not in ("model", "pair"):
+        raise ValueError("invalid_group_by")
+    if not isinstance(cache_hit_target, (int, float)) or isinstance(cache_hit_target, bool) \
+            or not math.isfinite(cache_hit_target) or not 0.0 <= float(cache_hit_target) <= 1.0:
+        raise ValueError("invalid_cache_hit_target")
+    target = float(cache_hit_target)
+    ordered = list(scores)
+    verdict = evaluation(ordered, evaluator_id=evaluator_id)
+    entries: list[dict[str, Any]] = []
+    total_runs = 0
+    approved_runs = 0
+    total_cost = 0.0
+    weighted_cache = 0.0
+    for rank, item in enumerate(ordered, 1):
+        entry_cost = item.mean_cost_usd * item.runs
+        total_runs += item.runs
+        approved_runs += item.approved
+        total_cost += entry_cost
+        weighted_cache += item.mean_cache_hit_ratio * item.runs
+        entries.append({
+            "rank": rank,
+            "key": item.key,
+            "runs": item.runs,
+            "approved": item.approved,
+            "approval_rate": round(item.approval_rate, 6),
+            "mean_cost_usd": round(item.mean_cost_usd, 6),
+            "total_cost_usd": round(entry_cost, 6),
+            "cost_usd_per_verified_commit": round(entry_cost / item.approved, 6) if item.approved else None,
+            "mean_cache_hit_ratio": round(item.mean_cache_hit_ratio, 6),
+            "cache_target_met": item.mean_cache_hit_ratio >= target,
+        })
+    mean_cache = round(weighted_cache / total_runs, 6) if total_runs else 0.0
+    return {
+        "schema": KRISIS_SCHEMA,
+        "schema_version": KRISIS_SCHEMA_VERSION,
+        "evaluator_id": evaluator_id,
+        "group_by": by,
+        "ranking_policy": RANKING_POLICY,
+        "cache_hit_target": round(target, 6),
+        "summary": {
+            "candidates": len(entries),
+            "total_runs": total_runs,
+            "approved_runs": approved_runs,
+            "overall_approval_rate": round(approved_runs / total_runs, 6) if total_runs else 0.0,
+            "total_cost_usd": round(total_cost, 6),
+            "cost_usd_per_verified_commit": round(total_cost / approved_runs, 6) if approved_runs else None,
+            "mean_cache_hit_ratio": mean_cache,
+            "cache_target_met": bool(total_runs and mean_cache >= target),
+        },
+        "praxis_evaluation": {
+            "evaluator_id": verdict.evaluator_id,
+            "status": verdict.status,
+            "scores": [[key, value] for key, value in verdict.scores],
+            "comparisons": [[left, right, outcome] for left, right, outcome in verdict.comparisons],
+            "rationale": verdict.rationale,
+        },
+        "entries": entries,
+    }
+
+
+def krisis_to_json(report: Mapping[str, Any]) -> str:
+    """Serialize a ``krisis.eval-v1`` report in canonical deterministic JSON."""
+    return json.dumps(report, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+
+
+def parse_krisis_evaluation(raw: str) -> dict[str, Any]:
+    """Parse and header-check a ``krisis.eval-v1`` JSON payload."""
+    data = json.loads(raw)
+    if not isinstance(data, dict) or data.get("schema") != KRISIS_SCHEMA \
+            or data.get("schema_version") != KRISIS_SCHEMA_VERSION:
+        raise ValueError("not_krisis_evaluation")
+    return data

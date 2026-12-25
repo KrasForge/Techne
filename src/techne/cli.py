@@ -375,7 +375,9 @@ def _eval(args: argparse.Namespace) -> int:
     import json
     from dataclasses import asdict
 
-    from praxis_harness.telemetry import TurnTelemetry, replay
+    from praxis.kernel.contracts import Contract
+
+    from praxis_harness.telemetry import TurnTelemetry, evaluation, krisis_evaluation, krisis_to_json, replay
 
     records = []
     for path in args.telemetry:
@@ -384,9 +386,40 @@ def _eval(args: argparse.Namespace) -> int:
                 records += [TurnTelemetry.from_json(line) for line in file.read_text().splitlines() if line.strip()]
             except (OSError, ValueError, KeyError, TypeError) as exc:
                 raise ContractError("not_turn_telemetry", f"{file}: {exc}") from None
-    verdicts = json.loads(args.verdicts.read_text()) if args.verdicts else None
-    for score in replay(records, verdicts=verdicts, by=args.by):
-        print(json.dumps(asdict(score), sort_keys=True))
+    verdicts: dict[str, bool] | None = None
+    if args.verdicts:
+        try:
+            loaded = json.loads(args.verdicts.read_text())
+        except (OSError, ValueError) as exc:
+            raise ContractError("invalid_verdicts", f"{args.verdicts}: {exc}") from None
+        if not isinstance(loaded, dict) or not all(isinstance(k, str) and isinstance(v, bool) for k, v in loaded.items()):
+            raise ContractError("invalid_verdicts", f"{args.verdicts}: expected JSON object of process_id -> boolean")
+        verdicts = loaded
+    contract: Contract | None = None
+    if args.contract:
+        try:
+            contract = Contract.from_json(args.contract.read_text())
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            raise ContractError("invalid_contract", f"{args.contract}: {exc}") from None
+    scores = replay(records, contract=contract, verdicts=verdicts, by=args.by)
+    if args.format == "krisis":
+        try:
+            rendered = krisis_to_json(krisis_evaluation(
+                scores, evaluator_id=args.evaluator_id, by=args.by, cache_hit_target=args.cache_target))
+        except ValueError as exc:
+            raise ContractError("invalid_argument", str(exc)) from None
+    elif args.format == "praxis":
+        try:
+            rendered = evaluation(scores, evaluator_id=args.evaluator_id).to_json()
+        except ValueError as exc:
+            raise ContractError("invalid_argument", str(exc)) from None
+    else:
+        rendered = "\n".join(json.dumps(asdict(score), sort_keys=True) for score in scores)
+    if args.out:
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(rendered + ("\n" if rendered else ""))
+    elif rendered:
+        print(rendered)
     return 0
 
 
@@ -501,10 +534,18 @@ def _add_harness(commands: Any, handlers: dict[tuple[str, str], Handler]) -> Non
     state(replay)
     add("check", _check, "check a config: sandbox, TLS files, playbooks, profiles").add_argument(
         "--config", type=Path, required=True)
-    evaluate = add("eval", _eval, "rank models from the runs' telemetry files, offline")
+    evaluate = add("eval", _eval, "rank models from the runs' telemetry files, offline (Krisis / Praxis)")
     evaluate.add_argument("telemetry", type=Path, nargs="+", help=".jsonl files, or directories to search")
     evaluate.add_argument("--verdicts", type=Path, help="JSON object of process id -> approved")
+    evaluate.add_argument("--contract", type=Path, help="Praxis Contract JSON to check required_outputs offline")
     evaluate.add_argument("--by", choices=("model", "pair"), default="model")
+    evaluate.add_argument("--format", choices=("jsonl", "krisis", "praxis"), default="jsonl",
+                          help="jsonl (one Score per line), krisis (krisis.eval-v1 envelope) or praxis (Evaluation)")
+    evaluate.add_argument("--evaluator-id", default="techne-routing-replay",
+                          help="evaluator id recorded in krisis/praxis output")
+    evaluate.add_argument("--cache-target", type=float, default=0.85,
+                          help="minimum prompt-cache hit ratio for Krisis cache_target_met (default: 0.85)")
+    evaluate.add_argument("--out", type=Path, help="write output to a file instead of stdout")
     skeleton = add("skeleton", _skeleton, "print source code with its function bodies cut out (TECHNE-202)")
     skeleton.add_argument("file", type=Path)
     skeleton.add_argument("--language", choices=("python", "rust", "c", "cpp", "java", "solidity"))
