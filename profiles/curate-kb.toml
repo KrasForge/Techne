@@ -1,0 +1,51 @@
+# Domain III v2.2 Mode 10 (Maintenance): Knowledge-base curation, entity-match/conflict triage, and pack health.
+playbook_api = "v1"
+name = "curate-kb"
+version = "1"
+command = "/curate-kb"
+task_class = "data-engineer"
+description = "Curates entity_match, claim_conflict, and circuit_tripped queues while validating Noesis coverage and Metron pack/sensor health."
+scopes = [
+    "noesis/start_intake_mode",
+    "noesis/command_intake_mode",
+    "noesis/verify",
+    "noesis/coverage",
+    "metron/validate_packs",
+    "metron/poll_sensors",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/curate-kb.md"
+sha256 = "6f430faabd6af19e1d362fe8a253b2d96fb820035eb6ed0d83ed81cce8ac4e48"
+
+[limits]
+input_tokens = 1000000
+wall_seconds = 3600
+unproductive_turns = 4
+
+[result]
+path = "results/curate-kb.json"
+sha256 = "5a5dd2ccb924c986ac2e6a91a5e25a021253bfd5633013a4fa92e2b3fc4a2cde"
+
+[inputs.queue]
+type = "string"
+description = "Maintenance queue or pack scope to curate (e.g. all, entity_match, claim_conflict)"
+
+[depths.recon]
+input_tokens = 300000
+cost_usd = 0.75
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 650000
+cost_usd = 2.5
+wall_seconds = 2400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 1000000
+cost_usd = 4.5
+wall_seconds = 3600
+subagents = 4

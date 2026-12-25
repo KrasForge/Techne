@@ -1,0 +1,59 @@
+# Domain III v2.2 Mode 6 (Creation): Structured composition.v1 manuscript authoring with locked citations.
+playbook_api = "v1"
+name = "compose-dossier"
+version = "1"
+command = "/compose-dossier"
+task_class = "epistemic_research"
+description = "Authors or updates a composition.v1 manuscript via techne.compose, binding derived_figure SVGs and locking citations.lock.json."
+scopes = [
+    "noesis/start_intake_mode",
+    "noesis/command_intake_mode",
+    "noesis/verify",
+    "sim/export_figure",
+    "chora/layout_graph",
+    "compose/inspect_outline",
+    "compose/patch_block",
+    "compose/audit_citations",
+    "compose/render_preview",
+]
+
+[playbook]
+path = "playbooks/compose-dossier.md"
+sha256 = "e731f70b76cea59fb4354feaebe12dba3afae7b3f1c4ba59337b7c5c340145ae"
+
+[limits]
+input_tokens = 1500000
+wall_seconds = 7200
+unproductive_turns = 4
+
+[result]
+path = "results/compose-dossier.json"
+sha256 = "4ae365e6d69e253bbf66c86331edb2d4fa633cdef30da0c533d6e92a506151ee"
+
+[inputs.project]
+type = "string"
+description = "Dossier project directory or identifier"
+
+[inputs.spec]
+type = "string"
+description = "Optional section or thesis specification to author"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 1.0
+wall_seconds = 1200
+subagents = 0
+
+[depths.deep]
+input_tokens = 1000000
+cost_usd = 4.0
+wall_seconds = 4800
+subagents = 3
+
+[depths.campaign]
+input_tokens = 1500000
+cost_usd = 7.5
+wall_seconds = 7200
+subagents = 6

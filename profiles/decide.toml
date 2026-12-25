@@ -1,0 +1,59 @@
+# Domain III v2.2 Mode 4 (Decision Support): Evidence-grounded Pareto frontier and invalidation triggers.
+playbook_api = "v1"
+name = "decide"
+version = "1"
+command = "/decide"
+task_class = "epistemic_research"
+description = "Grounds options in cited Noesis facts and sim Uncertain distributions, computes Logos Pareto frontiers, and logs invalidation triggers."
+scopes = [
+    "noesis/start_intake_mode",
+    "noesis/command_intake_mode",
+    "noesis/search",
+    "noesis/verify",
+    "metron/query_published_vintage",
+    "sim/define_experiment",
+    "sim/run_sweep",
+    "logos/solve_cutset_or_frontier",
+    "modulo/stage_draft",
+]
+
+[playbook]
+path = "playbooks/decide.md"
+sha256 = "29fed55a2cb711c5a93b567edaedc9518328faa9efc85d842cc14da7e5f81afa"
+
+[limits]
+input_tokens = 1000000
+wall_seconds = 3600
+unproductive_turns = 4
+
+[result]
+path = "results/decide.json"
+sha256 = "2059a209c728af34fc75bc0ef3664b731b3a69954b2aea973a37c9a3be615330"
+
+[inputs.decision_spec]
+type = "string"
+description = "Candidate options and decision context to evaluate"
+
+[inputs.criteria]
+type = "string"
+description = "Optional explicit evaluation criteria or constraints"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 300000
+cost_usd = 1.0
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 700000
+cost_usd = 3.0
+wall_seconds = 2700
+subagents = 3
+
+[depths.campaign]
+input_tokens = 1000000
+cost_usd = 5.0
+wall_seconds = 3600
+subagents = 6

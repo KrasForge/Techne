@@ -1,0 +1,57 @@
+# Domain III v2.2 Mode 2 (Exploration): Concept, authority, and pack-gap mapping with CHORAVP1 layout.
+playbook_api = "v1"
+name = "survey"
+version = "1"
+command = "/survey"
+task_class = "epistemic_research"
+description = "Maps seminal works, institutional publishers, decimal pack coverage gaps, and citation clusters into a CHORAVP1 graph."
+scopes = [
+    "noesis/start_intake_mode",
+    "noesis/command_intake_mode",
+    "noesis/search",
+    "noesis/coverage",
+    "noesis/inspect_source",
+    "chora/layout_graph",
+    "modulo/stage_draft",
+]
+
+[playbook]
+path = "playbooks/survey.md"
+sha256 = "b8c1cfb27c9454ae2bc1e4dfde566842138096a40d0b40f9c48dbd3f2b5bd314"
+
+[limits]
+input_tokens = 1200000
+wall_seconds = 7200
+unproductive_turns = 4
+
+[result]
+path = "results/survey.json"
+sha256 = "b2b365ad006d087f7be36d0416fd9ace181b072fc8bccdeb38baf3af3f714cc5"
+
+[inputs.topic]
+type = "string"
+description = "Topic or ADR-008 decimal division (e.g. d330) to survey"
+
+[inputs.decimal_pack]
+type = "string"
+description = "Optional specific decimal pack filter"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 300000
+cost_usd = 1.0
+wall_seconds = 1800
+subagents = 0
+
+[depths.deep]
+input_tokens = 800000
+cost_usd = 3.5
+wall_seconds = 5400
+subagents = 3
+
+[depths.campaign]
+input_tokens = 1200000
+cost_usd = 6.0
+wall_seconds = 7200
+subagents = 6

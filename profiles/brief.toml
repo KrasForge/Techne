@@ -1,0 +1,56 @@
+# Domain III v2.2 Mode 1 (Awareness): 15-minute hard-capped cited watch and sensor digest.
+playbook_api = "v1"
+name = "brief"
+version = "1"
+command = "/brief"
+task_class = "epistemic_research"
+description = "Sweeps Noesis watches and Metron monitors within the 15-minute Awareness cap, collapsing origins into a cited delta digest."
+scopes = [
+    "noesis/start_intake_mode",
+    "noesis/command_intake_mode",
+    "noesis/watch",
+    "noesis/search",
+    "metron/poll_sensors",
+    "modulo/stage_draft",
+]
+
+[playbook]
+path = "playbooks/brief.md"
+sha256 = "994e313169154ce7561667370b14daea73eff7e9346d1c0c4541a3385f8f97e1"
+
+[limits]
+input_tokens = 400000
+wall_seconds = 900
+unproductive_turns = 3
+
+[result]
+path = "results/brief.json"
+sha256 = "cec08167ebe018fba21337b0c5910e54776a823f23bbb6170cf96090e7cb7b8a"
+
+[inputs.window]
+type = "string"
+description = "Lookback window for watch and sensor sweep (e.g. 24h, 7d)"
+
+[inputs.packs]
+type = "string"
+description = "Optional comma-separated ADR-008 decimal packs to include"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 200000
+cost_usd = 0.5
+wall_seconds = 300
+subagents = 0
+
+[depths.deep]
+input_tokens = 300000
+cost_usd = 1.0
+wall_seconds = 600
+subagents = 1
+
+[depths.campaign]
+input_tokens = 400000
+cost_usd = 1.5
+wall_seconds = 900
+subagents = 2

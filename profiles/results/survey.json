@@ -1,0 +1,45 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "topic",
+  "seminal_works",
+  "pack_gaps",
+  "open_questions",
+  "graph_staged"
+ ],
+ "properties": {
+  "topic": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "seminal_works": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 500
+   }
+  },
+  "pack_gaps": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 500
+   }
+  },
+  "open_questions": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   }
+  },
+  "graph_staged": {
+   "type": "boolean"
+  }
+ }
+}

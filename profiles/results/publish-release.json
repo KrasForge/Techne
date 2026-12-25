@@ -1,0 +1,38 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "target",
+  "format",
+  "citations_clean",
+  "reproducible_hash",
+  "approval_card_posted"
+ ],
+ "properties": {
+  "target": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300
+  },
+  "format": {
+   "enum": [
+    "pdf",
+    "html",
+    "deck",
+    "av",
+    "garden"
+   ]
+  },
+  "citations_clean": {
+   "type": "boolean"
+  },
+  "reproducible_hash": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 128
+  },
+  "approval_card_posted": {
+   "type": "boolean"
+  }
+ }
+}

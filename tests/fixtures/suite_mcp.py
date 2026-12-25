@@ -9,7 +9,8 @@ from mcp.server.fastmcp import FastMCP
 
 NAME, LOG = sys.argv[1], sys.argv[2]
 TOOLS = {
-    "noesis": "search documents claims coverage inspect_source ask add watch verify",
+    "noesis": "route_intake_mode preflight_intake_mode start_intake_mode command_intake_mode "
+              "search documents claims coverage inspect_source ask add watch verify export",
     "metron": "list_assets_and_lineage get_contract_and_schema query_published_vintage promote_staged_snapshot "
               "execute_backfill plan_backfill validate_packs run_wap_sabotage poll_sensors run_ledger_audit",
     "laplace": "where watch_last_write reverse_step resume open_program verify_replay load_bundle run_dst_scenario "
@@ -18,7 +19,7 @@ TOOLS = {
              "verify_datalog_equivalence solve_cutset_or_frontier",
     "morphe": "build_parametric_cad check_assembly_interference verify_and_pack_fabrication audit_bom check_alternates",
     "chora": "import_scene analyze_topology_and_clearance simulate_scenario rewind_and_inspect render_snapshot diff_scenarios "
-             "chora_validate_model chora_run_sweep chora_rewind_inspect chora_layout_graph chora_solve_field "
+             "chora_validate_model chora_run_sweep chora_rewind_inspect chora_layout_graph layout_graph chora_solve_field "
              "chora_render_frame hunt_econ",
     "audit-core": "surface_scan scan_all add_finding invariant_suite chora_sweep validated_findings fork_test disclosure "
                   "scope_recon skeleton phase_status",
@@ -27,6 +28,8 @@ TOOLS = {
     "ghidra": "decompile_function",
     "serena": "repo_map symbol_impact",
     "capture": "search_captures get_span",
+    "sim": "define_experiment run_sweep export_figure",
+    "compose": "inspect_outline patch_block audit_citations render_preview stage_publication",
     "modulo": "post_inbox_card stage_draft ingest_cti query_inventory",
     "crash": "die"}
 mcp = FastMCP(NAME)

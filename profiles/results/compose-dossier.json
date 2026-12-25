@@ -1,0 +1,37 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "project",
+  "blocks_updated",
+  "citations_locked",
+  "figures_traced",
+  "open_questions"
+ ],
+ "properties": {
+  "project": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300
+  },
+  "blocks_updated": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "citations_locked": {
+   "type": "boolean"
+  },
+  "figures_traced": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "open_questions": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   }
+  }
+ }
+}

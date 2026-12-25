@@ -1,0 +1,58 @@
+# Domain III v2.2 Mode 5 (Problem-Solving): Bitemporal vintage and scope reconciliation for conflicting claims.
+playbook_api = "v1"
+name = "reconcile-claim"
+version = "1"
+command = "/reconcile-claim"
+task_class = "epistemic_research"
+description = "Reconciles CONTRADICTED or ABSTAIN claims across definitions, units, geographies, and Metron bitemporal release vintages."
+scopes = [
+    "noesis/start_intake_mode",
+    "noesis/command_intake_mode",
+    "noesis/verify",
+    "noesis/inspect_source",
+    "noesis/export",
+    "metron/get_contract_and_schema",
+    "metron/query_published_vintage",
+    "modulo/stage_draft",
+]
+
+[playbook]
+path = "playbooks/reconcile-claim.md"
+sha256 = "6e87088a4405a187c313480215be908c16b2456a633f4ee4902b9e4f07b82b94"
+
+[limits]
+input_tokens = 900000
+wall_seconds = 2700
+unproductive_turns = 4
+
+[result]
+path = "results/reconcile-claim.json"
+sha256 = "aa3dffb8528a11d126eb40c90d778e19350598162207daaa5a5e11c9ad314874"
+
+[inputs.claim]
+type = "string"
+description = "Conflicting or ABSTAIN claim identifier or statement to reconcile"
+
+[inputs.as_of]
+type = "string"
+description = "Optional ISO-8601 bitemporal publication cutoff timestamp"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 250000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 600000
+cost_usd = 2.5
+wall_seconds = 1800
+subagents = 2
+
+[depths.campaign]
+input_tokens = 900000
+cost_usd = 4.5
+wall_seconds = 2700
+subagents = 4

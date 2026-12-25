@@ -1,0 +1,33 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "queue",
+  "resolved_items",
+  "remaining_conflicts",
+  "packs_healthy",
+  "cards_posted"
+ ],
+ "properties": {
+  "queue": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "resolved_items": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "remaining_conflicts": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "packs_healthy": {
+   "type": "boolean"
+  },
+  "cards_posted": {
+   "type": "integer",
+   "minimum": 0
+  }
+ }
+}

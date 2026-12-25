@@ -1,0 +1,57 @@
+# Domain III v2.2 Mode 5 (Problem-Solving): Fast surgical primary-span lookup for technical blockers.
+playbook_api = "v1"
+name = "resolve"
+version = "1"
+command = "/resolve"
+task_class = "epistemic_research"
+description = "Performs surgical lookups over private corpora, RFCs, statutes, and datasheets returning exact locator.v1 spans."
+scopes = [
+    "noesis/start_intake_mode",
+    "noesis/command_intake_mode",
+    "noesis/search",
+    "noesis/inspect_source",
+    "capture/search_captures",
+    "capture/get_span",
+    "metron/query_published_vintage",
+]
+
+[playbook]
+path = "playbooks/resolve.md"
+sha256 = "0f5bf27fd0a63b2dbc0708ea74cae48c4895299672ab92742425e0db09d083b5"
+
+[limits]
+input_tokens = 800000
+wall_seconds = 2700
+unproductive_turns = 3
+
+[result]
+path = "results/resolve.json"
+sha256 = "7d8dd4ccdbb381af7c7005d52e6ae3d5ef6f3e1828d21cb3de227b1588fd24f1"
+
+[inputs.question]
+type = "string"
+description = "Technical anomaly, constraint, or specification ambiguity to resolve"
+
+[inputs.ref]
+type = "string"
+description = "Optional primary reference (RFC, DOI, statute, capture ID)"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 250000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 500000
+cost_usd = 2.0
+wall_seconds = 1800
+subagents = 2
+
+[depths.campaign]
+input_tokens = 800000
+cost_usd = 4.0
+wall_seconds = 2700
+subagents = 4

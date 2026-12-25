@@ -1,0 +1,56 @@
+# Domain III v2.2 Mode 8 (Internalization): Distill verified evidence spans into Askesis FSRS cards and Brier forecasts.
+playbook_api = "v1"
+name = "internalize"
+version = "1"
+command = "/internalize"
+task_class = "epistemic_research"
+description = "Distills verified evidence spans and invariants into artifact-linked Askesis FSRS cards and Brier forecasts staged to Modulo."
+scopes = [
+    "noesis/start_intake_mode",
+    "noesis/command_intake_mode",
+    "noesis/inspect_source",
+    "noesis/export",
+    "capture/get_span",
+    "modulo/stage_draft",
+]
+
+[playbook]
+path = "playbooks/internalize.md"
+sha256 = "b1dea9fbf203f6be6d045cf4180ab56dc2054dfad4dd1cc0685cb7d29e487901"
+
+[limits]
+input_tokens = 500000
+wall_seconds = 1800
+unproductive_turns = 3
+
+[result]
+path = "results/internalize.json"
+sha256 = "3bd5355ee4c84cd870cbb3491002f3c8c037edcccdd3311405dcef37a8cc234c"
+
+[inputs.source]
+type = "string"
+description = "Verified evidence bundle, note, or capture identifier to internalize"
+
+[inputs.max_cards]
+type = "integer"
+description = "Maximum number of FSRS spaced-repetition cards to stage"
+required = false
+default = 15
+
+[depths.recon]
+input_tokens = 200000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 350000
+cost_usd = 1.25
+wall_seconds = 1200
+subagents = 1
+
+[depths.campaign]
+input_tokens = 500000
+cost_usd = 2.0
+wall_seconds = 1800
+subagents = 2
