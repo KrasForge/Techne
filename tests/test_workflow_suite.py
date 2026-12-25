@@ -339,3 +339,51 @@ def test_pause_endpoint_enforces_auth_and_generation_fence(tmp_path):
         return codes
 
     assert asyncio.run(go()) == [403, 409, 409, 422]
+
+
+@requires_bwrap
+def test_security_auditor_substrate_neutral_scopes_and_prefix_invariance(tmp_path):
+    from praxis_harness.prefix import PrefixGuard
+    from test_router import execute
+
+    profile = ProfileLibrary.load(ROOT / "profiles").profiles["security-auditor"]
+    assert list(profile.phases) == [f"p{n}" for n in range(11)]
+    assert profile.first_phase == "p0"
+    assert {"audit-core", "slither", "joern", "ghidra", "chora", "laplace", "logos", "modulo"} == set(profile.servers)
+    assert "audit-core/fork_test" not in profile.scopes
+    assert "audit-core/disclosure" not in profile.scopes
+
+    # Phase-scoped GrantView gating across EVM, native, economic, formal, and Modulo scopes + PrefixGuard invariance.
+    steps = [
+        ("audit-core", "scope_recon"),
+        ("slither", "list_functions"),  # refused in p0 (not in phase)
+        "p1",
+        ("slither", "list_functions"),
+        ("joern", "backward_slice"),
+        ("ghidra", "decompile_function"),
+        "p2",
+        ("chora", "hunt_econ"),
+        ("logos", "verify_datalog_equivalence"),
+        "p6",
+        ("laplace", "load_bundle"),
+        ("laplace", "export_replay_receipt"),
+        "p8",
+        ("logos", "solve_cutset_or_frontier"),
+        ("modulo", "post_inbox_card"),
+    ]
+    control, results, calls, model = execute(tmp_path, profile, steps, profile.capabilities())
+    assert control.applied
+    assert results[0] == {"ok": "scope_recon"}
+    assert results[1] == {"error": "capability_not_in_phase"}
+    assert all("ok" in r for r in results[2:])
+    assert ("slither", "list_functions") in calls and ("joern", "backward_slice") in calls
+    assert ("ghidra", "decompile_function") in calls and ("chora", "hunt_econ") in calls
+    assert ("laplace", "load_bundle") in calls and ("modulo", "post_inbox_card") in calls
+    assert len(model.heads) == 1  # byte-identical frozen prompt head across all phase transitions
+
+    guard = PrefixGuard()
+    head = {"system": next(iter(model.heads)), "tools": []}
+    for msgs in model.calls:
+        guard.check(head, msgs)
+    assert guard.prefix_sha256 is not None
+
