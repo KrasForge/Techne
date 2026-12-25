@@ -1,0 +1,171 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "host_profile",
+  "physical_ram_mib",
+  "swap_enabled",
+  "cgroup_slices",
+  "custody_zones"
+ ],
+ "properties": {
+  "schema": {
+   "const": "aristoteles.oikos.host_manifest-v1"
+  },
+  "host_profile": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "physical_ram_mib": {
+   "type": "integer",
+   "minimum": 1024
+  },
+  "swap_enabled": {
+   "type": "boolean"
+  },
+  "cgroup_slices": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "oikos-core.slice",
+    "modulo-plane.slice",
+    "praxis-cells.slice",
+    "oikos-solvers.slice"
+   ],
+   "properties": {
+    "oikos-core.slice": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "memory_low_mib",
+      "memory_max_mib"
+     ],
+     "properties": {
+      "memory_low_mib": {
+       "type": "integer",
+       "minimum": 128
+      },
+      "memory_max_mib": {
+       "type": "integer",
+       "minimum": 256
+      }
+     }
+    },
+    "modulo-plane.slice": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "memory_low_mib",
+      "memory_max_mib"
+     ],
+     "properties": {
+      "memory_low_mib": {
+       "type": "integer",
+       "minimum": 256
+      },
+      "memory_max_mib": {
+       "type": "integer",
+       "minimum": 512
+      }
+     }
+    },
+    "praxis-cells.slice": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "memory_max_mib",
+      "max_active_worktrees"
+     ],
+     "properties": {
+      "memory_max_mib": {
+       "type": "integer",
+       "minimum": 512
+      },
+      "max_active_worktrees": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 32
+      }
+     }
+    },
+    "oikos-solvers.slice": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "memory_max_mib",
+      "flock_path",
+      "max_concurrent_holders",
+      "acquire_timeout_ms"
+     ],
+     "properties": {
+      "memory_max_mib": {
+       "type": "integer",
+       "minimum": 512
+      },
+      "flock_path": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 200
+      },
+      "max_concurrent_holders": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 8
+      },
+      "acquire_timeout_ms": {
+       "type": "integer",
+       "minimum": 1000
+      }
+     }
+    }
+   }
+  },
+  "custody_zones": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 16,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "tier",
+     "network",
+     "llm_egress",
+     "tlp_ceiling"
+    ],
+    "properties": {
+     "tier": {
+      "enum": [
+       "engagement_airgap",
+       "pdk_nda_airgap",
+       "personal_vault",
+       "internal_eng"
+      ]
+     },
+     "network": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+     },
+     "llm_egress": {
+      "enum": [
+       "blocked",
+       "local_weights_only",
+       "zero_retention_api_or_local"
+      ]
+     },
+     "tlp_ceiling": {
+      "enum": [
+       "TLP:RED",
+       "TLP:AMBER",
+       "TLP:GREEN",
+       "TLP:CLEAR"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

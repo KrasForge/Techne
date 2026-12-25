@@ -1,0 +1,41 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "custody_zone",
+  "cross_tier_probes_blocked_ratio",
+  "unencrypted_secret_mounts",
+  "tetragon_cpu_overhead_pct",
+  "rls_bypass_detected",
+  "verdict"
+ ],
+ "properties": {
+  "custody_zone": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "cross_tier_probes_blocked_ratio": {
+   "type": "number",
+   "minimum": 0.0,
+   "maximum": 1.0
+  },
+  "unencrypted_secret_mounts": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "tetragon_cpu_overhead_pct": {
+   "type": "number",
+   "minimum": 0.0
+  },
+  "rls_bypass_detected": {
+   "type": "boolean"
+  },
+  "verdict": {
+   "enum": [
+    "pass",
+    "fail"
+   ]
+  }
+ }
+}

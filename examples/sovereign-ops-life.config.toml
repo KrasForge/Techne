@@ -1,0 +1,22 @@
+[profile]
+name = "sovereign-ops-life"
+domains = ["domain_v_oikos_ops", "domain_vi_modulo_life_os"]
+max_tool_output_bytes = 2048
+prefix_guard = true
+
+[oikos_host]
+tier = "compact_16gb"
+heavy_solver_flock = "/run/oikos/locks/heavy_solver.flock"
+tetragon_policy_dir = "/etc/oikos/tetragon/policies.d"
+otlp_parquet_dir = "/var/lib/oikos/telemetry/traces.parquet"
+enforce_zero_content_spans = true
+
+[modulo_custody]
+require_ed25519_inbox_receipts = true
+personal_vault_allow_cloud_llm = false
+chora_csr_projector_endpoint = "http://127.0.0.1:8200/choravp1"
+
+[modulo_life_os]
+daily_review_budget_minutes = 20
+max_concurrent_deep_work_epics = 2
+enable_plugins = ["inbox.cross_domain", "life.planner", "life.journal", "life.ledger", "knowledge.chora_graph_explorer", "knowledge.spaced_review"]

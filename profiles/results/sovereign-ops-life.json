@@ -1,0 +1,51 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "host_profile",
+  "custody_tier",
+  "personal_vault_cloud_egress_blocked",
+  "zero_content_spans_verified",
+  "ed25519_receipts_enforced",
+  "slice_health",
+  "summary"
+ ],
+ "properties": {
+  "host_profile": {
+   "enum": [
+    "compact_16gb",
+    "workstation_64gb",
+    "server_128gb"
+   ]
+  },
+  "custody_tier": {
+   "enum": [
+    "internal_eng",
+    "personal_vault",
+    "engagement_airgap",
+    "pdk_nda_airgap"
+   ]
+  },
+  "personal_vault_cloud_egress_blocked": {
+   "const": true
+  },
+  "zero_content_spans_verified": {
+   "const": true
+  },
+  "ed25519_receipts_enforced": {
+   "const": true
+  },
+  "slice_health": {
+   "enum": [
+    "healthy",
+    "pressured",
+    "degraded"
+   ]
+  },
+  "summary": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 2000
+  }
+ }
+}

@@ -1,0 +1,81 @@
+# Domain IV /pcb-check slash workflow (ADR-0018 §5).
+# Lenses: morphe/rtl_hierarchy_and_ports, noesis/datasheet_pin_errata_crosswalk, morphe/drc_lvs_cluster_diagnose.
+playbook_api = "v1"
+name = "pcb-check"
+version = "1.0"
+command = "/pcb-check"
+task_class = "domain_iv_hardware_eda"
+description = "Verifies KiCad schematic/layout against d008 datasheet electrical rules, Clingo power-tree sequencing, DRC/ERC, and BOM lifecycle."
+first_phase = "pcb_check"
+scopes = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/drc_lvs_cluster_diagnose",
+    "morphe/run_eda_checks",
+    "morphe/audit_bom",
+    "noesis/datasheet_pin_errata_crosswalk",
+    "noesis/verify",
+    "logos/solve_cutset_or_frontier",
+    "basanos-mcp/sbom",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/pcb-check.md"
+sha256 = "94c9fe971101b8f677753a67dfa2787660c17eff8808da51eff60560fa28f950"
+
+[phases]
+pcb_check = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/drc_lvs_cluster_diagnose",
+    "morphe/run_eda_checks",
+    "morphe/audit_bom",
+    "noesis/datasheet_pin_errata_crosswalk",
+    "noesis/verify",
+    "logos/solve_cutset_or_frontier",
+    "basanos-mcp/sbom",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 2000000
+wall_seconds = 3600
+unproductive_turns = 5
+
+[result]
+path = "results/pcb-check.json"
+sha256 = "565f379c8ec466a196fb6a543a08eef82bc56b7764d450b38765ae4ca31f2950"
+
+[inputs.board_id]
+type = "string"
+description = "KiCad board project or revision identifier"
+
+[inputs.pdk_nda_airgap]
+type = "boolean"
+description = "Foundry NDA air-gap mode (when true: zero network, zero cloud LLM, TLP:RED local custody)"
+required = false
+default = false
+
+[inputs.block_outbound_network_in_cells]
+type = "boolean"
+description = "Hard Oikos net_none cell isolation invariant for EDA worktrees (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 500000
+cost_usd = 1.25
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 4
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 20.0
+wall_seconds = 14400
+subagents = 8

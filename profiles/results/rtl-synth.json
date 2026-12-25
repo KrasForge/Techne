@@ -1,0 +1,37 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "design_id",
+  "lint_errors",
+  "cdc_violations",
+  "cell_count",
+  "worst_slack_ns",
+  "within_ppa_budget"
+ ],
+ "properties": {
+  "design_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "lint_errors": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "cdc_violations": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "cell_count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "worst_slack_ns": {
+   "type": "number"
+  },
+  "within_ppa_budget": {
+   "type": "boolean"
+  }
+ }
+}

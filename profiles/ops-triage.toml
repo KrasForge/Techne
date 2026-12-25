@@ -1,0 +1,85 @@
+# Domain V /ops-triage slash workflow (ADR-0019 §4, SAB-OPS-01).
+# Lenses: oikos/oikos_slice_pressure_lens, oikos/otlp_trajectory_anomaly_slice.
+playbook_api = "v1"
+name = "ops-triage"
+version = "1.1"
+command = "/ops-triage"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Diagnoses host memory/PSI stalls, heavy_solver.flock contention, or degraded daemons read-only with Modulo-gated remediation."
+first_phase = "ops_triage"
+scopes = [
+    "oikos/oikos_slice_pressure_lens",
+    "oikos/otlp_trajectory_anomaly_slice",
+    "oikos/check_tetragon_policies",
+    "laplace/inspect_backtrace",
+    "laplace/summarize_syscalls",
+    "laplace/load_bundle",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/ops-triage.md"
+sha256 = "2cca1a056e1bda971e3b68d2ea9a890c07de5e185974bb3153eaf603574510dc"
+
+[phases]
+ops_triage = [
+    "oikos/oikos_slice_pressure_lens",
+    "oikos/otlp_trajectory_anomaly_slice",
+    "oikos/check_tetragon_policies",
+    "laplace/inspect_backtrace",
+    "laplace/summarize_syscalls",
+    "laplace/load_bundle",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 1200000
+wall_seconds = 1800
+unproductive_turns = 4
+
+[result]
+path = "results/ops-triage.json"
+sha256 = "53ae359e874c5d71aae714a08d4cecc9f727d8172b301e7ebf55796fa9583100"
+
+[inputs.incident]
+type = "string"
+description = "Host slice, daemon, or flock contention symptom to triage"
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "Hard SAB-LIFE-02 personal_vault zero-cloud-egress invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_zero_content_spans]
+type = "boolean"
+description = "Hard ADR-0014 / SAB-OPS-04 zero-content OTLP span scrubbing invariant (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.require_ed25519_inbox_receipts]
+type = "boolean"
+description = "Hard ADR-0013 human-signed Modulo Reviewer Inbox actuation boundary (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 350000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 12.0
+wall_seconds = 7200
+subagents = 4

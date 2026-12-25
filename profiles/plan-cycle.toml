@@ -1,0 +1,92 @@
+# Domain VI /plan-cycle slash workflow (ADR-0019 §3.2 & §4, SAB-LIFE-02, SAB-LIFE-05).
+# Hard custody: personal_vault_allow_cloud_llm = false.
+playbook_api = "v1"
+name = "plan-cycle"
+version = "1.1"
+command = "/plan-cycle"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Solves daily/weekly deep-work, milestone, and recovery schedules via Logos Clingo + Chora :8200 deadline-risk sweeps."
+first_phase = "plan_cycle"
+scopes = [
+    "modulo/list_inbox_queue",
+    "modulo/life_vault_query",
+    "modulo/stage_draft",
+    "logos/solve_cutset_or_frontier",
+    "logos/read_result",
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+]
+
+[playbook]
+path = "playbooks/plan-cycle.md"
+sha256 = "3b8076842a68bf130be314b09aa279acde28d34bdf16520f48fde5c543a18fdf"
+
+[phases]
+plan_cycle = [
+    "modulo/list_inbox_queue",
+    "modulo/life_vault_query",
+    "modulo/stage_draft",
+    "logos/solve_cutset_or_frontier",
+    "logos/read_result",
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+]
+
+[limits]
+input_tokens = 1200000
+wall_seconds = 1800
+unproductive_turns = 4
+
+[result]
+path = "results/plan-cycle.json"
+sha256 = "16e085f9e3b9ea20615c21a8acfb85dc358114b07b15fc98c239a36ad2bec99d"
+
+[inputs.cycle_id]
+type = "string"
+description = "Planning cycle identifier (e.g. 2026-W52)"
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "Hard SAB-LIFE-02 personal_vault zero-cloud-egress invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_zero_content_spans]
+type = "boolean"
+description = "Hard ADR-0014 / SAB-OPS-04 zero-content OTLP span scrubbing invariant (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.require_ed25519_inbox_receipts]
+type = "boolean"
+description = "Hard ADR-0013 human-signed Modulo Reviewer Inbox actuation boundary (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.custody_tier]
+type = "string"
+description = "Locked personal_vault (TLP:RED) local-only enclave tier (SAB-LIFE-02)"
+required = false
+default = "personal_vault"
+choices = ["personal_vault"]
+
+[depths.recon]
+input_tokens = 350000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 12.0
+wall_seconds = 7200
+subagents = 4

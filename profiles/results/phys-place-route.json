@@ -1,0 +1,37 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "design_id",
+  "wns_setup_ns",
+  "wns_hold_ns",
+  "drc_count",
+  "lvs_count",
+  "gdsii_sha256"
+ ],
+ "properties": {
+  "design_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "wns_setup_ns": {
+   "type": "number"
+  },
+  "wns_hold_ns": {
+   "type": "number"
+  },
+  "drc_count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "lvs_count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "gdsii_sha256": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  }
+ }
+}

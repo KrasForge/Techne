@@ -1,0 +1,92 @@
+# Domain IV /physics-sweep slash workflow (ADR-0018 §4 & §5).
+# Hard zero-guess physical parameter contract: chora_require_explicit_physics_params = true (SAB-HW-05).
+playbook_api = "v1"
+name = "physics-sweep"
+version = "1.0"
+command = "/physics-sweep"
+task_class = "domain_iv_hardware_eda"
+description = "Sweeps die/package thermal RC networks, PDN IR-drop, and PVT yield via Logos envelope + Chora :8200 with zero-guess parameter refusal (SAB-HW-05)."
+first_phase = "physics_sweep"
+scopes = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/timing_critical_cone_slice",
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+    "chora/chora_rewind_inspect",
+    "chora/chora_solve_field",
+    "logos/run_z3_check",
+    "logos/read_result",
+]
+
+[playbook]
+path = "playbooks/physics-sweep.md"
+sha256 = "f33b8c948714051d3e71292ba5d4cdfb34260634862f5ccdc77c29fbbca4f5d2"
+
+[phases]
+physics_sweep = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/timing_critical_cone_slice",
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+    "chora/chora_rewind_inspect",
+    "chora/chora_solve_field",
+    "logos/run_z3_check",
+    "logos/read_result",
+]
+
+[limits]
+input_tokens = 2500000
+wall_seconds = 5400
+unproductive_turns = 5
+
+[result]
+path = "results/physics-sweep.json"
+sha256 = "272c85865e9e1ccad48e3b2071a16106dfe6ed3db2f6f767d4090c70a5412e18"
+
+[inputs.design_id]
+type = "string"
+description = "Design ID for chora-physics.template.json multi-physics sweep"
+
+[inputs.logos_envelope_ref]
+type = "string"
+description = "SHA-256 reference to logos.envelope-v1 switching bounds"
+required = false
+default = ""
+
+[inputs.pdk_nda_airgap]
+type = "boolean"
+description = "Foundry NDA air-gap mode (when true: zero network, zero cloud LLM, TLP:RED local custody)"
+required = false
+default = false
+
+[inputs.block_outbound_network_in_cells]
+type = "boolean"
+description = "Hard Oikos net_none cell isolation invariant for EDA worktrees (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.chora_require_explicit_physics_params]
+type = "boolean"
+description = "Hard zero-guess physical parameter contract for Chora :8200 sweeps (locked true, SAB-HW-05)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 500000
+cost_usd = 1.25
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 4
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 20.0
+wall_seconds = 14400
+subagents = 8

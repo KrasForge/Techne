@@ -1,0 +1,36 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "design_id",
+  "systemrdl_sha256",
+  "pin_conflicts",
+  "errata_checked",
+  "rtl_pac_in_sync",
+  "inbox_card_posted"
+ ],
+ "properties": {
+  "design_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "systemrdl_sha256": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "pin_conflicts": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "errata_checked": {
+   "type": "boolean"
+  },
+  "rtl_pac_in_sync": {
+   "type": "boolean"
+  },
+  "inbox_card_posted": {
+   "type": "boolean"
+  }
+ }
+}

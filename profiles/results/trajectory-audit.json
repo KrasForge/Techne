@@ -1,0 +1,41 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "window",
+  "min_prefix_cache_hit_ratio",
+  "spill_anomalies",
+  "otlp_schema_violation_count",
+  "zero_content_verified",
+  "verdict"
+ ],
+ "properties": {
+  "window": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "min_prefix_cache_hit_ratio": {
+   "type": "number",
+   "minimum": 0.0,
+   "maximum": 1.0
+  },
+  "spill_anomalies": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "otlp_schema_violation_count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "zero_content_verified": {
+   "type": "boolean"
+  },
+  "verdict": {
+   "enum": [
+    "PASS",
+    "FAIL"
+   ]
+  }
+ }
+}

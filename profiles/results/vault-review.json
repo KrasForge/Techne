@@ -1,0 +1,36 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "cycle_id",
+  "custody_tier",
+  "local_weights_only",
+  "review_minutes_scheduled",
+  "runway_sweep_ok",
+  "retrospective_staged"
+ ],
+ "properties": {
+  "cycle_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 64
+  },
+  "custody_tier": {
+   "const": "personal_vault"
+  },
+  "local_weights_only": {
+   "const": true
+  },
+  "review_minutes_scheduled": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 60
+  },
+  "runway_sweep_ok": {
+   "type": "boolean"
+  },
+  "retrospective_staged": {
+   "type": "boolean"
+  }
+ }
+}

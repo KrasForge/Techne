@@ -1,0 +1,85 @@
+# Domain IV /rtl-synth slash workflow (ADR-0018 §5).
+# Lenses: morphe/rtl_hierarchy_and_ports, morphe/timing_critical_cone_slice, basanos-mcp/cdc_and_reset_graph_lens.
+playbook_api = "v1"
+name = "rtl-synth"
+version = "1.0"
+command = "/rtl-synth"
+task_class = "domain_iv_hardware_eda"
+description = "Synthesizes and lints SystemVerilog/VHDL/Chisel in isolated cells with sub-2 KiB timing cones and Souffle CDC/reset verification."
+first_phase = "rtl_synth"
+scopes = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/timing_critical_cone_slice",
+    "morphe/run_rtl_synth",
+    "morphe/lower_systemrdl",
+    "basanos-mcp/cdc_and_reset_graph_lens",
+    "logos/verify_datalog_equivalence",
+    "logos/check_contract_drift",
+    "logos/read_result",
+]
+
+[playbook]
+path = "playbooks/rtl-synth.md"
+sha256 = "13a03b045b86707fd6c61620ace9b10a869af0012e595b041765280a642fb7f6"
+
+[phases]
+rtl_synth = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/timing_critical_cone_slice",
+    "morphe/run_rtl_synth",
+    "morphe/lower_systemrdl",
+    "basanos-mcp/cdc_and_reset_graph_lens",
+    "logos/verify_datalog_equivalence",
+    "logos/check_contract_drift",
+    "logos/read_result",
+]
+
+[limits]
+input_tokens = 2500000
+wall_seconds = 3600
+unproductive_turns = 5
+
+[result]
+path = "results/rtl-synth.json"
+sha256 = "bbedb1f1cffbf5d11b97495fcfac9f65a4d4cb98b1d722421c98a70ddfa66717"
+
+[inputs.design_id]
+type = "string"
+description = "RTL module or top-level design identifier"
+
+[inputs.pdk]
+type = "string"
+description = "Target standard-cell library / PDK"
+required = false
+default = "sky130_fd_sc_hd"
+
+[inputs.pdk_nda_airgap]
+type = "boolean"
+description = "Foundry NDA air-gap mode (when true: zero network, zero cloud LLM, TLP:RED local custody)"
+required = false
+default = false
+
+[inputs.block_outbound_network_in_cells]
+type = "boolean"
+description = "Hard Oikos net_none cell isolation invariant for EDA worktrees (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 500000
+cost_usd = 1.25
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 4
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 20.0
+wall_seconds = 14400
+subagents = 8

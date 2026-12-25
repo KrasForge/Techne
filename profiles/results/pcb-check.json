@@ -1,0 +1,37 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "board_id",
+  "erc_errors",
+  "drc_errors",
+  "power_tree_valid",
+  "obsolete_bom_parts",
+  "ready_for_fab"
+ ],
+ "properties": {
+  "board_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "erc_errors": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "drc_errors": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "power_tree_valid": {
+   "type": "boolean"
+  },
+  "obsolete_bom_parts": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "ready_for_fab": {
+   "type": "boolean"
+  }
+ }
+}

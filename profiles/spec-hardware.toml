@@ -1,0 +1,87 @@
+# Domain IV /spec-hardware slash workflow (ADR-0018 §5).
+# Lenses: morphe/rtl_hierarchy_and_ports, noesis/datasheet_pin_errata_crosswalk.
+playbook_api = "v1"
+name = "spec-hardware"
+version = "1.0"
+command = "/spec-hardware"
+task_class = "domain_iv_hardware_eda"
+description = "Compiles datasheet/architecture requirements into an EARS hardware capsule, SystemRDL MMIO contract, and .sdc timing budgets."
+first_phase = "spec_hardware"
+scopes = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/lower_systemrdl",
+    "noesis/datasheet_pin_errata_crosswalk",
+    "noesis/coverage",
+    "noesis/inspect_source",
+    "noesis/verify",
+    "logos/check_contract_drift",
+    "logos/read_result",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/spec-hardware.md"
+sha256 = "9377746d088d4477c786e5f634b2268a93232c3e4a2bb515fee9bf1a50dbe680"
+
+[phases]
+spec_hardware = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/lower_systemrdl",
+    "noesis/datasheet_pin_errata_crosswalk",
+    "noesis/coverage",
+    "noesis/inspect_source",
+    "noesis/verify",
+    "logos/check_contract_drift",
+    "logos/read_result",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 2000000
+wall_seconds = 3600
+unproductive_turns = 5
+
+[result]
+path = "results/spec-hardware.json"
+sha256 = "bcf2c5ef2213b934c1652c06d5010ef1cc083cb10ec4a078fd2f86627dacfb3e"
+
+[inputs.design_id]
+type = "string"
+description = "Hardware capsule or IP block identifier"
+
+[inputs.pdk]
+type = "string"
+description = "Target PDK or board family"
+required = false
+default = "sky130_fd_sc_hd"
+
+[inputs.pdk_nda_airgap]
+type = "boolean"
+description = "Foundry NDA air-gap mode (when true: zero network, zero cloud LLM, TLP:RED local custody)"
+required = false
+default = false
+
+[inputs.block_outbound_network_in_cells]
+type = "boolean"
+description = "Hard Oikos net_none cell isolation invariant for EDA worktrees (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 500000
+cost_usd = 1.25
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 4
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 20.0
+wall_seconds = 14400
+subagents = 8

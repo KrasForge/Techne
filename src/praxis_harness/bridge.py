@@ -10,6 +10,7 @@ by ``WorkspaceTools``.
 import asyncio
 import contextlib
 import json
+import math
 import re
 import ssl
 import time
@@ -35,6 +36,9 @@ from techne.harness.telemetry import (
     VALID_MEV_ARCHETYPES,
     VALID_MEV_GATE_STATUSES,
     VALID_MEV_STAGES,
+    VALID_MORPHE_CUSTODY_MODES,
+    VALID_MORPHE_STAGES,
+    VALID_OIKOS_SLICES,
     TelemetryRecorder,
     W3CTraceContext,
     classify_mcp_outcome,
@@ -109,6 +113,77 @@ def _mev_attributes(
     return attrs
 
 
+def _morphe_attributes(
+    server: str,
+    *,
+    phase: str | None = None,
+    payload: Any = None,
+) -> dict[str, Any]:
+    """Emit Domain IV (ADR-0018) zero-content ``aristoteles.morphe.*`` tags (never proprietary RTL or NDA PDK names)."""
+    raw_stage = payload.get("morphe_stage") if isinstance(payload, dict) else None
+    stage = raw_stage if isinstance(raw_stage, str) and raw_stage in VALID_MORPHE_STAGES else None
+    if stage is None and isinstance(phase, str) and phase in VALID_MORPHE_STAGES:
+        stage = phase
+    if stage is None and server != "morphe":
+        return {}
+    attrs: dict[str, Any] = {}
+    if stage is not None:
+        attrs["aristoteles.morphe.stage"] = stage
+    if isinstance(payload, dict):
+        slack = payload.get("slack_ns")
+        if not isinstance(slack, bool) and isinstance(slack, (int, float)) and math.isfinite(float(slack)):
+            attrs["aristoteles.morphe.slack_ns"] = float(slack)
+        for int_key in ("cell_count", "drc_count", "lvs_count", "solver_runtime_ms"):
+            val = payload.get(int_key)
+            if not isinstance(val, bool) and isinstance(val, int) and val >= 0:
+                attrs[f"aristoteles.morphe.{int_key}"] = val
+        custody_mode = payload.get("custody_mode")
+        if isinstance(custody_mode, str) and custody_mode in VALID_MORPHE_CUSTODY_MODES:
+            attrs["aristoteles.morphe.custody_mode"] = custody_mode
+    return attrs
+
+
+def _oikos_attributes(
+    server: str,
+    *,
+    payload: Any = None,
+) -> dict[str, Any]:
+    """Emit Domain V/VI (ADR-0019) zero-content ``aristoteles.oikos.*`` tags (never raw paths or journal text)."""
+    if not isinstance(payload, dict):
+        return {}
+    if server not in ("oikos", "modulo", "basanos-mcp") and not any(
+        k in payload
+        for k in (
+            "heavy_solver_flock_wait_ms",
+            "slice_name",
+            "memory_usage_mib",
+            "psi_some_avg10",
+            "otlp_schema_violation_count",
+        )
+    ):
+        return {}
+    attrs: dict[str, Any] = {}
+    for int_key in ("heavy_solver_flock_wait_ms", "otlp_schema_violation_count"):
+        val = payload.get(int_key)
+        if not isinstance(val, bool) and isinstance(val, int) and val >= 0:
+            attrs[f"aristoteles.oikos.{int_key}"] = val
+    slice_name = payload.get("slice_name")
+    if isinstance(slice_name, str) and slice_name in VALID_OIKOS_SLICES:
+        attrs["aristoteles.oikos.slice_name"] = slice_name
+    mem = payload.get("memory_usage_mib")
+    if not isinstance(mem, bool) and isinstance(mem, (int, float)) and math.isfinite(float(mem)) and float(mem) >= 0:
+        attrs["aristoteles.oikos.memory_usage_mib"] = float(mem)
+    psi = payload.get("psi_some_avg10")
+    if (
+        not isinstance(psi, bool)
+        and isinstance(psi, (int, float))
+        and math.isfinite(float(psi))
+        and 0.0 <= float(psi) <= 100.0
+    ):
+        attrs["aristoteles.oikos.psi_some_avg10"] = float(psi)
+    return attrs
+
+
 def _call_extra_attributes(
     server: str,
     tool: str,
@@ -120,6 +195,8 @@ def _call_extra_attributes(
 ) -> dict[str, Any] | None:
     attrs = _basanos_attributes(server, tool, phase=phase, payload=payload, default_status=basanos_default)
     attrs.update(_mev_attributes(phase=phase, payload=payload, default_status=mev_default))
+    attrs.update(_morphe_attributes(server, phase=phase, payload=payload))
+    attrs.update(_oikos_attributes(server, payload=payload))
     return attrs or None
 
 

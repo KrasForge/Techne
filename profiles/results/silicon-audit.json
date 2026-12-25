@@ -1,0 +1,41 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "design_id",
+  "substrate",
+  "shadow_key_paths",
+  "trojan_triggers_found",
+  "constant_time_verified",
+  "findings_count",
+  "inbox_card_posted"
+ ],
+ "properties": {
+  "design_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "substrate": {
+   "const": "hw_rtl"
+  },
+  "shadow_key_paths": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "trojan_triggers_found": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "constant_time_verified": {
+   "type": "boolean"
+  },
+  "findings_count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "inbox_card_posted": {
+   "type": "boolean"
+  }
+ }
+}

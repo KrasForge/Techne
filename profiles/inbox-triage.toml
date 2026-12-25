@@ -1,0 +1,85 @@
+# Domain VI /inbox-triage slash workflow (ADR-0019 §3.1 & §4).
+# Requires Ed25519 signed receipts to unblock paused Praxis ProcessGraphs.
+playbook_api = "v1"
+name = "inbox-triage"
+version = "1.1"
+command = "/inbox-triage"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Batches, deduplicates, and Clingo blocker-ranks pending cross-domain human decisions in Modulo Reviewer Inbox."
+first_phase = "inbox_triage"
+scopes = [
+    "modulo/list_inbox_queue",
+    "modulo/sign_inbox_receipt",
+    "modulo/post_inbox_card",
+    "logos/solve_cutset_or_frontier",
+    "logos/read_result",
+    "oikos/oikos_slice_pressure_lens",
+]
+
+[playbook]
+path = "playbooks/inbox-triage.md"
+sha256 = "74d3592a3e6120aa30592aa43b22091a7b010fa0be1c6c58ecf1362f7a03f46f"
+
+[phases]
+inbox_triage = [
+    "modulo/list_inbox_queue",
+    "modulo/sign_inbox_receipt",
+    "modulo/post_inbox_card",
+    "logos/solve_cutset_or_frontier",
+    "logos/read_result",
+    "oikos/oikos_slice_pressure_lens",
+]
+
+[limits]
+input_tokens = 1000000
+wall_seconds = 1200
+unproductive_turns = 4
+
+[result]
+path = "results/inbox-triage.json"
+sha256 = "1e429e11c123d4f3c7656dd8a3d01be8894cc523b8a71f2fee00707289ca97dc"
+
+[inputs.domain_filter]
+type = "string"
+description = "Optional domain filter (all, domain_i..domain_vi)"
+required = false
+default = "all"
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "Hard SAB-LIFE-02 personal_vault zero-cloud-egress invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_zero_content_spans]
+type = "boolean"
+description = "Hard ADR-0014 / SAB-OPS-04 zero-content OTLP span scrubbing invariant (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.require_ed25519_inbox_receipts]
+type = "boolean"
+description = "Hard ADR-0013 human-signed Modulo Reviewer Inbox actuation boundary (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 350000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 12.0
+wall_seconds = 7200
+subagents = 4
