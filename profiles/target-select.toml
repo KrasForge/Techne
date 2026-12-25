@@ -1,0 +1,95 @@
+# Domain I v3.0 /target-select slash workflow (MEV-107): 5-stage deterministic target selection funnel (G0-G4).
+# Hard custody: allow_live_keys = false, allow_relay_submission = false, enforce_engagement_airgap_exclusion = true.
+playbook_api = "v1"
+name = "target-select"
+version = "3.0"
+command = "/target-select"
+task_class = "domain_i_longtail_mev"
+description = "Runs the 5-stage Domain I v3.0 target selection funnel (G0-G4) to emit engagement_airgap-screened targets.ranked-v1."
+first_phase = "target_select"
+scopes = [
+    "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/provenance_check",
+    "basanos-mcp/target_profile",
+    "basanos-mcp/deployment_set",
+    "basanos-mcp/fork_delta",
+    "logos/verify_datalog_equivalence",
+    "logos/read_result",
+    "chora/chora_layout_graph",
+    "noesis/coverage",
+]
+
+[playbook]
+path = "playbooks/target-select.md"
+sha256 = "ad4c972267a5a12f30b447a8d85c9c0fa3757547e4679a1b0961eb76d59a448a"
+
+[phases]
+target_select = [
+    "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/provenance_check",
+    "basanos-mcp/target_profile",
+    "basanos-mcp/deployment_set",
+    "basanos-mcp/fork_delta",
+    "logos/verify_datalog_equivalence",
+    "logos/read_result",
+    "chora/chora_layout_graph",
+    "noesis/coverage",
+]
+
+[limits]
+input_tokens = 2500000
+wall_seconds = 3600
+unproductive_turns = 5
+
+[result]
+path = "results/target-select.json"
+sha256 = "e924dec7fd25e3975dea582359f563ec5f76e551ca59756d0505b7394db43f42"
+
+[inputs.chain_id]
+type = "integer"
+description = "Target EVM chain ID to scan for long-tail MEV candidates"
+
+[inputs.snapshot_block]
+type = "integer"
+description = "Pinned archive snapshot block height (0 for latest local Reth MDBX snapshot)"
+required = false
+default = 0
+
+[inputs.allow_live_keys]
+type = "boolean"
+description = "Hard keyless custody invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.allow_relay_submission]
+type = "boolean"
+description = "Hard relay air-gap invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_engagement_airgap_exclusion]
+type = "boolean"
+description = "Hard engagement_airgap bloom exclusion firewall at Gate G0 (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1200000
+cost_usd = 3.5
+wall_seconds = 1800
+subagents = 2
+
+[depths.campaign]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 3600
+subagents = 4

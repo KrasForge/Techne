@@ -70,6 +70,47 @@ VALID_BASANOS_LEDGER_STATUSES: frozenset[str] = frozenset({
     "blocked",
     "error",
 })
+VALID_MEV_STAGES: frozenset[str] = frozenset({
+    "g0",
+    "g1",
+    "g2",
+    "g3",
+    "g4",
+    "target_select",
+    "econ_assay",
+    "alpha_compile",
+    "mev_sim",
+})
+VALID_MEV_GATE_STATUSES: frozenset[str] = frozenset({
+    "pass",
+    "fail",
+    "pruned",
+    "blocked",
+    "degraded",
+    "error",
+    "needs-market",
+    "CUSTODY_BLOCKED_AUDIT_SCOPE",
+    "viable_alpha",
+    "marginal_gas_bound",
+    "dominated_by_competition",
+    "honeypot_rejected",
+    "gas_grief_rejected",
+    "clone_bypass",
+    "prompt_injection_blocked",
+    "safety_proof_failed",
+    "revert_rate_exceeded",
+    "negative_net_ev",
+    "promoted_to_modulo",
+})
+VALID_MEV_ARCHETYPES: frozenset[str] = frozenset({
+    "LT-01",
+    "LT-02",
+    "LT-03",
+    "LT-04",
+    "LT-05",
+    "LT-06",
+    "NONE",
+})
 VERIFICATION_TOOLS: frozenset[str] = frozenset({
     "noesis/verify",
     "logos/check",
@@ -106,6 +147,10 @@ FORBIDDEN_CONTENT_KEYS: frozenset[str] = frozenset({
     "content",
     "text",
     "message",
+    "aristoteles.mev.contract_address",
+    "aristoteles.mev.alpha_params",
+    "aristoteles.mev.private_key",
+    "aristoteles.mev.relay_credential",
 })
 
 CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
@@ -138,6 +183,11 @@ CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
     "aristoteles.basanos.phase",
     "aristoteles.basanos.tool",
     "aristoteles.basanos.ledger_status",
+    "aristoteles.mev.stage",
+    "aristoteles.mev.gate_status",
+    "aristoteles.mev.candidates_in",
+    "aristoteles.mev.candidates_out",
+    "aristoteles.mev.archetype",
     "mcp.method.name",
     "mcp.tool.outcome",
 })
@@ -209,6 +259,18 @@ def validate_attribute(key: str, value: Any) -> Any:
         if not isinstance(value, str) or value not in VALID_BASANOS_LEDGER_STATUSES:
             raise TelemetryInvariantError("invalid_basanos_ledger_status", repr(value))
         return value
+    if key == "aristoteles.mev.stage":
+        if not isinstance(value, str) or value not in VALID_MEV_STAGES:
+            raise TelemetryInvariantError("invalid_mev_stage", repr(value))
+        return value
+    if key == "aristoteles.mev.gate_status":
+        if not isinstance(value, str) or value not in VALID_MEV_GATE_STATUSES:
+            raise TelemetryInvariantError("invalid_mev_gate_status", repr(value))
+        return value
+    if key == "aristoteles.mev.archetype":
+        if not isinstance(value, str) or value not in VALID_MEV_ARCHETYPES:
+            raise TelemetryInvariantError("invalid_mev_archetype", repr(value))
+        return value
     if key in (
         "aristoteles.artifact.sha256",
         "aristoteles.tool.arguments_sha256",
@@ -240,6 +302,8 @@ def validate_attribute(key: str, value: Any) -> Any:
         "aristoteles.techne.input_bytes",
         "aristoteles.techne.output_bytes",
         "aristoteles.oikos.flock_wait_ms",
+        "aristoteles.mev.candidates_in",
+        "aristoteles.mev.candidates_out",
     ):
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise TelemetryInvariantError("invalid_int_attribute", key)

@@ -1,0 +1,200 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "chain_id",
+  "snapshot_block",
+  "airgap_registry_sha256",
+  "candidates"
+ ],
+ "properties": {
+  "schema": {
+   "const": "aristoteles.mev.targets.ranked-v1"
+  },
+  "chain_id": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "snapshot_block": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "airgap_registry_sha256": {
+   "type": "string",
+   "pattern": "^[0-9a-f]{64}$"
+  },
+  "candidates": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 100,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "target_id",
+     "contract_address",
+     "entry_selector",
+     "entry_signature",
+     "archetype",
+     "provenance",
+     "g1_probe",
+     "routing",
+     "competition",
+     "priority_score"
+    ],
+    "properties": {
+     "target_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "contract_address": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{40}$"
+     },
+     "entry_selector": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{8}$"
+     },
+     "entry_signature": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+     },
+     "archetype": {
+      "enum": [
+       "LT-01",
+       "LT-02",
+       "LT-03",
+       "LT-04",
+       "LT-05",
+       "LT-06"
+      ]
+     },
+     "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "status",
+       "fork_base",
+       "fork_delta_ratio",
+       "modified_functions"
+      ],
+      "properties": {
+       "status": {
+        "enum": [
+         "verified_source",
+         "degraded"
+        ]
+       },
+       "fork_base": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "fork_delta_ratio": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "modified_functions": {
+        "type": "array",
+        "maxItems": 50,
+        "items": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 200
+        }
+       }
+      }
+     },
+     "g1_probe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "roundtrip_numeraire",
+       "max_gas_observed",
+       "honeypot_flags"
+      ],
+      "properties": {
+       "roundtrip_numeraire": {
+        "type": "string",
+        "pattern": "^0x[0-9a-fA-F]{40}$"
+       },
+       "max_gas_observed": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1200000
+       },
+       "honeypot_flags": {
+        "type": "array",
+        "maxItems": 20,
+        "items": {
+         "type": "string",
+         "minLength": 1,
+         "maxLength": 100
+        }
+       }
+      }
+     },
+     "routing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "flash_source",
+       "bottleneck_liquidity_usd",
+       "hops_to_numeraire"
+      ],
+      "properties": {
+       "flash_source": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       },
+       "bottleneck_liquidity_usd": {
+        "type": "number",
+        "minimum": 0
+       },
+       "hops_to_numeraire": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 8
+       }
+      }
+     },
+     "competition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "trailing_14d_unique_searchers",
+       "median_bribe_ratio",
+       "competition_density_c"
+      ],
+      "properties": {
+       "trailing_14d_unique_searchers": {
+        "type": "integer",
+        "minimum": 0
+       },
+       "median_bribe_ratio": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       },
+       "competition_density_c": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1
+       }
+      }
+     },
+     "priority_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,38 @@
+[profile]
+name = "mev-scout"
+domain = "domain_i_longtail_mev"
+max_tool_output_bytes = 2048
+prefix_guard = true
+untrusted_code_envelope = "untrusted_target_code"
+
+[custody]
+allow_live_keys = false
+allow_relay_submission = false
+enforce_engagement_airgap_exclusion = true
+airgap_bloom_path = "/var/lib/oikos/custody/engagement_airgap.bloom"
+promotion_sink = "modulo://inbox/domain_i_alpha_review"
+
+[target_selection]
+min_accessible_liquidity_usd = 25000.0
+max_accessible_liquidity_usd = 15000000.0
+max_roundtrip_tax_bps = 350
+max_probe_gas = 1200000
+weights = { asymmetry = 0.30, liquidity = 0.25, competition_scarcity = 0.25, frequency = 0.12, provenance = 0.08 }
+
+[solvers_and_locks]
+heavy_solver_flock = "/run/oikos/locks/heavy_solver.flock"
+logos_z3_timeout_ms = 5000
+chora_endpoint = "http://127.0.0.1:8200"
+chora_require_explicit_market_params = true
+
+[simulation_runner]
+runner_bin = "/usr/local/bin/aristoteles-mev-runner"
+sandbox_driver = "oikos_bubblewrap_net_none"
+reth_mdbx_ro_mount = "/mnt/oikos/reth/db:ro"
+revm_version = "43"
+alloy_version = "2.8"
+
+[telemetry]
+# ADR-0014 zero-content OTLP: record timings, gate counts, and status codes only; omit contract addresses & alpha params
+otlp_zero_content = true
+span_namespace = "aristoteles.mev"

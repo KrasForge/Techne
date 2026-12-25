@@ -1,0 +1,144 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "chain_id",
+  "custody",
+  "targets_ranked_ref",
+  "viable_specs",
+  "rejected_targets",
+  "summary"
+ ],
+ "properties": {
+  "chain_id": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "custody": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "allow_live_keys",
+    "allow_relay_submission",
+    "enforce_engagement_airgap_exclusion"
+   ],
+   "properties": {
+    "allow_live_keys": {
+     "const": false
+    },
+    "allow_relay_submission": {
+     "const": false
+    },
+    "enforce_engagement_airgap_exclusion": {
+     "const": true
+    }
+   }
+  },
+  "targets_ranked_ref": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "viable_specs": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 50,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "spec_id",
+     "source_target_id",
+     "archetype",
+     "classification",
+     "verdict",
+     "modulo_card_posted"
+    ],
+    "properties": {
+     "spec_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "source_target_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "archetype": {
+      "enum": [
+       "LT-01",
+       "LT-02",
+       "LT-03",
+       "LT-04",
+       "LT-05",
+       "LT-06"
+      ]
+     },
+     "classification": {
+      "enum": [
+       "viable_alpha",
+       "marginal_gas_bound",
+       "dominated_by_competition"
+      ]
+     },
+     "verdict": {
+      "enum": [
+       "promote_to_modulo",
+       "reject_revert_rate",
+       "reject_negative_net_ev",
+       "reject_slip_decay"
+      ]
+     },
+     "modulo_card_posted": {
+      "type": "boolean"
+     }
+    }
+   }
+  },
+  "rejected_targets": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 200,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "target_id",
+     "stage",
+     "gate_status"
+    ],
+    "properties": {
+     "target_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+     },
+     "stage": {
+      "enum": [
+       "g0",
+       "g1",
+       "g2",
+       "g3",
+       "g4",
+       "target_select",
+       "econ_assay",
+       "alpha_compile",
+       "mev_sim"
+      ]
+     },
+     "gate_status": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100
+     }
+    }
+   }
+  },
+  "summary": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 4000
+  }
+ }
+}

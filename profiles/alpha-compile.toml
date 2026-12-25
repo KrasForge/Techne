@@ -1,0 +1,91 @@
+# Domain I v3.0 /alpha-compile slash workflow (MEV-107 / SAB-MEV-04): schema-locked mev.alpha_spec-v1 compiler.
+# Hard custody: allow_live_keys = false, allow_relay_submission = false, enforce_engagement_airgap_exclusion = true.
+playbook_api = "v1"
+name = "alpha-compile"
+version = "3.0"
+command = "/alpha-compile"
+task_class = "domain_i_longtail_mev"
+description = "Lowers validated chora.witness-v1 leads into schema-locked, Z3-proved, keyless mev.alpha_spec-v1 bundles."
+first_phase = "alpha_compile"
+scopes = [
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/macro_and_layout_expand",
+    "slither/storage_layout",
+    "logos/run_z3_check",
+    "logos/run_model_check",
+    "logos/check_contract_drift",
+    "logos/lower_counterexample",
+    "logos/read_result",
+]
+
+[playbook]
+path = "playbooks/alpha-compile.md"
+sha256 = "ef4b5b6987faf35b78557e90750ad4444f5a3e53b2200cad4085c11a091990f7"
+
+[phases]
+alpha_compile = [
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/macro_and_layout_expand",
+    "slither/storage_layout",
+    "logos/run_z3_check",
+    "logos/run_model_check",
+    "logos/check_contract_drift",
+    "logos/lower_counterexample",
+    "logos/read_result",
+]
+
+[limits]
+input_tokens = 3000000
+wall_seconds = 3600
+unproductive_turns = 5
+
+[result]
+path = "results/alpha-compile.json"
+sha256 = "de0268eadc8fdbbf4e5360d48dd622c8d5f7ef53ed3130c6eadc8a34823c82fe"
+
+[inputs.target_id]
+type = "string"
+description = "Validated target_id from /econ-assay (chain:address:selector)"
+
+[inputs.chora_witness_ref]
+type = "string"
+description = "Content-addressed sha256:<hex> reference of the viable_alpha chora.witness-v1 artifact"
+
+[inputs.allow_live_keys]
+type = "boolean"
+description = "Hard keyless custody invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.allow_relay_submission]
+type = "boolean"
+description = "Hard relay air-gap invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_engagement_airgap_exclusion]
+type = "boolean"
+description = "Hard engagement_airgap bloom exclusion firewall (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.5
+wall_seconds = 1800
+subagents = 2
+
+[depths.campaign]
+input_tokens = 3000000
+cost_usd = 10.0
+wall_seconds = 3600
+subagents = 4

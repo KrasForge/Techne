@@ -32,6 +32,9 @@ from praxis_harness.tls import ClientTLS
 from praxis_harness.tracing import TracedClient
 from techne.harness.telemetry import (
     VALID_BASANOS_LEDGER_STATUSES,
+    VALID_MEV_ARCHETYPES,
+    VALID_MEV_GATE_STATUSES,
+    VALID_MEV_STAGES,
     TelemetryRecorder,
     W3CTraceContext,
     classify_mcp_outcome,
@@ -44,6 +47,7 @@ CONNECT_S = 20.0
 WORKSPACE = "{workspace}"  # in a stdio command: the directory of the run
 _BASANOS_PHASE_RE = re.compile(r"^p(?:[0-9]|10)$")
 _BASANOS_TOOL_RE = re.compile(r"^[a-z0-9][a-z0-9_]{0,63}$")
+_MEV_PHASES: frozenset[str] = frozenset({"target_select", "econ_assay", "alpha_compile", "mev_sim"})
 T = TypeVar("T")
 
 
@@ -54,11 +58,11 @@ def _basanos_attributes(
     phase: str | None = None,
     payload: Any = None,
     default_status: str = "ran",
-) -> dict[str, str] | None:
+) -> dict[str, Any]:
     """Emit ADR-0015 §4.2 zero-content telemetry tags for ``basanos-mcp`` calls."""
     if server != "basanos-mcp":
-        return None
-    attrs: dict[str, str] = {}
+        return {}
+    attrs: dict[str, Any] = {}
     if isinstance(phase, str) and _BASANOS_PHASE_RE.fullmatch(phase):
         attrs["aristoteles.basanos.phase"] = phase
     if _BASANOS_TOOL_RE.fullmatch(tool):
@@ -70,6 +74,52 @@ def _basanos_attributes(
             status = raw_status
     if status in VALID_BASANOS_LEDGER_STATUSES:
         attrs["aristoteles.basanos.ledger_status"] = status
+    return attrs
+
+
+def _mev_attributes(
+    *,
+    phase: str | None = None,
+    payload: Any = None,
+    default_status: str = "pass",
+) -> dict[str, Any]:
+    """Emit Domain I v3.0 zero-content ``aristoteles.mev.*`` tags (timings, counts, status codes only)."""
+    raw_stage = payload.get("mev_stage") if isinstance(payload, dict) else None
+    stage = raw_stage if isinstance(raw_stage, str) and raw_stage in VALID_MEV_STAGES else None
+    if stage is None:
+        if isinstance(phase, str) and phase in _MEV_PHASES:
+            stage = phase
+        else:
+            return {}
+    attrs: dict[str, Any] = {"aristoteles.mev.stage": stage}
+    status = default_status
+    if isinstance(payload, dict):
+        raw_status = payload.get("gate_status")
+        if isinstance(raw_status, str) and raw_status in VALID_MEV_GATE_STATUSES:
+            status = raw_status
+        for count_key in ("candidates_in", "candidates_out"):
+            val = payload.get(count_key)
+            if not isinstance(val, bool) and isinstance(val, int) and val >= 0:
+                attrs[f"aristoteles.mev.{count_key}"] = val
+        arch = payload.get("archetype")
+        if isinstance(arch, str) and arch in VALID_MEV_ARCHETYPES:
+            attrs["aristoteles.mev.archetype"] = arch
+    if status in VALID_MEV_GATE_STATUSES:
+        attrs["aristoteles.mev.gate_status"] = status
+    return attrs
+
+
+def _call_extra_attributes(
+    server: str,
+    tool: str,
+    *,
+    phase: str | None = None,
+    payload: Any = None,
+    basanos_default: str = "ran",
+    mev_default: str = "pass",
+) -> dict[str, Any] | None:
+    attrs = _basanos_attributes(server, tool, phase=phase, payload=payload, default_status=basanos_default)
+    attrs.update(_mev_attributes(phase=phase, payload=payload, default_status=mev_default))
     return attrs or None
 
 
@@ -276,8 +326,8 @@ class Bridge:
                     arguments_sha256=args_sha,
                     parent=parent_ctx,
                     context=call_ctx,
-                    extra_attributes=_basanos_attributes(
-                        server, tool, phase=self.telemetry.phase, default_status="error"
+                    extra_attributes=_call_extra_attributes(
+                        server, tool, phase=self.telemetry.phase, basanos_default="error", mev_default="error"
                     ),
                     start_time_unix_nano=start_ns,
                 )
@@ -299,8 +349,8 @@ class Bridge:
                     artifact_sha256=sha256_hex(payload),
                     parent=parent_ctx,
                     context=call_ctx,
-                    extra_attributes=_basanos_attributes(
-                        server, tool, phase=self.telemetry.phase, payload=payload, default_status="error"
+                    extra_attributes=_call_extra_attributes(
+                        server, tool, phase=self.telemetry.phase, payload=payload, basanos_default="error", mev_default="error"
                     ),
                     start_time_unix_nano=start_ns,
                 )
@@ -332,8 +382,8 @@ class Bridge:
                 artifact_sha256=sha256_hex(payload),
                 parent=parent_ctx,
                 context=call_ctx,
-                extra_attributes=_basanos_attributes(
-                    server, tool, phase=self.telemetry.phase, payload=payload, default_status="ran"
+                extra_attributes=_call_extra_attributes(
+                    server, tool, phase=self.telemetry.phase, payload=payload, basanos_default="ran", mev_default="pass"
                 ),
                 start_time_unix_nano=start_ns,
             )
@@ -361,8 +411,8 @@ class Bridge:
                     tool_name=f"{server}/{tool}",
                     outcome="protocol_error",
                     arguments_sha256=sha256_hex(arguments),
-                    extra_attributes=_basanos_attributes(
-                        server, tool, phase=self.telemetry.phase, default_status="blocked"
+                    extra_attributes=_call_extra_attributes(
+                        server, tool, phase=self.telemetry.phase, basanos_default="blocked", mev_default="blocked"
                     ),
                 )
             raise BridgeError("capability_not_granted")  # rejected before any connection opens
@@ -372,8 +422,8 @@ class Bridge:
                     tool_name=f"{server}/{tool}",
                     outcome="protocol_error",
                     arguments_sha256=sha256_hex(arguments),
-                    extra_attributes=_basanos_attributes(
-                        server, tool, phase=self.telemetry.phase, default_status="blocked"
+                    extra_attributes=_call_extra_attributes(
+                        server, tool, phase=self.telemetry.phase, basanos_default="blocked", mev_default="blocked"
                     ),
                 )
             raise BridgeError("capability_not_in_phase")
@@ -383,8 +433,8 @@ class Bridge:
                     tool_name=f"{server}/{tool}",
                     outcome="protocol_error",
                     arguments_sha256=sha256_hex(arguments),
-                    extra_attributes=_basanos_attributes(
-                        server, tool, phase=self.telemetry.phase, default_status="error"
+                    extra_attributes=_call_extra_attributes(
+                        server, tool, phase=self.telemetry.phase, basanos_default="error", mev_default="error"
                     ),
                 )
             raise BridgeError("unknown_server")
