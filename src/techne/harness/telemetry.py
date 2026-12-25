@@ -142,6 +142,17 @@ VALID_OIKOS_SLICES: frozenset[str] = frozenset({
     "praxis-cells.slice",
     "oikos-solvers.slice",
 })
+VALID_CHORA_LANES: frozenset[str] = frozenset({
+    "fast",
+    "heavy",
+})
+VALID_CHORA_STATUSES: frozenset[str] = frozenset({
+    "verified_envelope",
+    "invariant_violated",
+    "needs_parameters",
+    "provenance_rejected",
+    "budget_exceeded",
+})
 VERIFICATION_TOOLS: frozenset[str] = frozenset({
     "noesis/verify",
     "logos/check",
@@ -152,6 +163,8 @@ ABSTAIN_MARKERS: frozenset[str] = frozenset({
     "UNKNOWN_OR_TIMEOUT",
     "abstain",
     "unknown_or_timeout",
+    "needs_parameters",
+    "needs-parameters",
 })
 
 FORBIDDEN_CONTENT_KEYS: frozenset[str] = frozenset({
@@ -187,6 +200,10 @@ FORBIDDEN_CONTENT_KEYS: frozenset[str] = frozenset({
     "aristoteles.life.journal_title",
     "aristoteles.life.raw_prompt_snippet",
     "aristoteles.oikos.raw_file_path",
+    "aristoteles.chora.raw_model",
+    "aristoteles.chora.raw_trajectory",
+    "aristoteles.chora.raw_csr_payload",
+    "aristoteles.chora.trajectory_table",
 })
 
 CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
@@ -236,6 +253,11 @@ CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
     "aristoteles.morphe.lvs_count",
     "aristoteles.morphe.solver_runtime_ms",
     "aristoteles.morphe.custody_mode",
+    "aristoteles.chora.lane",
+    "aristoteles.chora.status",
+    "aristoteles.chora.trajectories",
+    "aristoteles.chora.model_sha256",
+    "aristoteles.chora.output_sha256",
     "mcp.method.name",
     "mcp.tool.outcome",
 })
@@ -331,11 +353,21 @@ def validate_attribute(key: str, value: Any) -> Any:
         if not isinstance(value, str) or value not in VALID_OIKOS_SLICES:
             raise TelemetryInvariantError("invalid_oikos_slice_name", repr(value))
         return value
+    if key == "aristoteles.chora.lane":
+        if not isinstance(value, str) or value not in VALID_CHORA_LANES:
+            raise TelemetryInvariantError("invalid_chora_lane", repr(value))
+        return value
+    if key == "aristoteles.chora.status":
+        if not isinstance(value, str) or value not in VALID_CHORA_STATUSES:
+            raise TelemetryInvariantError("invalid_chora_status", repr(value))
+        return value
     if key in (
         "aristoteles.artifact.sha256",
         "aristoteles.tool.arguments_sha256",
         "aristoteles.techne.prompt_sha256",
         "aristoteles.techne.completion_sha256",
+        "aristoteles.chora.model_sha256",
+        "aristoteles.chora.output_sha256",
     ):
         if not isinstance(value, str) or not _HEX64_RE.fullmatch(value):
             raise TelemetryInvariantError("obs_inv_01_invalid_sha256_digest", key)
@@ -370,6 +402,7 @@ def validate_attribute(key: str, value: Any) -> Any:
         "aristoteles.morphe.drc_count",
         "aristoteles.morphe.lvs_count",
         "aristoteles.morphe.solver_runtime_ms",
+        "aristoteles.chora.trajectories",
     ):
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise TelemetryInvariantError("invalid_int_attribute", key)

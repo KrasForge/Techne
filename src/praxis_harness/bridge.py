@@ -33,6 +33,8 @@ from praxis_harness.tls import ClientTLS
 from praxis_harness.tracing import TracedClient
 from techne.harness.telemetry import (
     VALID_BASANOS_LEDGER_STATUSES,
+    VALID_CHORA_LANES,
+    VALID_CHORA_STATUSES,
     VALID_MEV_ARCHETYPES,
     VALID_MEV_GATE_STATUSES,
     VALID_MEV_STAGES,
@@ -184,6 +186,41 @@ def _oikos_attributes(
     return attrs
 
 
+def _chora_attributes(
+    server: str,
+    *,
+    payload: Any = None,
+) -> dict[str, Any]:
+    """Emit ADR-0017 zero-content ``aristoteles.chora.*`` and ``aristoteles.oikos.flock_wait_ms`` tags."""
+    if not isinstance(payload, dict):
+        return {}
+    if server != "chora" and not any(
+        k in payload for k in ("chora_lane", "lane", "flock_wait_ms", "trajectories_executed")
+    ):
+        return {}
+    attrs: dict[str, Any] = {}
+    lane = payload.get("chora_lane") or payload.get("lane")
+    if isinstance(lane, str) and lane in VALID_CHORA_LANES:
+        attrs["aristoteles.chora.lane"] = lane
+    status = payload.get("status")
+    if isinstance(status, str) and status in VALID_CHORA_STATUSES:
+        attrs["aristoteles.chora.status"] = status
+    traj = payload.get("trajectories_executed")
+    if not isinstance(traj, bool) and isinstance(traj, int) and traj >= 0:
+        attrs["aristoteles.chora.trajectories"] = traj
+    flock_wait = payload.get("flock_wait_ms")
+    if not isinstance(flock_wait, bool) and isinstance(flock_wait, int) and flock_wait >= 0:
+        attrs["aristoteles.oikos.flock_wait_ms"] = flock_wait
+    for src_key, attr_key in (
+        ("model_sha256", "aristoteles.chora.model_sha256"),
+        ("output_sha256", "aristoteles.chora.output_sha256"),
+    ):
+        digest = payload.get(src_key)
+        if isinstance(digest, str) and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest):
+            attrs[attr_key] = digest
+    return attrs
+
+
 def _call_extra_attributes(
     server: str,
     tool: str,
@@ -197,6 +234,7 @@ def _call_extra_attributes(
     attrs.update(_mev_attributes(phase=phase, payload=payload, default_status=mev_default))
     attrs.update(_morphe_attributes(server, phase=phase, payload=payload))
     attrs.update(_oikos_attributes(server, payload=payload))
+    attrs.update(_chora_attributes(server, payload=payload))
     return attrs or None
 
 

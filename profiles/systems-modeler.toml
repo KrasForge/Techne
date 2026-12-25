@@ -5,6 +5,7 @@ version = "1"
 task_class = "systems-modeler"
 description = "Models stock-and-flow and coupled discrete-continuous systems in Chora, Logos, and Laplace."
 scopes = [
+    "chora/validate_model", "chora/run_sweep", "chora/analyze_csr",
     "chora/chora_validate_model", "chora/chora_run_sweep", "chora/chora_rewind_inspect",
     "chora/chora_render_frame", "chora/chora_layout_graph", "chora/chora_solve_field",
     "logos/run_z3_check", "logos/run_model_check", "logos/read_result",
