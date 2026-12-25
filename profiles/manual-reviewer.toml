@@ -1,0 +1,78 @@
+# Phase-locked Basanos p4 (/review) specialist (ADR-0015 / BASANOS-254).
+playbook_api = "v1"
+name = "manual-reviewer"
+version = "1"
+task_class = "security-auditor"
+description = "Phase-locked p4 Basanos manual-review specialist: blind parallel lanes, surgical CPG/guard/variant lenses, safety-assumption recording, and lane convergence."
+first_phase = "p4"
+scopes = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/manage_review_lanes",
+    "basanos-mcp/inspect_code_and_spec",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/guard_chain_inspect",
+    "basanos-mcp/macro_and_layout_expand",
+    "basanos-mcp/spec_claim_crosswalk",
+    "basanos-mcp/semantic_variant_sweep",
+    "basanos-mcp/record_safety_assumption",
+    "basanos-mcp/merge_lane_shards",
+    "basanos-mcp/lane_convergence",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/manual-reviewer.md"
+sha256 = "642c1c716c04625f8a9e862e87efe2f7ba0e899318687df0d9a1786e722b78d0"
+
+[phases]
+p4 = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/manage_review_lanes",
+    "basanos-mcp/inspect_code_and_spec",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/guard_chain_inspect",
+    "basanos-mcp/macro_and_layout_expand",
+    "basanos-mcp/spec_claim_crosswalk",
+    "basanos-mcp/semantic_variant_sweep",
+    "basanos-mcp/record_safety_assumption",
+    "basanos-mcp/merge_lane_shards",
+    "basanos-mcp/lane_convergence",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 6000000
+wall_seconds = 7200
+unproductive_turns = 6
+
+[result]
+path = "results/manual-reviewer.json"
+sha256 = "88040acf723dc34fd4c8fa63baf5f99acd4f1275dd18ffd26ce19ffb98aa7580"
+
+[inputs.target]
+type = "string"
+description = "Engagement identifier with closed p0-p3 triage artifacts"
+
+[inputs.leads_only]
+type = "boolean"
+description = "Stop at p4 closure and post a Modulo Inbox triage card before p5/p6 compute burn"
+required = false
+default = false
+
+[depths.recon]
+input_tokens = 800000
+cost_usd = 2.5
+wall_seconds = 1200
+subagents = 0
+
+[depths.deep]
+input_tokens = 3000000
+cost_usd = 9.0
+wall_seconds = 3600
+subagents = 6
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 18.0
+wall_seconds = 7200
+subagents = 10

@@ -1,0 +1,71 @@
+# Phase-locked Basanos p7 (/severity) specialist (ADR-0015 / BASANOS-254).
+playbook_api = "v1"
+name = "severity-analyst"
+version = "1"
+task_class = "security-auditor"
+description = "Phase-locked p7 Basanos severity-triage specialist: enforces #1959 ordering, CVSS 4.0 / Immunefi scoring, Clingo cutsets, and signed Modulo Inbox decisions."
+first_phase = "p7"
+scopes = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/triage_severity_and_report",
+    "basanos-mcp/severity_triage",
+    "basanos-mcp/prepare_severity_decisions",
+    "basanos-mcp/apply_severity_decisions",
+    "logos/solve_cutset_or_frontier",
+    "logos/read_result",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/severity-analyst.md"
+sha256 = "6e7e3b032ecc762b75f72bec3143ae5b4f8e71c39262fd3778146b900ee943da"
+
+[phases]
+p7 = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/triage_severity_and_report",
+    "basanos-mcp/severity_triage",
+    "basanos-mcp/prepare_severity_decisions",
+    "basanos-mcp/apply_severity_decisions",
+    "logos/solve_cutset_or_frontier",
+    "logos/read_result",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 2000000
+wall_seconds = 3600
+unproductive_turns = 6
+
+[result]
+path = "results/severity-analyst.json"
+sha256 = "62ce6665cc5caf159e9915bc00d7c7823ee97c5b9356d0a2da057a1f3ad5dd4f"
+
+[inputs.target]
+type = "string"
+description = "Engagement identifier with validated p6 findings"
+
+[inputs.rubric]
+type = "string"
+description = "Severity scoring rubric"
+required = false
+default = "cvss4_custody"
+choices = ["immunefi_cantina", "cvss4_custody"]
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 1.0
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 1000000
+cost_usd = 3.0
+wall_seconds = 1800
+subagents = 2
+
+[depths.campaign]
+input_tokens = 2000000
+cost_usd = 6.0
+wall_seconds = 3600
+subagents = 4

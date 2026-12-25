@@ -349,25 +349,31 @@ def test_security_auditor_substrate_neutral_scopes_and_prefix_invariance(tmp_pat
     profile = ProfileLibrary.load(ROOT / "profiles").profiles["security-auditor"]
     assert list(profile.phases) == [f"p{n}" for n in range(11)]
     assert profile.first_phase == "p0"
-    assert {"audit-core", "slither", "joern", "ghidra", "chora", "laplace", "logos", "modulo"} == set(profile.servers)
+    assert {
+        "audit-core", "basanos-mcp", "slither", "joern", "ghidra", "chora", "laplace", "logos", "modulo"
+    } == set(profile.servers)
     assert "audit-core/fork_test" not in profile.scopes
     assert "audit-core/disclosure" not in profile.scopes
 
-    # Phase-scoped GrantView gating across EVM, native, economic, formal, and Modulo scopes + PrefixGuard invariance.
+    # Phase-scoped GrantView gating across basanos-mcp, EVM, native, economic, formal, and Modulo scopes + PrefixGuard.
     steps = [
         ("audit-core", "scope_recon"),
         ("slither", "list_functions"),  # refused in p0 (not in phase)
         "p1",
+        ("basanos-mcp", "cpg_slice"),
         ("slither", "list_functions"),
         ("joern", "backward_slice"),
         ("ghidra", "decompile_function"),
         "p2",
+        ("basanos-mcp", "spec_claim_crosswalk"),
         ("chora", "hunt_econ"),
         ("logos", "verify_datalog_equivalence"),
         "p6",
+        ("basanos-mcp", "run_exploit_and_replay"),
         ("laplace", "load_bundle"),
         ("laplace", "export_replay_receipt"),
         "p8",
+        ("basanos-mcp", "triage_severity_and_report"),
         ("logos", "solve_cutset_or_frontier"),
         ("modulo", "post_inbox_card"),
     ]
@@ -376,6 +382,7 @@ def test_security_auditor_substrate_neutral_scopes_and_prefix_invariance(tmp_pat
     assert results[0] == {"ok": "scope_recon"}
     assert results[1] == {"error": "capability_not_in_phase"}
     assert all("ok" in r for r in results[2:])
+    assert ("basanos-mcp", "cpg_slice") in calls and ("basanos-mcp", "run_exploit_and_replay") in calls
     assert ("slither", "list_functions") in calls and ("joern", "backward_slice") in calls
     assert ("ghidra", "decompile_function") in calls and ("chora", "hunt_econ") in calls
     assert ("laplace", "load_bundle") in calls and ("modulo", "post_inbox_card") in calls

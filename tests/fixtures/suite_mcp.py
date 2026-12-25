@@ -23,6 +23,18 @@ TOOLS = {
              "chora_render_frame hunt_econ",
     "audit-core": "surface_scan scan_all add_finding invariant_suite chora_sweep validated_findings fork_test disclosure "
                   "scope_recon skeleton phase_status",
+    "basanos-mcp": "phase_status_and_waive run_unattended_prefix scope_recon provenance_check target_profile sbom "
+                   "deployment_set inspect_code_and_spec cpg_slice guard_chain_inspect macro_and_layout_expand "
+                   "fork_delta spec_claim_crosswalk prepare_invariant_expressions apply_invariant_expressions "
+                   "design_model_check standard_static_analyzers scan_all correlate known_exploits "
+                   "manage_review_lanes semantic_variant_sweep record_safety_assumption merge_lane_shards "
+                   "lane_convergence run_dynamic_and_oracles prepare_assumption_challenges apply_assumption_challenges "
+                   "prepare_harness_stages apply_harness_stages coverage_blocker_diagnose differential_oracle_probe "
+                   "run_exploit_and_replay laplace_trace_inspect fault_schedule_probe witness_minimize "
+                   "triage_severity_and_report severity_triage prepare_severity_decisions apply_severity_decisions "
+                   "engagement_gates compile_report package_disclosure verify_remediation_and_monitor "
+                   "remediation_check remediation_review prepare_rootcause_verdicts apply_rootcause_verdicts "
+                   "monitoring_setup monitor_compile monitor_dryrun_replay monitor_placement reaudit_delta",
     "slither": "list_functions function_callees storage_layout",
     "joern": "backward_slice",
     "ghidra": "decompile_function",

@@ -1,0 +1,55 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "report_digest",
+  "deliverables",
+  "tlp_level",
+  "engagement_gates_carried",
+  "verified_findings_count",
+  "artifacts"
+ ],
+ "properties": {
+  "report_digest": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 128
+  },
+  "deliverables": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 20,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 300
+   }
+  },
+  "tlp_level": {
+   "enum": [
+    "TLP:RED",
+    "TLP:AMBER+STRICT",
+    "TLP:AMBER",
+    "TLP:GREEN",
+    "TLP:CLEAR"
+   ]
+  },
+  "engagement_gates_carried": {
+   "type": "boolean"
+  },
+  "verified_findings_count": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "artifacts": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 20,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 300
+   }
+  }
+ }
+}

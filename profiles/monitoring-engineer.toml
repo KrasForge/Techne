@@ -1,0 +1,72 @@
+# Phase-locked Basanos p10 (/monitor) specialist (ADR-0015 / BASANOS-254).
+playbook_api = "v1"
+name = "monitoring-engineer"
+version = "1"
+task_class = "security-auditor"
+description = "Phase-locked p10 Basanos monitoring specialist: compiles substrate sensors, enforces monitor_dryrun_replay (tp==100%, fp==0), Clingo monitor placement, and reaudit-delta."
+first_phase = "p10"
+scopes = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/verify_remediation_and_monitor",
+    "basanos-mcp/monitoring_setup",
+    "basanos-mcp/monitor_compile",
+    "basanos-mcp/monitor_dryrun_replay",
+    "basanos-mcp/monitor_placement",
+    "basanos-mcp/reaudit_delta",
+    "logos/solve_cutset_or_frontier",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/monitoring-engineer.md"
+sha256 = "83b8f695c0c72543fb5048ad30b4ab75508fe7a749e6bad1730f2ddb82b19d86"
+
+[phases]
+p10 = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/verify_remediation_and_monitor",
+    "basanos-mcp/monitoring_setup",
+    "basanos-mcp/monitor_compile",
+    "basanos-mcp/monitor_dryrun_replay",
+    "basanos-mcp/monitor_placement",
+    "basanos-mcp/reaudit_delta",
+    "logos/solve_cutset_or_frontier",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 3000000
+wall_seconds = 5400
+unproductive_turns = 6
+
+[result]
+path = "results/monitoring-engineer.json"
+sha256 = "01955f53ca128be9de7d34c63f5c4498eb7fa34ed2ec41c9df25b03b280ffe7a"
+
+[inputs.target]
+type = "string"
+description = "Audited engagement identifier for runtime monitoring and reaudit-delta"
+
+[inputs.budget_label]
+type = "string"
+description = "Latency, gas, or CPU monitor budget profile"
+required = false
+default = "standard"
+
+[depths.recon]
+input_tokens = 500000
+cost_usd = 1.5
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.5
+wall_seconds = 2700
+subagents = 2
+
+[depths.campaign]
+input_tokens = 3000000
+cost_usd = 9.0
+wall_seconds = 5400
+subagents = 4

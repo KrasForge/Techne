@@ -1,0 +1,74 @@
+# Phase-locked Basanos p3 (/triage) specialist (ADR-0015 / BASANOS-254).
+playbook_api = "v1"
+name = "triage-analyst"
+version = "1"
+task_class = "security-auditor"
+description = "Phase-locked p3 Basanos static-triage specialist: multi-substrate static analyzers, Souffle/ast-grep scans, and call-reachable CVE correlation."
+first_phase = "p3"
+scopes = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/inspect_code_and_spec",
+    "basanos-mcp/standard_static_analyzers",
+    "basanos-mcp/scan_all",
+    "basanos-mcp/correlate",
+    "basanos-mcp/known_exploits",
+    "noesis/search",
+    "slither/list_functions",
+    "joern/backward_slice",
+]
+
+[playbook]
+path = "playbooks/triage-analyst.md"
+sha256 = "77a80a90f560303f84d4aaf75c0f63804d7a990b3f3f467001c46228c13222e5"
+
+[phases]
+p3 = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/inspect_code_and_spec",
+    "basanos-mcp/standard_static_analyzers",
+    "basanos-mcp/scan_all",
+    "basanos-mcp/correlate",
+    "basanos-mcp/known_exploits",
+    "noesis/search",
+    "slither/list_functions",
+    "joern/backward_slice",
+]
+
+[limits]
+input_tokens = 3000000
+wall_seconds = 5400
+unproductive_turns = 6
+
+[result]
+path = "results/triage-analyst.json"
+sha256 = "947d70a645e0a02a888288c3d0345d42302408cbe1c949f8d0c51b7dea664cba"
+
+[inputs.target]
+type = "string"
+description = "Engagement identifier with closed p0-p2 artifacts"
+
+[inputs.packs]
+type = "string"
+description = "Optional comma-separated audit-pack IDs to prioritize"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 500000
+cost_usd = 1.5
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.5
+wall_seconds = 2700
+subagents = 2
+
+[depths.campaign]
+input_tokens = 3000000
+cost_usd = 9.0
+wall_seconds = 5400
+subagents = 4

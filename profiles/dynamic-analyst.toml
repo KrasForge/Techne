@@ -1,0 +1,78 @@
+# Phase-locked Basanos p5 (/dynamic) specialist (ADR-0015 / BASANOS-254).
+playbook_api = "v1"
+name = "dynamic-analyst"
+version = "1"
+task_class = "security-auditor"
+description = "Phase-locked p5 Basanos dynamic-analysis specialist: assumption challenges, 3-stage harnesses, coverage-blocker Z3 diagnosis, differential oracles, and mutation kill-rates."
+first_phase = "p5"
+scopes = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/run_dynamic_and_oracles",
+    "basanos-mcp/inspect_code_and_spec",
+    "basanos-mcp/macro_and_layout_expand",
+    "basanos-mcp/prepare_assumption_challenges",
+    "basanos-mcp/apply_assumption_challenges",
+    "basanos-mcp/prepare_harness_stages",
+    "basanos-mcp/apply_harness_stages",
+    "basanos-mcp/coverage_blocker_diagnose",
+    "basanos-mcp/differential_oracle_probe",
+    "logos/run_z3_check",
+    "laplace/load_bundle",
+]
+
+[playbook]
+path = "playbooks/dynamic-analyst.md"
+sha256 = "2dd9c60e2514b60e8407f1743cbfb7494f923e8fbe54c2f13166c21326935568"
+
+[phases]
+p5 = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/run_dynamic_and_oracles",
+    "basanos-mcp/inspect_code_and_spec",
+    "basanos-mcp/macro_and_layout_expand",
+    "basanos-mcp/prepare_assumption_challenges",
+    "basanos-mcp/apply_assumption_challenges",
+    "basanos-mcp/prepare_harness_stages",
+    "basanos-mcp/apply_harness_stages",
+    "basanos-mcp/coverage_blocker_diagnose",
+    "basanos-mcp/differential_oracle_probe",
+    "logos/run_z3_check",
+    "laplace/load_bundle",
+]
+
+[limits]
+input_tokens = 6000000
+wall_seconds = 10800
+unproductive_turns = 6
+
+[result]
+path = "results/dynamic-analyst.json"
+sha256 = "6b5c591ee00a33db2258822a1d05786076d07b9a7d243ece04b6d089b32da635"
+
+[inputs.target]
+type = "string"
+description = "Engagement identifier with closed p0-p4 artifacts"
+
+[inputs.min_kill_rate]
+type = "number"
+description = "Minimum mutation kill-rate floor in [0, 1]"
+required = false
+default = 0.7
+
+[depths.recon]
+input_tokens = 800000
+cost_usd = 2.5
+wall_seconds = 1200
+subagents = 0
+
+[depths.deep]
+input_tokens = 3000000
+cost_usd = 10.0
+wall_seconds = 5400
+subagents = 4
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 20.0
+wall_seconds = 10800
+subagents = 8

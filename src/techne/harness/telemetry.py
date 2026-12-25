@@ -61,6 +61,15 @@ VALID_MCP_OUTCOMES: frozenset[str] = frozenset({
     "abstain",
     "protocol_error",
 })
+VALID_BASANOS_LEDGER_STATUSES: frozenset[str] = frozenset({
+    "ran",
+    "skipped",
+    "degraded",
+    "waived",
+    "open",
+    "blocked",
+    "error",
+})
 VERIFICATION_TOOLS: frozenset[str] = frozenset({
     "noesis/verify",
     "logos/check",
@@ -126,6 +135,9 @@ CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
     "aristoteles.artifact.uri",
     "aristoteles.tool.name",
     "aristoteles.tool.arguments_sha256",
+    "aristoteles.basanos.phase",
+    "aristoteles.basanos.tool",
+    "aristoteles.basanos.ledger_status",
     "mcp.method.name",
     "mcp.tool.outcome",
 })
@@ -133,6 +145,8 @@ CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
 _TRACEPARENT_RE = re.compile(r"^([0-9a-f]{2})-([0-9a-f]{32})-([0-9a-f]{16})-([0-9a-f]{2})$")
 _HEX64_RE = re.compile(r"^[0-9a-f]{64}$")
 _ARTIFACT_URI_RE = re.compile(r"^artifact://[0-9a-f]{64}(?:#(?:lines|bytes)=\d+\.\.\d+)?$")
+_BASANOS_PHASE_RE = re.compile(r"^p(?:[0-9]|10)$")
+_BASANOS_TOOL_RE = re.compile(r"^[a-z0-9][a-z0-9_]{0,63}$")
 _OTLP_KIND_MAP: dict[str, int] = {"INTERNAL": 1, "SERVER": 2, "CLIENT": 3}
 _OTLP_STATUS_MAP: dict[str, int] = {"UNSET": 0, "OK": 1, "ERROR": 2}
 _EXPORT_TIMEOUT_S = 5.0
@@ -182,6 +196,18 @@ def validate_attribute(key: str, value: Any) -> Any:
     if key == "mcp.tool.outcome":
         if not isinstance(value, str) or value not in VALID_MCP_OUTCOMES:
             raise TelemetryInvariantError("invalid_mcp_tool_outcome", repr(value))
+        return value
+    if key == "aristoteles.basanos.phase":
+        if not isinstance(value, str) or not _BASANOS_PHASE_RE.fullmatch(value):
+            raise TelemetryInvariantError("invalid_basanos_phase", repr(value))
+        return value
+    if key == "aristoteles.basanos.tool":
+        if not isinstance(value, str) or not _BASANOS_TOOL_RE.fullmatch(value):
+            raise TelemetryInvariantError("invalid_basanos_tool", repr(value))
+        return value
+    if key == "aristoteles.basanos.ledger_status":
+        if not isinstance(value, str) or value not in VALID_BASANOS_LEDGER_STATUSES:
+            raise TelemetryInvariantError("invalid_basanos_ledger_status", repr(value))
         return value
     if key in (
         "aristoteles.artifact.sha256",
@@ -1210,6 +1236,7 @@ class TelemetryRecorder:
         custody_class: str | None = None,
         parent: W3CTraceContext | None = None,
         context: W3CTraceContext | None = None,
+        extra_attributes: Mapping[str, Any] | None = None,
         start_time_unix_nano: int | None = None,
         end_time_unix_nano: int | None = None,
     ) -> TelemetrySpan:
@@ -1229,6 +1256,8 @@ class TelemetryRecorder:
             attrs["aristoteles.oikos.flock_wait_ms"] = int(flock_wait_ms)
         if phase is not None:
             attrs["aristoteles.techne.phase"] = phase
+        if extra_attributes:
+            attrs.update(extra_attributes)
         span_name = f"{method} {tool_name}"
         if context is not None:
             parent_ctx = parent or current_trace_context() or self.root_context

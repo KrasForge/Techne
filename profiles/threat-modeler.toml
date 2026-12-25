@@ -1,0 +1,76 @@
+# Phase-locked Basanos p2 (/threat-model) specialist (ADR-0015 / BASANOS-254).
+playbook_api = "v1"
+name = "threat-modeler"
+version = "1"
+task_class = "security-auditor"
+description = "Phase-locked p2 Basanos threat-modeling specialist: trust boundaries, spec-claim crosswalks, invariant expressions, Logos model checking, and mitigation cutsets."
+first_phase = "p2"
+scopes = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/inspect_code_and_spec",
+    "basanos-mcp/spec_claim_crosswalk",
+    "basanos-mcp/prepare_invariant_expressions",
+    "basanos-mcp/apply_invariant_expressions",
+    "basanos-mcp/design_model_check",
+    "logos/run_model_check",
+    "logos/verify_datalog_equivalence",
+    "logos/solve_cutset_or_frontier",
+    "logos/read_result",
+]
+
+[playbook]
+path = "playbooks/threat-modeler.md"
+sha256 = "eef7cb784bca5e5678cd22a97adffd1f309aaa5876d76191a6c3cce8b3e3b1c8"
+
+[phases]
+p2 = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/inspect_code_and_spec",
+    "basanos-mcp/spec_claim_crosswalk",
+    "basanos-mcp/prepare_invariant_expressions",
+    "basanos-mcp/apply_invariant_expressions",
+    "basanos-mcp/design_model_check",
+    "logos/run_model_check",
+    "logos/verify_datalog_equivalence",
+    "logos/solve_cutset_or_frontier",
+    "logos/read_result",
+]
+
+[limits]
+input_tokens = 3000000
+wall_seconds = 5400
+unproductive_turns = 6
+
+[result]
+path = "results/threat-modeler.json"
+sha256 = "d433867aef67b311776ce76dea2cb4c1ee0ce23689cf5254ab3a18bb3625a6eb"
+
+[inputs.target]
+type = "string"
+description = "Fingerprinted engagement identifier from p1"
+
+[inputs.spec_kb]
+type = "string"
+description = "Isolated engagement_airgap Noesis KB identifier"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 500000
+cost_usd = 1.5
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 5.0
+wall_seconds = 2700
+subagents = 2
+
+[depths.campaign]
+input_tokens = 3000000
+cost_usd = 10.0
+wall_seconds = 5400
+subagents = 4
