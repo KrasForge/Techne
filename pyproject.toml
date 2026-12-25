@@ -7,7 +7,7 @@ name = "praxis-harness"
 version = "0.1.0"
 description = "Fenced Praxis RemoteExecutor worker: Bubblewrap-confined agent runs with hard cancel"
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
     "cryptography>=43",
@@ -47,10 +47,10 @@ markers = ["live: calls a real model provider (opt-in)",
            "laplace: records programs in QEMU; needs LAPLACE_DIR (CI: phase4-gate)"]
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py312"
 line-length = 120
 
 [tool.mypy]
-python_version = "3.11"
+python_version = "3.12"
 strict = true
 files = ["src"]
