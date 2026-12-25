@@ -1,5 +1,6 @@
-"""``techne``: agent runs on this machine (``run``, ``resume``, ``cost``, ``replay``, ``check``, ``eval``,
-``skeleton``) and, as ``techne <plane> <command>``, offline tools for the Techne planes."""
+"""``techne``: fenced worker server (``serve``), agent runs on this machine (``run``, ``resume``,
+``cost``, ``replay``, ``check``, ``eval``, ``skeleton``) and, as ``techne <plane> <command>``,
+offline tools for the Techne planes."""
 
 import argparse
 import asyncio
@@ -370,6 +371,13 @@ def _check(args: argparse.Namespace) -> int:
     return 1 if problems else 0
 
 
+def _serve(args: argparse.Namespace) -> int:
+    """Run the fenced Praxis RemoteExecutor worker server (delegates to ``praxis_harness.cli``)."""
+    from praxis_harness.cli import main as worker_main
+
+    return worker_main(["serve", "--config", str(args.config)])
+
+
 def _eval(args: argparse.Namespace) -> int:
     """Rank models by approval, cost and cache use, from the telemetry the runs left in their workspaces."""
     import json
@@ -533,6 +541,8 @@ def _add_harness(commands: Any, handlers: dict[tuple[str, str], Handler]) -> Non
     replay.add_argument("--session", action="store_true", help="print its techne.session-v2 document instead")
     state(replay)
     add("check", _check, "check a config: sandbox, TLS files, playbooks, profiles").add_argument(
+        "--config", type=Path, required=True)
+    add("serve", _serve, "run the fenced Praxis worker server (TECHNE-207)").add_argument(
         "--config", type=Path, required=True)
     evaluate = add("eval", _eval, "rank models from the runs' telemetry files, offline (Krisis / Praxis)")
     evaluate.add_argument("telemetry", type=Path, nargs="+", help=".jsonl files, or directories to search")

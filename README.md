@@ -39,7 +39,7 @@ A worker hosts the `harness` executor behind Praxis's own worker node (`praxis.r
 uv sync
 cp examples/worker.toml worker.toml   # edit, then export the two token variables
 uv run praxis-harness check --config worker.toml
-uv run praxis-harness serve --config worker.toml
+uv run techne serve --config worker.toml        # or: uv run praxis-harness serve --config worker.toml
 ```
 
 ### Ledger, ceilings and crash resume (TECHNE-208)
@@ -163,9 +163,9 @@ modulo = "/home/me/modulo"
 - Changes that git was told to overlook (`assume-unchanged`, `skip-worktree`, `core.fileMode = false`) count as well.
 - **Serve:** `uv run techne worktree serve --config worktrees.toml --bearer-env TECHNE_WORKTREE_TOKEN` offers both as the MCP tools `park_state` and `compare_state` on `127.0.0.1:8730/mcp`. Another address needs mutual TLS: `--host`, `--certfile`, `--keyfile` and `--client-ca`.
 
-## Techne planes
+## Techne package layout & planes
 
-The `techne` package holds the planes around the worker. Each follows the HARNESS conventions: closed versioned contracts, fail-closed error codes and content addressing. The CLI is `uv run techne <plane> <command>`.
+The `techne` package exposes both the v2.0 harness subsystem namespace (`techne.prefix_guard`, `techne.mcp_router`, `techne.skeleton`, `techne.spill`, `techne.egress_proxy`, `techne.subagents`, `techne.worker`, re-exporting from `praxis_harness`) and the four workbench planes around the worker (`techne.weights`, `techne.capture`, `techne.compose`, `techne.sim`). Each follows the HARNESS conventions: closed versioned contracts, fail-closed error codes and content addressing. The unified CLI is `uv run techne <command>` (including `techne serve` for the Praxis worker) and `uv run techne <plane> <command>`.
 
 ### Local weights (MODEL-01)
 
