@@ -149,15 +149,15 @@ def folder(tmp_path):
 
 
 @pytest.mark.parametrize("old,new,code,seen_by_schema", [
-    ('version = "2"', 'version = "2"\nadmin = true', "unknown_key", True),
+    ('version = "3"', 'version = "3"\nadmin = true', "unknown_key", True),
     ('playbook_api = "v1"', 'playbook_api = "v2"', "unsupported_playbook_api", True),
     ('playbook_api = "v1"\n', "", "unknown_key", True),
-    ('orient = [', 'orient = [\n "metron/execute_backfill",', "tool_outside_scopes", False),
+    ('p0 = [', 'p0 = [\n "metron/execute_backfill",', "tool_outside_scopes", False),
     ('["audit-core/skeleton"]', '["logos/run_lean_proof"]', "tool_outside_scopes", False),
     ("audit-core/scope_recon", "audit-core/*", "invalid_scope", True),
     ("critics/security-auditor.md", "../secrets.md", "file_outside", False),
     ("critics/security-auditor.md", "critics/implementer.md", "digest_mismatch", False),
-    ('first_phase = "orient"', 'first_phase = "p9"', "unknown_phase", False),
+    ('first_phase = "p0"', 'first_phase = "p99"', "unknown_phase", False),
     ("subagents = 6", "subagents = 13", "invalid_limits", True),
     ("wall_seconds = 1800\nsubagents = 0", "subagents = 0", "invalid_limits", True),
     ("[depths.recon]", "[depths.quick]", "unknown_depth", True),

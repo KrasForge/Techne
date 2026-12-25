@@ -1,11 +1,11 @@
-# Audits smart contracts with audit-core and proves findings with Logos.
+# Audits smart contracts across the 11 audit-core phases (p0-p10) and proves findings with Logos.
 playbook_api = "v1"
 name = "security-auditor"
-version = "2"
+version = "3"
 command = "/audit"
 task_class = "security-auditor"
-description = "Audits smart contracts with audit-core and proves findings with Logos."
-first_phase = "orient"
+description = "Audits smart contracts with audit-core (p0-p10) and proves findings with Logos."
+first_phase = "p0"
 scopes = [
     "audit-core/phase_status", "audit-core/scope_recon", "audit-core/surface_scan", "audit-core/skeleton",
     "audit-core/graph_analysis", "audit-core/scan_all", "audit-core/add_suspicious_site",
@@ -17,26 +17,48 @@ scopes = [
 
 [playbook]
 path = "playbooks/security-auditor.md"
-sha256 = "8e809f8738df2562032cdb8e38d35d96682d15a1a2ec3b6b3cf9423027266e73"
+sha256 = "61ca85cba34e3804c024764f58b9f0e02a0946ca97df139b9dfea50149c8e266"
 
 [phases]
-orient = [
-    "audit-core/phase_status", "audit-core/scope_recon", "audit-core/surface_scan", "audit-core/skeleton",
-    "audit-core/graph_analysis",
+p0 = [
+    "audit-core/phase_status", "audit-core/scope_recon", "audit-core/surface_scan",
 ]
-triage = [
+p1 = [
+    "audit-core/phase_status", "audit-core/surface_scan", "audit-core/skeleton", "audit-core/graph_analysis",
+]
+p2 = [
+    "audit-core/phase_status", "audit-core/skeleton", "audit-core/graph_analysis", "audit-core/derive_invariants",
+    "audit-core/add_untested_invariant", "logos/run_model_check", "logos/read_result",
+]
+p3 = [
     "audit-core/phase_status", "audit-core/skeleton", "audit-core/scan_all", "audit-core/add_suspicious_site",
 ]
-review = [
+p4 = [
     "audit-core/phase_status", "audit-core/skeleton", "audit-core/add_suspicious_site",
     "audit-core/promote_to_exploit_candidate", "audit-core/add_untested_invariant", "audit-core/add_finding",
     "audit-core/prepare_refutations", "audit-core/apply_refutations",
 ]
-prove = [
+p5 = [
     "audit-core/phase_status", "audit-core/derive_invariants", "audit-core/invariant_suite", "audit-core/chora_sweep",
-    "audit-core/add_finding", "logos/run_z3_check", "logos/run_model_check", "logos/read_result",
+    "logos/run_z3_check", "logos/run_model_check", "logos/read_result",
 ]
-report = [
+p6 = [
+    "audit-core/phase_status", "audit-core/skeleton", "audit-core/promote_to_exploit_candidate",
+    "audit-core/add_finding", "audit-core/prepare_refutations", "audit-core/apply_refutations",
+    "audit-core/invariant_suite", "audit-core/chora_sweep", "logos/run_z3_check", "logos/run_model_check",
+    "logos/read_result",
+]
+p7 = [
+    "audit-core/phase_status", "audit-core/validated_findings", "audit-core/prepare_refutations",
+    "audit-core/apply_refutations", "audit-core/coverage_dashboard",
+]
+p8 = [
+    "audit-core/phase_status", "audit-core/validated_findings", "audit-core/coverage_dashboard",
+]
+p9 = [
+    "audit-core/phase_status", "audit-core/skeleton", "audit-core/validated_findings", "audit-core/invariant_suite",
+]
+p10 = [
     "audit-core/phase_status", "audit-core/validated_findings", "audit-core/coverage_dashboard",
 ]
 

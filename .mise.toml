@@ -1,0 +1,22 @@
+# mise install && mise run check
+[tools]
+python = "3.12"
+uv = "0.11.30"
+ruff = "0.13.0"
+"pipx:mypy" = "1.18.1"
+
+[tasks.setup]
+description = "Sync the locked project environment"
+run = "uv sync --locked"
+
+[tasks.lint]
+description = "Lint and type-check with ruff and mypy"
+run = ["uv run ruff check .", "uv run mypy"]
+
+[tasks.test]
+description = "Run the offline test suite"
+run = 'uv run pytest -q -m "not live and not laplace"'
+
+[tasks.check]
+description = "Run lint, type-check, and tests"
+depends = ["lint", "test"]

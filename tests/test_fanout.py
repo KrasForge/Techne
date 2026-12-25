@@ -142,7 +142,7 @@ def test_a_child_works_in_the_phase_of_its_lead_even_when_the_lead_was_resumed(t
         asked.append(payload)
         return {"child_id": "c", "state": "done", "approved": True, "summary": "ok", "artifacts": []}
     lead = ScriptedModel([ModelTurn(tool_calls=(ToolCall("1", "delegate_subprocess", {
-        "objective": "x", "inputs": {"harness_phase": "report", "harness_run": {"role": "critic"}}}),)), ModelTurn(text="done")])
+        "objective": "x", "inputs": {"harness_phase": "p8", "harness_run": {"role": "critic"}}}),)), ModelTurn(text="done")])
     executor = AgentExecutor(workspaces, Fence(1), lambda r: lead if r.parent_id is None else ScriptedModel(
         [ModelTurn(text="child")]), profiles=profiles)
     executor.requester = requester
@@ -156,14 +156,14 @@ def test_a_child_works_in_the_phase_of_its_lead_even_when_the_lead_was_resumed(t
         return executor.runs[request.attempt_id].phase
 
     async def go():
-        harness = {"profile": "security-auditor", "phase": "review"}
-        assert await run("lead", harness, {}) == "review"
+        harness = {"profile": "security-auditor", "phase": "p4"}
+        assert await run("lead", harness, {}) == "p4"
         inputs = asked[0]["inputs"]
         # What the model asked for does not count.
-        assert inputs == {"harness_phase": "review", "harness_run": {
+        assert inputs == {"harness_phase": "p4", "harness_run": {
             "role": "lane", "mission": False, "playbook": profiles.profiles["security-auditor"].ref}}
-        return await run("child", {**harness, "phase": "orient", "resume": True}, inputs, parent="lead")
-    assert asyncio.run(go()) == "review"
+        return await run("child", {**harness, "phase": "p0", "resume": True}, inputs, parent="lead")
+    assert asyncio.run(go()) == "p4"
 
 
 def test_output_parsing():
