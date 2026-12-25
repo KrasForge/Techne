@@ -15,7 +15,8 @@ from typing import Any
 from mcp.server.fastmcp import FastMCP
 
 from techne.compose.authoring import Authoring
-from techne.compose.citations import FixtureNoesis
+from techne.compose.citations import FixtureNoesis, NoesisSource
+from techne.compose.noesis import DEFAULT_NOESIS_TOKEN_ENV, LiveNoesis, NoesisTLSConfig
 from techne.contract import ContractError
 
 
@@ -69,12 +70,32 @@ def main() -> None:
     parser = argparse.ArgumentParser(prog="techne-compose-mcp")
     parser.add_argument("--project", type=Path, required=True)
     parser.add_argument("--workspace", type=Path, required=True)
-    parser.add_argument("--noesis", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--noesis", type=Path)
+    source.add_argument("--noesis-url")
+    parser.add_argument("--noesis-token-env", default=DEFAULT_NOESIS_TOKEN_ENV)
+    parser.add_argument("--noesis-cert", type=Path)
+    parser.add_argument("--noesis-key", type=Path)
+    parser.add_argument("--noesis-ca", type=Path)
     parser.add_argument("--keys-env", default="TECHNE_OVERRIDE_KEYS")
     args = parser.parse_args()
     raw = os.environ.get(args.keys_env)
     keys = {k: str(v).encode() for k, v in json.loads(raw).items()} if raw else {}
-    build(Authoring(args.project, args.workspace, FixtureNoesis(args.noesis), keys)).run()
+    tls_given = any((args.noesis_cert, args.noesis_key, args.noesis_ca))
+    noesis: NoesisSource
+    if args.noesis is not None:
+        if tls_given:
+            raise ContractError("invalid_tls_config", "--noesis-cert/--noesis-key/--noesis-ca require --noesis-url")
+        noesis = FixtureNoesis(args.noesis)
+    else:
+        token_env = str(args.noesis_token_env or DEFAULT_NOESIS_TOKEN_ENV)
+        raw_token = os.environ.get(token_env)
+        token = raw_token.strip() if raw_token and raw_token.strip() else None
+        if token is None and token_env != DEFAULT_NOESIS_TOKEN_ENV:
+            raise ContractError("noesis_auth_failed", f"{token_env} is not set")
+        tls = NoesisTLSConfig(cert=args.noesis_cert, key=args.noesis_key, ca=args.noesis_ca) if tls_given else None
+        noesis = LiveNoesis(args.noesis_url, token=token, tls=tls)
+    build(Authoring(args.project, args.workspace, noesis, keys)).run()
 
 
 if __name__ == "__main__":

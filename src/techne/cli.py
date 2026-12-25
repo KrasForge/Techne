@@ -193,10 +193,45 @@ def _override_keys(variable: str) -> dict[str, bytes]:
     return {k: str(v).encode() for k, v in json.loads(raw).items()} if raw else {}
 
 
-def _compose_lock(args: argparse.Namespace) -> int:
-    from techne.compose.citations import FixtureNoesis, Project, lock
+def _noesis_source(args: argparse.Namespace) -> Any:
+    from techne.compose.citations import FixtureNoesis
+    from techne.compose.noesis import DEFAULT_NOESIS_TOKEN_ENV, LiveNoesis, NoesisTLSConfig
 
-    entries = lock(Project(args.project), FixtureNoesis(args.noesis))["entries"]
+    tls_given = any((args.noesis_cert, args.noesis_key, args.noesis_ca))
+    if args.noesis is not None:
+        if tls_given:
+            raise ContractError("invalid_tls_config", "--noesis-cert/--noesis-key/--noesis-ca require --noesis-url")
+        return FixtureNoesis(args.noesis)
+    if args.noesis_url is not None:
+        token_env = str(args.noesis_token_env or DEFAULT_NOESIS_TOKEN_ENV)
+        raw_token = os.environ.get(token_env)
+        token = raw_token.strip() if raw_token and raw_token.strip() else None
+        if token is None and token_env != DEFAULT_NOESIS_TOKEN_ENV:
+            raise ContractError("noesis_auth_failed", f"{token_env} is not set")
+        tls = NoesisTLSConfig(cert=args.noesis_cert, key=args.noesis_key, ca=args.noesis_ca) if tls_given else None
+        return LiveNoesis(args.noesis_url, token=token, tls=tls)
+    return None
+
+
+def _add_noesis_options(parser: argparse.ArgumentParser, *, required: bool) -> None:
+    from techne.compose.noesis import DEFAULT_NOESIS_TOKEN_ENV
+
+    source = parser.add_mutually_exclusive_group(required=required)
+    source.add_argument("--noesis", type=Path, help="directory of noesis-evidence.v1 bundles")
+    source.add_argument("--noesis-url", help="live Noesis v2.1 HTTP/MCP endpoint URL (e.g. https://127.0.0.1:8100/mcp)")
+    parser.add_argument("--noesis-token-env", default=DEFAULT_NOESIS_TOKEN_ENV,
+                        help=f"environment variable holding the Noesis Bearer token (default: {DEFAULT_NOESIS_TOKEN_ENV})")
+    parser.add_argument("--noesis-cert", type=Path, help="client TLS certificate for mTLS with --noesis-url")
+    parser.add_argument("--noesis-key", type=Path, help="client TLS private key for mTLS with --noesis-url")
+    parser.add_argument("--noesis-ca", type=Path, help="CA certificate bundle for verifying --noesis-url")
+
+
+def _compose_lock(args: argparse.Namespace) -> int:
+    from techne.compose.citations import Project, lock
+
+    noesis = _noesis_source(args)
+    assert noesis is not None
+    entries = lock(Project(args.project), noesis)["entries"]
     print(f"locked {len(entries)} citation(s)")
     return 0
 
@@ -204,9 +239,11 @@ def _compose_lock(args: argparse.Namespace) -> int:
 def _compose_audit(args: argparse.Namespace) -> int:
     import json
 
-    from techne.compose.citations import FixtureNoesis, Project, audit
+    from techne.compose.citations import Project, audit
 
-    found = audit(Project(args.project), FixtureNoesis(args.noesis))
+    noesis = _noesis_source(args)
+    assert noesis is not None
+    found = audit(Project(args.project), noesis)
     print(json.dumps(found, indent=2, sort_keys=True))
     return 1 if found else 0
 
@@ -215,13 +252,14 @@ def _compose_build(args: argparse.Namespace) -> int:
     import json
 
     from techne.compose.build import build
-    from techne.compose.citations import FixtureNoesis, Project, export_release
+    from techne.compose.citations import Project, export_release
 
     project = Project(args.project)
     if args.release:
-        if args.noesis is None:
-            raise ContractError("unverifiable_citation", "--release needs --noesis to re-check every citation")
-        export_release(project, FixtureNoesis(args.noesis), args.out / "release", _override_keys(args.keys_env))
+        noesis = _noesis_source(args)
+        if noesis is None:
+            raise ContractError("unverifiable_citation", "--release needs --noesis or --noesis-url to re-check every citation")
+        export_release(project, noesis, args.out / "release", _override_keys(args.keys_env))
     manifest = build(project, args.out, tuple(args.targets.split(",")))
     print(json.dumps({t: v["tree_sha256"] for t, v in manifest["targets"].items()}, sort_keys=True))
     return 0
@@ -680,12 +718,12 @@ def build_parser() -> tuple[argparse.ArgumentParser, dict[tuple[str, str], Handl
                                 ("audit", _compose_audit, "re-check the lock against Noesis's current state")):
         command = compose.add_parser(name, help=text)
         command.add_argument("project", type=Path)
-        command.add_argument("--noesis", type=Path, required=True, help="directory of noesis-evidence.v1 bundles")
+        _add_noesis_options(command, required=True)
         handlers["compose", name] = handler
     build = compose.add_parser("build", help="gated build; --release refuses unverified factual blocks")
     build.add_argument("project", type=Path)
     build.add_argument("--release", action="store_true")
-    build.add_argument("--noesis", type=Path)
+    _add_noesis_options(build, required=False)
     build.add_argument("--out", type=Path, required=True)
     build.add_argument("--targets", default="pdf,html,deck,av")
     build.add_argument("--keys-env", default="TECHNE_OVERRIDE_KEYS")
