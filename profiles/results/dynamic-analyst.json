@@ -1,0 +1,57 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "invariants_tested",
+  "assumptions_falsified",
+  "harness_stage_checkpoints",
+  "mutation_kill_rate",
+  "low_coverage_handlers",
+  "artifacts"
+ ],
+ "properties": {
+  "invariants_tested": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "assumptions_falsified": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "maxLength": 500
+   }
+  },
+  "harness_stage_checkpoints": {
+   "type": "array",
+   "maxItems": 50,
+   "items": {
+    "type": "string",
+    "maxLength": 300
+   }
+  },
+  "mutation_kill_rate": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "low_coverage_handlers": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "maxLength": 300
+   }
+  },
+  "artifacts": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 20,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 300
+   }
+  }
+ }
+}

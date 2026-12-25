@@ -1,0 +1,76 @@
+# Phase-locked Basanos p9 (/remediate) specialist (ADR-0015 / BASANOS-254).
+playbook_api = "v1"
+name = "remediation-verifier"
+version = "1"
+task_class = "security-auditor"
+description = "Phase-locked p9 Basanos remediation-verification specialist: replays minimized PoCs, sweeps unpatched sibling sites, and classifies root-cause vs compensating fixes."
+first_phase = "p9"
+scopes = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/verify_remediation_and_monitor",
+    "basanos-mcp/inspect_code_and_spec",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/semantic_variant_sweep",
+    "basanos-mcp/remediation_check",
+    "basanos-mcp/remediation_review",
+    "basanos-mcp/prepare_rootcause_verdicts",
+    "basanos-mcp/apply_rootcause_verdicts",
+    "slither/storage_layout",
+    "laplace/export_replay_receipt",
+]
+
+[playbook]
+path = "playbooks/remediation-verifier.md"
+sha256 = "2b58d0c573ece24830969633a9dd40e2f682089bbb43cf8b92841ec0665fa037"
+
+[phases]
+p9 = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/verify_remediation_and_monitor",
+    "basanos-mcp/inspect_code_and_spec",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/semantic_variant_sweep",
+    "basanos-mcp/remediation_check",
+    "basanos-mcp/remediation_review",
+    "basanos-mcp/prepare_rootcause_verdicts",
+    "basanos-mcp/apply_rootcause_verdicts",
+    "slither/storage_layout",
+    "laplace/export_replay_receipt",
+]
+
+[limits]
+input_tokens = 3500000
+wall_seconds = 5400
+unproductive_turns = 6
+
+[result]
+path = "results/remediation-verifier.json"
+sha256 = "abccced190c14978feea7d222219cd52d8653e48e9c2e513bfc7178f6e6a81ff"
+
+[inputs.target]
+type = "string"
+description = "Engagement identifier with fixed branch to verify"
+
+[inputs.fix_ref]
+type = "string"
+description = "Git commit, tag, or branch containing candidate remediation patches"
+required = false
+default = "HEAD"
+
+[depths.recon]
+input_tokens = 500000
+cost_usd = 1.5
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 1800000
+cost_usd = 5.5
+wall_seconds = 2700
+subagents = 2
+
+[depths.campaign]
+input_tokens = 3500000
+cost_usd = 11.0
+wall_seconds = 5400
+subagents = 4

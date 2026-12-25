@@ -1,0 +1,71 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "engagement_id",
+  "engagement_mode",
+  "substrates",
+  "provenance_status",
+  "noesis_kb",
+  "artifacts",
+  "open_gates"
+ ],
+ "properties": {
+  "engagement_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "engagement_mode": {
+   "enum": [
+    "formal",
+    "bounty",
+    "internal_dogfood"
+   ]
+  },
+  "substrates": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 5,
+   "items": {
+    "enum": [
+     "evm_protocol",
+     "systems_native",
+     "app_service",
+     "infra_policy",
+     "supply_chain"
+    ]
+   }
+  },
+  "provenance_status": {
+   "enum": [
+    "verified",
+    "drift_detected",
+    "unverified"
+   ]
+  },
+  "noesis_kb": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "artifacts": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 20,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 300
+   }
+  },
+  "open_gates": {
+   "type": "array",
+   "maxItems": 50,
+   "items": {
+    "type": "string",
+    "maxLength": 300
+   }
+  }
+ }
+}

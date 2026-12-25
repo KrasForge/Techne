@@ -1,0 +1,60 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "lanes_merged",
+  "convergence_clusters",
+  "exploit_candidates",
+  "safety_assumptions",
+  "untested_invariants",
+  "artifacts"
+ ],
+ "properties": {
+  "lanes_merged": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "convergence_clusters": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "maxLength": 500
+   }
+  },
+  "exploit_candidates": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "maxLength": 500
+   }
+  },
+  "safety_assumptions": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "maxLength": 500
+   }
+  },
+  "untested_invariants": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "maxLength": 500
+   }
+  },
+  "artifacts": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 20,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 300
+   }
+  }
+ }
+}

@@ -1,0 +1,71 @@
+# Phase-locked Basanos p8 (/report) specialist (ADR-0015 / BASANOS-254).
+playbook_api = "v1"
+name = "report-writer"
+version = "1"
+task_class = "security-auditor"
+description = "Phase-locked p8 Basanos reporting specialist: carries p0 engagement gates, compiles techne.compose / SARIF 2.1.0 dossiers, and packages TLP-capped disclosures."
+first_phase = "p8"
+scopes = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/triage_severity_and_report",
+    "basanos-mcp/engagement_gates",
+    "basanos-mcp/compile_report",
+    "basanos-mcp/package_disclosure",
+    "compose/patch_block",
+    "compose/audit_citations",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/report-writer.md"
+sha256 = "71166169ff51d66b356144969e89c542a7865c914476606d154b00f1f8eed328"
+
+[phases]
+p8 = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/triage_severity_and_report",
+    "basanos-mcp/engagement_gates",
+    "basanos-mcp/compile_report",
+    "basanos-mcp/package_disclosure",
+    "compose/patch_block",
+    "compose/audit_citations",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 2500000
+wall_seconds = 3600
+unproductive_turns = 6
+
+[result]
+path = "results/report-writer.json"
+sha256 = "2ee67f169069a5d277ea0940dda532138d8382e8ce91a3e0ce3c281a22c0ff08"
+
+[inputs.target]
+type = "string"
+description = "Engagement identifier with triaged p7 findings"
+
+[inputs.tlp_cap]
+type = "string"
+description = "Maximum Traffic Light Protocol classification permitted for export"
+required = false
+default = "TLP:AMBER+STRICT"
+choices = ["TLP:RED", "TLP:AMBER+STRICT", "TLP:AMBER", "TLP:GREEN", "TLP:CLEAR"]
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 1.0
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 1200000
+cost_usd = 3.5
+wall_seconds = 1800
+subagents = 2
+
+[depths.campaign]
+input_tokens = 2500000
+cost_usd = 7.5
+wall_seconds = 3600
+subagents = 4

@@ -1,13 +1,23 @@
-# Substrate-neutral security assay across 11 phases (p0-p10): EVM (audit-core/slither), native (joern/ghidra/laplace),
-# economic (chora), formal (logos), and Modulo Inbox cards.
+# Multi-substrate security assurance orchestrator across 11 phases (p0-p10, ADR-0015 / BASANOS-254):
+# wired to basanos-mcp (:8600) with phase-locked GrantView intersections (8-12 tools/phase) and PrefixGuard.
 playbook_api = "v1"
 name = "security-auditor"
 version = "3"
 command = "/audit"
 task_class = "security-auditor"
-description = "Substrate-neutral EVM, Chora economic, Laplace native, and Logos formal security assay across p0-p10."
+description = "Multi-substrate Basanos (:8600), EVM, Laplace native, Chora economic, and Logos formal security assay across p0-p10."
 first_phase = "p0"
 scopes = [
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/scope_recon", "basanos-mcp/provenance_check", "basanos-mcp/target_profile",
+    "basanos-mcp/inspect_code_and_spec", "basanos-mcp/cpg_slice", "basanos-mcp/guard_chain_inspect",
+    "basanos-mcp/macro_and_layout_expand", "basanos-mcp/spec_claim_crosswalk",
+    "basanos-mcp/manage_review_lanes", "basanos-mcp/semantic_variant_sweep", "basanos-mcp/record_safety_assumption",
+    "basanos-mcp/run_dynamic_and_oracles", "basanos-mcp/coverage_blocker_diagnose",
+    "basanos-mcp/differential_oracle_probe",
+    "basanos-mcp/run_exploit_and_replay", "basanos-mcp/witness_minimize",
+    "basanos-mcp/triage_severity_and_report",
+    "basanos-mcp/verify_remediation_and_monitor", "basanos-mcp/monitor_dryrun_replay", "basanos-mcp/reaudit_delta",
     "audit-core/phase_status", "audit-core/scope_recon", "audit-core/surface_scan", "audit-core/skeleton",
     "audit-core/graph_analysis", "audit-core/scan_all", "audit-core/add_suspicious_site",
     "audit-core/promote_to_exploit_candidate", "audit-core/add_untested_invariant", "audit-core/add_finding",
@@ -17,7 +27,7 @@ scopes = [
     "slither/list_functions", "slither/function_callees", "slither/storage_layout",
     "joern/backward_slice", "ghidra/decompile_function",
     "chora/hunt_econ",
-    "laplace/load_bundle", "laplace/inspect_backtrace", "laplace/watch_last_write", "laplace/export_replay_receipt",
+    "laplace/load_bundle", "laplace/export_replay_receipt",
     "logos/run_z3_check", "logos/run_model_check", "logos/verify_datalog_equivalence",
     "logos/solve_cutset_or_frontier", "logos/read_result",
     "modulo/post_inbox_card",
@@ -25,59 +35,77 @@ scopes = [
 
 [playbook]
 path = "playbooks/security-auditor.md"
-sha256 = "4c2773f66c4b9cb7e4312965c9cbbac8c0ef25f5aa92d62d350947bcb35a4ed2"
+sha256 = "683c4d731c20327f05b5afca9bd80488182c362559d22a957f3805ced2d871aa"
 
 [phases]
 p0 = [
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/scope_recon", "basanos-mcp/provenance_check", "basanos-mcp/target_profile",
     "audit-core/phase_status", "audit-core/scope_recon", "audit-core/surface_scan",
 ]
 p1 = [
-    "audit-core/phase_status", "audit-core/surface_scan", "audit-core/skeleton", "audit-core/graph_analysis",
-    "slither/list_functions", "slither/function_callees", "slither/storage_layout",
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/inspect_code_and_spec", "basanos-mcp/cpg_slice",
+    "basanos-mcp/guard_chain_inspect", "basanos-mcp/macro_and_layout_expand",
+    "audit-core/skeleton", "audit-core/graph_analysis",
+    "slither/list_functions", "slither/storage_layout",
     "joern/backward_slice", "ghidra/decompile_function",
 ]
 p2 = [
-    "audit-core/phase_status", "audit-core/skeleton", "audit-core/graph_analysis", "audit-core/derive_invariants",
-    "audit-core/add_untested_invariant", "chora/hunt_econ",
-    "logos/run_model_check", "logos/verify_datalog_equivalence", "logos/read_result",
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/inspect_code_and_spec", "basanos-mcp/spec_claim_crosswalk",
+    "audit-core/skeleton", "audit-core/derive_invariants", "audit-core/add_untested_invariant",
+    "chora/hunt_econ", "logos/run_model_check", "logos/verify_datalog_equivalence", "logos/read_result",
 ]
 p3 = [
-    "audit-core/phase_status", "audit-core/skeleton", "audit-core/scan_all", "audit-core/add_suspicious_site",
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/inspect_code_and_spec",
+    "audit-core/skeleton", "audit-core/scan_all", "audit-core/add_suspicious_site",
     "slither/list_functions", "joern/backward_slice",
 ]
 p4 = [
-    "audit-core/phase_status", "audit-core/skeleton", "audit-core/add_suspicious_site",
-    "audit-core/promote_to_exploit_candidate", "audit-core/add_untested_invariant", "audit-core/add_finding",
-    "audit-core/prepare_refutations", "audit-core/apply_refutations",
-    "slither/function_callees", "slither/storage_layout", "joern/backward_slice", "ghidra/decompile_function",
-    "modulo/post_inbox_card",
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/manage_review_lanes",
+    "basanos-mcp/inspect_code_and_spec", "basanos-mcp/cpg_slice",
+    "basanos-mcp/guard_chain_inspect", "basanos-mcp/semantic_variant_sweep",
+    "basanos-mcp/record_safety_assumption",
+    "audit-core/add_suspicious_site", "audit-core/promote_to_exploit_candidate", "audit-core/add_finding",
+    "slither/function_callees", "modulo/post_inbox_card",
 ]
 p5 = [
-    "audit-core/phase_status", "audit-core/derive_invariants", "audit-core/invariant_suite", "audit-core/chora_sweep",
-    "chora/hunt_econ", "laplace/load_bundle", "laplace/inspect_backtrace", "laplace/watch_last_write",
-    "logos/run_z3_check", "logos/run_model_check", "logos/verify_datalog_equivalence", "logos/read_result",
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/run_dynamic_and_oracles",
+    "basanos-mcp/inspect_code_and_spec", "basanos-mcp/macro_and_layout_expand",
+    "basanos-mcp/coverage_blocker_diagnose", "basanos-mcp/differential_oracle_probe",
+    "audit-core/derive_invariants", "audit-core/invariant_suite", "audit-core/chora_sweep",
+    "chora/hunt_econ", "laplace/load_bundle", "logos/run_z3_check",
 ]
 p6 = [
-    "audit-core/phase_status", "audit-core/skeleton", "audit-core/promote_to_exploit_candidate",
-    "audit-core/add_finding", "audit-core/prepare_refutations", "audit-core/apply_refutations",
-    "audit-core/invariant_suite", "audit-core/chora_sweep", "chora/hunt_econ",
-    "laplace/load_bundle", "laplace/inspect_backtrace", "laplace/watch_last_write", "laplace/export_replay_receipt",
-    "logos/run_z3_check", "logos/run_model_check", "logos/verify_datalog_equivalence", "logos/read_result",
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/run_exploit_and_replay",
+    "basanos-mcp/inspect_code_and_spec", "basanos-mcp/cpg_slice",
+    "basanos-mcp/spec_claim_crosswalk", "basanos-mcp/witness_minimize",
+    "audit-core/chora_sweep", "audit-core/prepare_refutations", "audit-core/apply_refutations",
+    "laplace/load_bundle", "laplace/export_replay_receipt", "logos/run_z3_check",
 ]
 p7 = [
-    "audit-core/phase_status", "audit-core/validated_findings", "audit-core/prepare_refutations",
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/triage_severity_and_report",
+    "audit-core/validated_findings", "audit-core/prepare_refutations",
     "audit-core/apply_refutations", "audit-core/coverage_dashboard",
     "logos/solve_cutset_or_frontier", "logos/read_result",
 ]
 p8 = [
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/triage_severity_and_report",
+    "basanos-mcp/inspect_code_and_spec",
     "audit-core/phase_status", "audit-core/validated_findings", "audit-core/coverage_dashboard",
     "logos/solve_cutset_or_frontier", "modulo/post_inbox_card",
 ]
 p9 = [
-    "audit-core/phase_status", "audit-core/skeleton", "audit-core/validated_findings", "audit-core/invariant_suite",
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/verify_remediation_and_monitor",
+    "basanos-mcp/inspect_code_and_spec", "basanos-mcp/cpg_slice", "basanos-mcp/semantic_variant_sweep",
+    "audit-core/validated_findings", "audit-core/invariant_suite",
     "slither/storage_layout", "laplace/export_replay_receipt",
 ]
 p10 = [
+    "basanos-mcp/phase_status_and_waive", "basanos-mcp/verify_remediation_and_monitor",
+    "basanos-mcp/monitor_dryrun_replay", "basanos-mcp/reaudit_delta",
     "audit-core/phase_status", "audit-core/validated_findings", "audit-core/coverage_dashboard",
     "modulo/post_inbox_card",
 ]
@@ -104,6 +132,13 @@ type = "string"
 description = "Contracts or areas to look at; empty for all"
 required = false
 default = ""
+
+[inputs.engagement_mode]
+type = "string"
+description = "Basanos engagement mode controlling computed phase waivers"
+required = false
+default = "formal"
+choices = ["formal", "bounty", "internal_dogfood"]
 
 [depths.recon]
 input_tokens = 1000000

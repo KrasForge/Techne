@@ -1,0 +1,51 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "compiled_monitors",
+  "dryrun_verified",
+  "placed_monitors",
+  "reaudit_delta_verdict",
+  "prescribed_command",
+  "artifacts"
+ ],
+ "properties": {
+  "compiled_monitors": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "dryrun_verified": {
+   "type": "boolean"
+  },
+  "placed_monitors": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "maxLength": 400
+   }
+  },
+  "reaudit_delta_verdict": {
+   "enum": [
+    "nothing_to_do",
+    "review_of_the_difference",
+    "full_audit",
+    "new_scoping"
+   ]
+  },
+  "prescribed_command": {
+   "type": "string",
+   "maxLength": 400
+  },
+  "artifacts": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 20,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 300
+   }
+  }
+ }
+}

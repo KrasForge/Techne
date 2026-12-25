@@ -1,0 +1,44 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "rubric",
+  "ordering_rule_1959_verified",
+  "triaged_findings",
+  "inbox_receipts_merged",
+  "artifacts"
+ ],
+ "properties": {
+  "rubric": {
+   "enum": [
+    "immunefi_cantina",
+    "cvss4_custody"
+   ]
+  },
+  "ordering_rule_1959_verified": {
+   "type": "boolean"
+  },
+  "triaged_findings": {
+   "type": "array",
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "maxLength": 500
+   }
+  },
+  "inbox_receipts_merged": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "artifacts": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 20,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 300
+   }
+  }
+ }
+}

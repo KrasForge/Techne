@@ -1,0 +1,71 @@
+# Phase-locked Basanos p0 (/scope) specialist (ADR-0015 / BASANOS-254).
+playbook_api = "v1"
+name = "scope-analyst"
+version = "1"
+task_class = "security-auditor"
+description = "Phase-locked p0 Basanos scoping specialist: first-party scope recon, provenance verification, substrate classification, SBOM, and engagement_airgap KB init."
+first_phase = "p0"
+scopes = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/scope_recon",
+    "basanos-mcp/provenance_check",
+    "basanos-mcp/target_profile",
+    "basanos-mcp/sbom",
+    "basanos-mcp/deployment_set",
+    "noesis/coverage",
+]
+
+[playbook]
+path = "playbooks/scope-analyst.md"
+sha256 = "db3915d668dbd48ce334d1e3048a94aeefd310634f84167320fd0befc582ebaa"
+
+[phases]
+p0 = [
+    "basanos-mcp/phase_status_and_waive",
+    "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/scope_recon",
+    "basanos-mcp/provenance_check",
+    "basanos-mcp/target_profile",
+    "basanos-mcp/sbom",
+    "basanos-mcp/deployment_set",
+    "noesis/coverage",
+]
+
+[limits]
+input_tokens = 2000000
+wall_seconds = 3600
+unproductive_turns = 6
+
+[result]
+path = "results/scope-analyst.json"
+sha256 = "8b22676f58072be568c3418999264fb8d8c729c9f6ce8efc1119a35a0cbea2e3"
+
+[inputs.target]
+type = "string"
+description = "Target repository, deployment set, or engagement identifier to scope"
+
+[inputs.engagement_mode]
+type = "string"
+description = "Engagement mode controlling computed p0 client-gate waivers"
+required = false
+default = "formal"
+choices = ["formal", "bounty", "internal_dogfood"]
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 1.0
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 1000000
+cost_usd = 3.0
+wall_seconds = 1800
+subagents = 2
+
+[depths.campaign]
+input_tokens = 2000000
+cost_usd = 6.0
+wall_seconds = 3600
+subagents = 4

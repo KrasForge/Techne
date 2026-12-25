@@ -147,3 +147,9 @@ discovery = "none"
 # url = "http://127.0.0.1:8200/mcp"
 # bearer_env = "CHORA_MCP_TOKEN"
 # discovery = "live"
+
+# [mcp.basanos-mcp]               # multi-substrate assurance ledger & lenses (ADR-0015, basanos-mcp)
+# transport = "http"
+# url = "http://127.0.0.1:8600/mcp"
+# bearer_env = "BASANOS_MCP_TOKEN"
+# discovery = "live"
