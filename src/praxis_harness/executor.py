@@ -38,6 +38,7 @@ from praxis_harness.scrub import SecretScrubber
 from praxis_harness.spill import prune
 from praxis_harness.telemetry import TELEMETRY_DIR, TurnTelemetry, cache_hit_ratio
 from praxis_harness.tools import TOOL_SCHEMAS, ToolError, WorkspaceTools
+from techne.harness.telemetry import TelemetryRecorder, sha256_hex, trace_context_scope
 
 SYSTEM_PROMPT = ("You are a Praxis worker. Complete the objective using the workspace tools. "
                  "Work only inside the staging workspace; your result is verified independently before it is committed.")
@@ -151,6 +152,7 @@ class _RunState:
     signature: str | None = None
     subagents: int = 0
     answer: str | None = None
+    pending_redactions: int = 0
     _lap: float = field(default_factory=time.monotonic)
     _seen: float = field(default_factory=time.monotonic)
 
@@ -194,7 +196,9 @@ class AgentExecutor:
                  secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None,
                  metrics: HarnessMetrics | None = None, limits: Limits = Limits(),
                  profiles: ProfileLibrary | None = None, keep_artifacts: int | None = KEEP_ARTIFACTS,
-                 on_step: Callable[[str], None] | None = None, unreviewed: bool = False):
+                 on_step: Callable[[str], None] | None = None, unreviewed: bool = False,
+                 telemetry_factory: Callable[[ExecutionRequest, Path], TelemetryRecorder] | None = None,
+                 custody_class: str = "public_reference"):
         self.workspaces = workspaces
         self.fence = fence
         self.model_for = model_for
@@ -224,6 +228,9 @@ class AgentExecutor:
         self.keep_artifacts = keep_artifacts
         self.on_step = on_step
         self.unreviewed = unreviewed  # run a playbook with a critic although no kernel can start one
+        self.telemetry_factory = telemetry_factory
+        self.custody_class = custody_class
+        self.telemetry: dict[str, TelemetryRecorder] = {}
         self.parts: dict[str, _Part] = {}
         self.tools: dict[str, WorkspaceTools] = {}
         self.runs: dict[str, _RunState] = {}
@@ -399,8 +406,28 @@ class AgentExecutor:
         self.requests[request.attempt_id] = request
         self.runs[request.attempt_id] = run
         self.sandboxes[request.attempt_id] = sandbox
+        raw_custody = options.get("custody_class") or self.custody_class
+        raw_node_id = options.get("node_id") or request.spec.inputs.get("node_id") or ""
+        recorder = (
+            self.telemetry_factory(request, path)
+            if self.telemetry_factory is not None
+            else TelemetryRecorder(
+                process_id=request.process_id,
+                node_id=str(raw_node_id),
+                attempt_id=request.attempt_id,
+                profile=profile.name if profile is not None else "",
+                phase=run.phase or "",
+                custody_class=str(raw_custody),
+                traces_path=path / TELEMETRY_DIR / "traces.parquet",
+            )
+        )
+        self.telemetry[request.attempt_id] = recorder
         tools_of_phase = frozenset(profile.phases[run.phase]) if profile and run.phase else None
-        bridge = Bridge(self.connectors, grants, self.fence, tools_of_phase, path.resolve()) if self.connectors else None
+        bridge = (
+            Bridge(self.connectors, grants, self.fence, tools_of_phase, path.resolve(), telemetry=recorder)
+            if self.connectors
+            else None
+        )
         async def delegate(arguments: dict[str, Any]) -> dict[str, Any]:
             return await self._delegate(request.attempt_id, arguments, path)
         tools = WorkspaceTools(path, sandbox, self.fence, bridge, delegate if self.requester else None,
@@ -412,7 +439,9 @@ class AgentExecutor:
             if part.mission:
                 first["inputs"] = part.inputs
                 first["limits"] = limits.to_dict() | ({"subagents": part.depth.subagents} if part.depth else {})
-            run.messages = [{"role": "user", "content": json.dumps(self.scrubber.scrub(first), sort_keys=True)}]
+            scrubbed_first, init_redactions = self.scrubber.scrub_with_count(first)
+            run.pending_redactions += init_redactions
+            run.messages = [{"role": "user", "content": json.dumps(scrubbed_first, sort_keys=True)}]
             # A fresh run starts after every steer journaled so far (earlier attempts' guidance), fixed now so a
             # steer arriving right after start() is never skipped.
             run.steer_seq = max((seq for seq, _ in self.checkpoints.steers_after(request.process_id, 0)), default=0)
@@ -488,8 +517,10 @@ class AgentExecutor:
                 self._abort(request.attempt_id)
             timer = asyncio.get_running_loop().call_later(
                 max(run.limits.wall_seconds - run.spent.wall_seconds, 0), expire)
+        recorder = self.telemetry[request.attempt_id]
         try:
-            outcome = await self._turns(request, model, tools, run)
+            with trace_context_scope(recorder.root_context):
+                outcome = await self._turns(request, model, tools, run)
         except PrefixMutationError as exc:
             outcome = Outcome(OutcomeStatus.FAILED, "prompt_prefix_mutated", stderr=exc.where)
         except CeilingReached as exc:
@@ -518,6 +549,9 @@ class AgentExecutor:
                 except BaseException:  # noqa: BLE001 - closing must not mask the outcome
                     pass
         if not self.fence.revoked:
+            if outcome.reason != "harness_paused" and recorder.traces_path is not None:
+                with contextlib.suppress(OSError):
+                    recorder.flush()
             if self.keep_artifacts is not None:
                 prune(tools.workspace, self.keep_artifacts)
             detail = outcome.stderr or (self.pause_reasons.get(request.attempt_id, "")
@@ -530,6 +564,10 @@ class AgentExecutor:
                        boundary: RunSnapshot | None = None) -> Outcome:
         """Persist a verified turn-boundary checkpoint and return ``harness_paused``."""
         if boundary is None:
+            recorder = self.telemetry.get(attempt_id)
+            if recorder is not None and recorder.traces_path is not None and not self.fence.revoked:
+                with contextlib.suppress(OSError):
+                    recorder.flush(export_remote=False)
             if self.keep_artifacts is not None:
                 prune(workspace, self.keep_artifacts)
             boundary = RunSnapshot(process_id, run.done, run.prefix, tuple(run.messages),
@@ -579,13 +617,33 @@ class AgentExecutor:
         if request.attempt_id in self.pausing:
             pause_event.set()
         self._pause_events[request.attempt_id] = pause_event
+        recorder = self.telemetry[request.attempt_id]
         while True:
             for call in run.pending:
                 self._journal(process_id, run.done, "intent", {"call_id": call.call_id, "name": call.name})
+                tool_start_ns = time.time_ns()
+                tools.last_telemetry = None
                 try:
                     content = await tools.call(call.name, call.arguments)
                 except ToolError as exc:
                     content = json.dumps({"error": exc.code})
+                if call.name not in ("invoke_capability", "noesis_gateway", "discover_capabilities"):
+                    info = tools.last_telemetry
+                    local_attrs: dict[str, Any] = {
+                        "aristoteles.tool.name": call.name,
+                        "aristoteles.tool.arguments_sha256": sha256_hex(call.arguments),
+                        "aristoteles.artifact.sha256": (
+                            info.artifact_sha256 if info and info.artifact_sha256 else sha256_hex(content)
+                        ),
+                        "aristoteles.techne.spill_bytes": info.spill_bytes if info else 0,
+                        "aristoteles.techne.scrubber_redactions": info.scrubber_redactions if info else 0,
+                    }
+                    if info is not None and info.artifact_uri is not None:
+                        local_attrs["aristoteles.artifact.uri"] = info.artifact_uri
+                    local_span = recorder.start_span(f"tool/{call.name}", kind="INTERNAL", attributes=local_attrs)
+                    local_span.start_time_unix_nano = tool_start_ns
+                    local_span.finish()
+                    recorder.spans.append(local_span)
                 self._result(process_id, run, call, content, hasher.digest())
                 if gate := _gate_reason(content):
                     self.pause(request.attempt_id, reason=gate, immediate=True)
@@ -605,11 +663,17 @@ class AgentExecutor:
                 self._journal(process_id, run.done, "progress", {"unproductive_turns": run.spent.unproductive_turns})
             # Turn boundary: steering joins the tail, then the state is checkpointed.
             for run.steer_seq, body in self.checkpoints.steers_after(process_id, run.steer_seq):
-                messages.append({"role": "user", "content": self.scrubber.text(body)})
+                scrubbed_body, steer_redactions = self.scrubber.text_with_count(body)
+                run.pending_redactions += steer_redactions
+                messages.append({"role": "user", "content": scrubbed_body})
                 self._set_phase(process_id, tools, run, phase_of(messages[-1:], run.phase))
+                recorder.phase = run.phase or ""
             run.spent.wall_seconds += run.elapsed()
             exceeded = run.spent.exceeded(run.limits)
             stopping = request.attempt_id in self.pausing or exceeded is not None or run.done >= self.max_turns
+            if request.attempt_id in self.pausing and recorder.traces_path is not None and not self.fence.revoked:
+                with contextlib.suppress(OSError):
+                    recorder.flush(export_remote=False)
             if stopping and self.keep_artifacts is not None:
                 prune(tools.workspace, self.keep_artifacts)  # before the digest that a resume has to match
             boundary = RunSnapshot(process_id, run.done, run.prefix, tuple(messages),
@@ -623,7 +687,29 @@ class AgentExecutor:
                 return Outcome(OutcomeStatus.PARTIAL, "harness_turn_limit")
             if exceeded is not None:
                 return Outcome(OutcomeStatus.PARTIAL, "harness_budget_exhausted", stderr=exceeded)
-            turn = await self._complete_turn(request.attempt_id, model, system, schemas, messages)
+            turn_start_ns = time.time_ns()
+            try:
+                turn = await self._complete_turn(request.attempt_id, model, system, schemas, messages)
+            except PrefixMutationError:
+                label, _ = self._price(request, model)
+                err_span = recorder.record_llm_turn(
+                    system=self._gen_ai_system(model, label),
+                    model=label,
+                    input_tokens=0,
+                    output_tokens=0,
+                    cache_read_input_tokens=0,
+                    finish_reasons=("error",),
+                    prefix_cache_hit=False,
+                    scrubber_redactions=run.pending_redactions,
+                    turn=run.done + 1,
+                    phase=run.phase or None,
+                    prompt_sha256=sha256_hex(messages),
+                    input_bytes=len(canonical(messages)),
+                    start_time_unix_nano=turn_start_ns,
+                )
+                err_span.status = "ERROR"
+                err_span.status_message = "prompt_prefix_mutated"
+                raise
             if turn is None:
                 return self._pause_outcome(request.attempt_id, process_id, run, tools.workspace)
             run.done += 1
@@ -633,13 +719,44 @@ class AgentExecutor:
             self.metrics.turn(turn.usage, cost)
             self.usage.setdefault(request.attempt_id, []).append(dict(turn.usage))
             # The transcript is scrubbed; the calls run with the arguments the model gave.
-            message: dict[str, Any] = {"role": "assistant", "content": self.scrubber.text(turn.text), "tool_calls": [
-                {"call_id": c.call_id, "name": c.name, "arguments": self.scrubber.scrub(c.arguments),
-                 **({"signature": c.signature} if c.signature else {})}
-                for c in turn.tool_calls]}
+            scrubbed_text, text_redactions = self.scrubber.text_with_count(turn.text)
+            scrubbed_calls: list[dict[str, Any]] = []
+            call_redactions = 0
+            for c in turn.tool_calls:
+                scrubbed_args, arg_redactions = self.scrubber.scrub_with_count(c.arguments)
+                call_redactions += arg_redactions
+                scrubbed_calls.append({
+                    "call_id": c.call_id,
+                    "name": c.name,
+                    "arguments": scrubbed_args,
+                    **({"signature": c.signature} if c.signature else {}),
+                })
+            turn_redactions = run.pending_redactions + text_redactions + call_redactions
+            run.pending_redactions = 0
+            message: dict[str, Any] = {"role": "assistant", "content": scrubbed_text, "tool_calls": scrubbed_calls}
             unfinished = turn.cut_off and not turn.tool_calls
             if unfinished:
                 message.update({"content": message["content"] or "(nothing)", "cut_off": True})
+            finish_reasons = ("length",) if turn.cut_off else (("tool_calls",) if turn.tool_calls else ("stop",))
+            recorder.record_llm_turn(
+                system=self._gen_ai_system(model, label),
+                model=label,
+                input_tokens=int(turn.usage.get("input_tokens", 0)),
+                output_tokens=int(turn.usage.get("output_tokens", 0)),
+                cache_read_input_tokens=int(turn.usage.get("cache_read_input_tokens", 0)),
+                finish_reasons=finish_reasons,
+                prefix_cache_hit=True,
+                scrubber_redactions=turn_redactions,
+                turn=run.done,
+                phase=run.phase or None,
+                cost_usd=cost,
+                prompt_sha256=sha256_hex(messages),
+                completion_sha256=sha256_hex(message),
+                artifact_sha256=sha256_hex(message),
+                input_bytes=len(canonical(messages)),
+                output_bytes=len(canonical(message)),
+                start_time_unix_nano=turn_start_ns,
+            )
             self._journal(process_id, run.done, "model", {
                 "message": message, "model": label, "usage": dict(turn.usage), "cost_usd": cost, "seconds": run.lap(),
                 "workspace_sha256": hasher.digest()})
@@ -682,8 +799,11 @@ class AgentExecutor:
             return Outcome(OutcomeStatus.COMPLETED, "harness_completed", stdout=text)
         if sum(m["role"] == "user" and m["content"].startswith(REJECTED) for m in run.messages) >= MAX_REJECTIONS:
             return Outcome(OutcomeStatus.FAILED, "harness_result_rejected", stderr="; ".join(problems)[:2000])
-        run.messages.append({"role": "user", "content": json.dumps(self.scrubber.scrub(
-            {"result_rejected": problems, "todo": "Correct this and give the whole result again."}))})
+        scrubbed_rejection, rej_redactions = self.scrubber.scrub_with_count(
+            {"result_rejected": problems, "todo": "Correct this and give the whole result again."}
+        )
+        run.pending_redactions += rej_redactions
+        run.messages.append({"role": "user", "content": json.dumps(scrubbed_rejection)})
         return None
 
     async def _review(self, request: ExecutionRequest, tools: WorkspaceTools, part: _Part, value: Any) -> dict[str, Any]:
@@ -743,6 +863,18 @@ class AgentExecutor:
     def _price(self, request: ExecutionRequest, model: Model) -> tuple[str, Price | None]:
         label = str(getattr(model, "label", None) or harness_options(request).get("model") or type(model).__name__)
         return label, self.prices.get(label)
+
+    @staticmethod
+    def _gen_ai_system(model: Model, label: str) -> str:
+        cls_name = type(model).__name__.lower()
+        low = label.lower()
+        if "anthropic" in cls_name or "anthropic" in low or "claude" in low:
+            return "anthropic"
+        if "gemini" in cls_name or "google" in low or "gemini" in low:
+            return "google"
+        if "openai" in cls_name or "openai" in low or "gpt" in low:
+            return "openai"
+        return "techne.model"
 
     def _telemetry(self, request: ExecutionRequest, label: str, price: Price | None, tools: WorkspaceTools, turn: int,
                    usage: dict[str, int], tool_calls: int, final: bool) -> None:
