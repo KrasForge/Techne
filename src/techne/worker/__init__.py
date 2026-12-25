@@ -8,7 +8,7 @@ Compatibility subpackage re-exporting from ``praxis_harness.worker``, ``praxis_h
 
 from praxis_harness.checkpoint import CheckpointError, CheckpointStore, RunSnapshot
 from praxis_harness.cli import WorkerConfig, check, load_config, registry_tls, serve
-from praxis_harness.executor import AgentExecutor, CeilingReached
+from praxis_harness.executor import HUMAN_GATE_SIGNALS, PAUSE_SIGNALS, AgentExecutor, CeilingReached
 from praxis_harness.fence import Fence, FenceRevoked
 from praxis_harness.ledger import TurnLedger
 from praxis_harness.limits import LimitError, Limits, Spent
@@ -19,6 +19,7 @@ from praxis_harness.worker import (
     MOVED,
     NEWER_FEATURES,
     PAUSE_GRACE_S,
+    PAUSE_ROUTE,
     PLAYBOOKS_ROUTE,
     QUIET_PATHS,
     ROUTE_WORDS,
@@ -31,10 +32,13 @@ from praxis_harness.worker import (
 )
 
 __all__ = [
+    "HUMAN_GATE_SIGNALS",
     "METRICS_ROUTE",
     "MOVED",
     "NEWER_FEATURES",
     "PAUSE_GRACE_S",
+    "PAUSE_ROUTE",
+    "PAUSE_SIGNALS",
     "PLAYBOOKS_ROUTE",
     "QUIET_PATHS",
     "ROUTE_WORDS",
