@@ -22,6 +22,7 @@ TOOLS = {
               "run_eda_checks rtl_hierarchy_and_ports timing_critical_cone_slice waveform_counterexample_slice "
               "drc_lvs_cluster_diagnose lower_systemrdl run_rtl_synth run_place_route run_fpga_bitstream",
     "chora": "import_scene analyze_topology_and_clearance simulate_scenario rewind_and_inspect render_snapshot diff_scenarios "
+             "validate_model run_sweep analyze_csr "
              "chora_validate_model chora_run_sweep chora_rewind_inspect chora_layout_graph layout_graph chora_solve_field "
              "chora_render_frame hunt_econ",
     "audit-core": "surface_scan scan_all add_finding invariant_suite chora_sweep validated_findings fork_test disclosure "

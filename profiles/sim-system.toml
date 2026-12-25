@@ -6,6 +6,7 @@ command = "/sim-system"
 task_class = "sim-system"
 description = "Turns a drawing or model into a sweep, finds the tipping point and leaves a run to rewind."
 scopes = [
+    "chora/validate_model", "chora/run_sweep", "chora/analyze_csr",
     "chora/chora_validate_model", "chora/chora_run_sweep", "chora/chora_rewind_inspect",
     "chora/chora_render_frame", "chora/chora_layout_graph", "chora/chora_solve_field",
 ]

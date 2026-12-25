@@ -101,6 +101,16 @@ def _spill_info(value: Any) -> tuple[int, str | None, str | None]:
             str(value["sha256"]) if isinstance(value.get("sha256"), str) else None,
             str(value["uri"]) if isinstance(value.get("uri"), str) else None,
         )
+    if isinstance(value, dict) and value.get("spilled") is True:
+        spill_bytes = value.get("spill_bytes")
+        spill_sha = value.get("spill_sha256")
+        uri = value.get("artifact_uri")
+        if isinstance(spill_bytes, int) and not isinstance(spill_bytes, bool) and spill_bytes > 0:
+            return (
+                spill_bytes,
+                str(spill_sha) if isinstance(spill_sha, str) else None,
+                str(uri) if isinstance(uri, str) else None,
+            )
     return 0, None, None
 
 
@@ -161,8 +171,12 @@ class WorkspaceTools:
                 spill_bytes=0, artifact_sha256=sha256_hex(result), scrubber_redactions=redactions
             )
         if size(result) <= SPILL_BYTES:
+            s_bytes, s_sha, s_uri = _spill_info(result)
             return result, ToolCallTelemetry(
-                spill_bytes=0, artifact_sha256=sha256_hex(result), scrubber_redactions=redactions
+                spill_bytes=s_bytes,
+                artifact_sha256=s_sha or sha256_hex(result),
+                artifact_uri=s_uri,
+                scrubber_redactions=redactions,
             )
         if name in ("workspace_exec", "workspace_fs") and isinstance(result, dict):
             # Text is stored as text, so that its lines are the lines of the slices.
