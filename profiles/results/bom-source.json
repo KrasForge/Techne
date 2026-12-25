@@ -1,0 +1,41 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "project",
+  "in_stock",
+  "alternates",
+  "warnings"
+ ],
+ "properties": {
+  "project": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "in_stock": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "alternates": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 1000
+   }
+  },
+  "warnings": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 200,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 2000
+   }
+  }
+ }
+}

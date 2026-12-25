@@ -1,0 +1,59 @@
+# Canonical Domain III data engineer profile for onboarding and validating Metron/Noesis packs.
+playbook_api = "v1"
+name = "data-engineer"
+version = "1"
+command = "/onboard-pack"
+task_class = "data-engineer"
+description = "Scaffolds and validates Metron/Noesis data packs with bronze-to-audit SQL, license checks, and WAP sabotage gates."
+first_phase = "scaffold"
+scopes = [
+    "metron/list_assets_and_lineage", "metron/get_contract_and_schema",
+    "metron/validate_packs", "metron/run_wap_sabotage",
+    "noesis/search", "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/data-engineer.md"
+sha256 = "fa460d7ac753315419b64dc73bbe59091ff3f124334a640cbbb447cc084df22a"
+
+[phases]
+scaffold = ["metron/list_assets_and_lineage", "metron/get_contract_and_schema", "noesis/search"]
+validate = ["metron/validate_packs", "metron/run_wap_sabotage", "metron/get_contract_and_schema"]
+stage = ["metron/validate_packs", "modulo/post_inbox_card"]
+
+[limits]
+input_tokens = 6000000
+wall_seconds = 28800
+unproductive_turns = 6
+
+[result]
+path = "results/data-engineer.json"
+sha256 = "b75140d4f833e7e2128ceb1d1c737bc8bd36ec9950fb0a3da5c8de69370fe915"
+
+[inputs.area]
+type = "string"
+description = "Pack domain or dataset area to scaffold and validate"
+
+[inputs.source_url]
+type = "string"
+description = "Optional upstream dataset or specification URL"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 18.0
+wall_seconds = 28800
+subagents = 4

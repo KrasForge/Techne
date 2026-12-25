@@ -1,0 +1,51 @@
+# Domain II repository documentation builder grounded in AST/CLI skeletons and Noesis claim verification.
+playbook_api = "v1"
+name = "doc-repo"
+version = "1"
+command = "/doc-repo"
+task_class = "epistemic-researcher"
+description = "Extracts deterministic AST/CLI skeletons and generates claim-verified repository documentation."
+scopes = [
+    "noesis/claims", "noesis/coverage", "noesis/verify",
+]
+
+[playbook]
+path = "playbooks/doc-repo.md"
+sha256 = "39f94da5186cc76e37fed610e255fd8b16d0fbdb551ee3baeb8fc2100220598a"
+
+[limits]
+input_tokens = 4000000
+wall_seconds = 14400
+unproductive_turns = 5
+
+[result]
+path = "results/doc-repo.json"
+sha256 = "1ad9f00eb87f1be9e5c8af7297a6d41f07c70762a2d12e2997c0a8d47ed27fa4"
+
+[inputs.repo]
+type = "string"
+description = "Repository path or name to document"
+
+[inputs.scope]
+type = "string"
+description = "Optional subdirectories or docs to focus on; empty for whole repo"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2000000
+cost_usd = 6.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 12.0
+wall_seconds = 14400
+subagents = 4

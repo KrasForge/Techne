@@ -1,0 +1,52 @@
+# Domain VI capture triage replacing legacy personal-harness Blueprints via Modulo outbox -> Praxis.
+playbook_api = "v1"
+name = "triage-capture"
+version = "1"
+command = "/triage-capture"
+task_class = "epistemic-researcher"
+description = "Extracts locator.v1 spans from captured items and stages non-destructive filing drafts to Modulo Inbox."
+scopes = [
+    "capture/search_captures", "capture/get_span",
+    "noesis/verify", "modulo/stage_draft",
+]
+
+[playbook]
+path = "playbooks/triage-capture.md"
+sha256 = "7dfb72ec4ecb64d0cfe86c82904067bea3a3725c201973f331c19a12a38c8ad1"
+
+[limits]
+input_tokens = 1500000
+wall_seconds = 7200
+unproductive_turns = 3
+
+[result]
+path = "results/triage-capture.json"
+sha256 = "514d54554c926631e3f4df188f104ebd97545835e5e26969355d50e386f9f9b1"
+
+[inputs.capture_id]
+type = "string"
+description = "Identifier or URI of the captured item to triage"
+
+[inputs.hint]
+type = "string"
+description = "Optional operator note or expected destination hub"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 250000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 800000
+cost_usd = 2.0
+wall_seconds = 1800
+subagents = 1
+
+[depths.campaign]
+input_tokens = 1500000
+cost_usd = 6.0
+wall_seconds = 7200
+subagents = 2

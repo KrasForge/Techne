@@ -27,7 +27,7 @@ from praxis.workspaces.local import LocalWorkspaces
 from praxis_harness.bridge import Connector
 from praxis_harness.checkpoint import CheckpointError, CheckpointStore
 from praxis_harness.playbooks import PlaybookError
-from praxis_harness.executor import AgentExecutor
+from praxis_harness.executor import HUMAN_GATE_SIGNALS, AgentExecutor
 from praxis_harness.fence import Fence
 from praxis_harness.limits import Limits
 from praxis_harness.metrics import HarnessMetrics
@@ -40,12 +40,13 @@ from praxis_harness.scrub import SecretScrubber
 WORKER_FEATURES = frozenset({"dispatch", "events", "results", "cancel", "reconnect"})
 NEWER_FEATURES = frozenset({"verdict"})  # advertised only to a kernel that knows them: an older one refuses the heartbeat
 STEER_ROUTE = "/v1/worker/steer"
+PAUSE_ROUTE = "/v1/worker/pause"
 METRICS_ROUTE = "/metrics"
 PLAYBOOKS_ROUTE = "/v1/playbooks"
 PAUSE_GRACE_S = 15.0
 MOVED = 421  # a host with [worker_server] answers this on the port that workers used before
 VERDICT_WAIT_S = 60.0  # how long after a result was fetched its verdict is still expected
-ROUTE_WORDS = frozenset({"v1", "worker", "steer", "metrics", "playbooks"})
+ROUTE_WORDS = frozenset({"v1", "worker", "steer", "pause", "metrics", "playbooks"})
 QUIET_PATHS = frozenset({"/v1/worker", METRICS_ROUTE})
 
 
@@ -102,7 +103,7 @@ class HarnessApplication:
             await send({"type": "http.response.start", "status": status, "headers": [(b"content-type", b"application/json")]})
             await send({"type": "http.response.body", "body": json.dumps(found).encode()})
             return
-        if scope["type"] != "http" or scope.get("path") != STEER_ROUTE:
+        if scope["type"] != "http" or scope.get("path") not in (STEER_ROUTE, PAUSE_ROUTE):
             await self.inner(scope, receive, send)
             return
         body = bytearray()
@@ -116,15 +117,19 @@ class HarnessApplication:
             if not message.get("more_body", False):
                 break
         headers = {key.lower(): value for key, value in scope.get("headers", [])}
+        route = scope.get("path")
         try:
             if scope.get("method") != "POST" or len(body) > 64 * 1024:
                 raise ValueError("invalid")
             data = json.loads(body)
             if not isinstance(data, dict):
                 raise ValueError("object required")
-            status, response = self.worker.steer(data, headers.get(b"authorization", b"").decode())
+            auth = headers.get(b"authorization", b"").decode()
+            status, response = self.worker.pause_request(data, auth) if route == PAUSE_ROUTE \
+                else self.worker.steer(data, auth)
         except (ValueError, UnicodeError, RecursionError):
-            status, response = 422, {"error": {"code": "invalid_steering_request"}}
+            code = "invalid_pause_request" if route == PAUSE_ROUTE else "invalid_steering_request"
+            status, response = 422, {"error": {"code": code}}
         await send({"type": "http.response.start", "status": status,
                     "headers": [(b"content-type", b"application/json")]})
         await send({"type": "http.response.body", "body": json.dumps(response).encode()})
@@ -252,13 +257,37 @@ class HarnessWorker:
             return 403, {"error": {"code": "not_authorized"}}
         return 200, (self.profiles or ProfileLibrary()).catalogue()
 
+    def pause_request(self, data: dict[str, Any], credential: str) -> tuple[int, dict[str, Any]]:
+        """``POST /v1/worker/pause``: ``{process_id, generation, reason?, immediate?}`` for ``/park`` and
+        human gates (``effect_release``, ``modulo_gate``)."""
+        fenced = {"error": {"code": "worker_fenced"}}
+        if not self._authenticate(credential):
+            return 403, fenced
+        if self.worker is None or self.fence is None or self.executor is None or self.fence.revoked \
+                or data.get("generation") != self.worker.generation:
+            return 409, fenced
+        process_id = data.get("process_id")
+        reason = data.get("reason", "park")
+        immediate = data.get("immediate")
+        if not isinstance(process_id, str) or not process_id \
+                or not isinstance(reason, str) or not reason or len(reason) > 64 \
+                or (immediate is not None and not isinstance(immediate, bool)):
+            return 422, {"error": {"code": "invalid_pause_request"}}
+        should_interrupt = immediate if immediate is not None else reason in HUMAN_GATE_SIGNALS
+        attempt_id = self.executor.running_attempt(process_id)
+        if attempt_id is None or not self.executor.pause(attempt_id, reason=reason, immediate=should_interrupt):
+            return 409, {"error": {"code": "attempt_not_running"}}
+        return 200, {"accepted": True, "attempt_id": attempt_id, "reason": reason,
+                     "lands": "immediate" if should_interrupt else "next_turn_boundary"}
+
     def steer(self, data: dict[str, Any], credential: str) -> tuple[int, dict[str, Any]]:
         """``POST /v1/worker/steer``: ``{process_id, generation, action, ...}`` with the action ``steer``
-        (``message``), ``pause``, ``playbook`` (``sha256``), ``phase`` (``phase``) or ``verdict`` (``approved``).
+        (``message``), ``pause`` / ``effect_release`` / ``modulo_gate``, ``playbook`` (``sha256``),
+        ``phase`` (``phase``) or ``verdict`` (``approved``).
 
         An unauthorized caller gets 403 and a superseded generation (or a revoked fence) 409, both
         ``worker_fenced``. Guidance lands as a tail message at the next turn boundary; ``pause``
-        ends the attempt at that boundary with ``harness_paused`` and a stored checkpoint.
+        and human-gate actions end the attempt with ``harness_paused`` and a stored checkpoint.
         """
         fenced = {"error": {"code": "worker_fenced"}}
         if not self._authenticate(credential):
@@ -269,11 +298,23 @@ class HarnessWorker:
         process_id, action = data.get("process_id"), data.get("action", "steer")
         if not isinstance(process_id, str) or not process_id:
             return 422, {"error": {"code": "invalid_steering_request"}}
-        if action == "pause":
+        if action in ("pause", "effect_release", "modulo_gate"):
+            raw_reason = data.get("reason") if action == "pause" else action
+            if raw_reason is not None and (not isinstance(raw_reason, str) or not raw_reason or len(raw_reason) > 64):
+                return 422, {"error": {"code": "invalid_steering_request"}}
+            raw_immediate = data.get("immediate")
+            if raw_immediate is not None and not isinstance(raw_immediate, bool):
+                return 422, {"error": {"code": "invalid_steering_request"}}
+            should_interrupt = raw_immediate if raw_immediate is not None else raw_reason in HUMAN_GATE_SIGNALS
             attempt_id = self.executor.running_attempt(process_id)
-            if attempt_id is None or not self.executor.pause(attempt_id):
+            if attempt_id is None or not self.executor.pause(
+                    attempt_id, reason=raw_reason, immediate=should_interrupt):
                 return 409, {"error": {"code": "attempt_not_running"}}
-            return 200, {"accepted": True, "attempt_id": attempt_id, "lands": "next_turn_boundary"}
+            reply: dict[str, Any] = {"accepted": True, "attempt_id": attempt_id,
+                                     "lands": "immediate" if should_interrupt else "next_turn_boundary"}
+            if raw_reason:
+                reply["reason"] = raw_reason
+            return 200, reply
         if action == "verdict" and isinstance(data.get("approved"), bool):
             self.metrics.verdict(process_id, data["approved"])
             return 200, {"accepted": True}

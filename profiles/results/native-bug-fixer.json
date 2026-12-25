@@ -1,0 +1,40 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "write_location",
+  "cause",
+  "seed",
+  "repair",
+  "schedules_checked",
+  "replay_verified"
+ ],
+ "properties": {
+  "write_location": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 2000
+  },
+  "cause": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 4000
+  },
+  "seed": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "repair": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 8000
+  },
+  "schedules_checked": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "replay_verified": {
+   "type": "boolean"
+  }
+ }
+}

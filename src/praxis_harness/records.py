@@ -36,7 +36,12 @@ def stage_effect(workspace: Path, fence: Fence, key: Any, kind: Any, target: Any
     target_path = workspace / relative
     target_path.parent.mkdir(parents=True, exist_ok=True)
     target_path.write_text(raw)
-    return {"staged": relative, "applies": "after verification and approval"}
+    result: dict[str, Any] = {"staged": relative, "applies": "after verification and approval"}
+    if isinstance(payload, dict) and isinstance(payload.get("metadata"), dict):
+        gate = payload["metadata"].get("gate")
+        if gate in ("effect_release", "modulo_gate"):
+            result["gate"] = gate
+    return result
 
 
 def attach_evidence(workspace: Path, fence: Fence, statement: Any, locators: Any, status: Any = "supported",

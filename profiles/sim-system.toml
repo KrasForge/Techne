@@ -1,6 +1,8 @@
 # Needs only Chora 2 (KrasForge/Chora, `chora serve`), which leaves a card for Modulo's inbox after each failure.
+playbook_api = "v1"
 name = "sim-system"
-version = "1"
+version = "2"
+command = "/sim-system"
 task_class = "sim-system"
 description = "Turns a drawing or model into a sweep, finds the tipping point and leaves a run to rewind."
 scopes = [
@@ -14,5 +16,37 @@ sha256 = "eda97bd5612a796be2814eab7fc313c6375a0342065d2cdef2f747379721a871"
 
 [limits]
 input_tokens = 4000000
-wall_seconds = 3600
+wall_seconds = 28800
 unproductive_turns = 6
+
+[result]
+path = "results/sim-system.json"
+sha256 = "c7a591f5882fd7afd62c0d431ff48d099ff156cb225554d9f74e70d3cf2f1360"
+
+[inputs.model]
+type = "string"
+description = "The chora.model-v2 spec or topology sketch URI to simulate"
+
+[inputs.invariant]
+type = "string"
+description = "The invariant limit to test; optional when already in the model"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2000000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 20.0
+wall_seconds = 28800
+subagents = 6

@@ -1,0 +1,60 @@
+# Canonical Domain II software builder profile with plan/edit/verify phase gating.
+playbook_api = "v1"
+name = "software-builder"
+version = "1"
+task_class = "software-builder"
+description = "Plans, edits, and verifies code changes with contract drift checks and staged git commits."
+first_phase = "plan"
+scopes = [
+    "serena/repo_map", "serena/symbol_impact",
+    "logos/check_contract_drift", "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/software-builder.md"
+sha256 = "ff0fb34635aa6ac1665d024d42a2754d09d0cb65d71290af4171db62f53724ae"
+
+[phases]
+plan = ["serena/repo_map", "serena/symbol_impact"]
+edit = ["serena/symbol_impact"]
+verify = ["logos/check_contract_drift", "modulo/post_inbox_card"]
+
+[limits]
+input_tokens = 8000000
+wall_seconds = 28800
+unproductive_turns = 6
+
+[result]
+path = "results/software-builder.json"
+sha256 = "94e783d489e568c510e95a1b51d22e49cc2347bf8ce263468392f85cd038a0c2"
+
+[critic]
+playbook = { path = "critics/implementer.md", sha256 = "2db1c5c87dfaa2a9cd68c4148b4c04caaf470def51dd3c5e9c7a4c8ce76baf97" }
+
+[inputs.spec]
+type = "string"
+description = "The specification or issue to implement"
+
+[inputs.verify]
+type = "string"
+description = "Verification command to run, such as pytest -q or mise run check"
+required = false
+default = "pytest -q"
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 3000000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 8000000
+cost_usd = 25.0
+wall_seconds = 28800
+subagents = 6

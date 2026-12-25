@@ -1,0 +1,52 @@
+# Domain III low-overhead Metron sensor and Noesis watch monitor (nano/compact safe).
+playbook_api = "v1"
+name = "sentinel"
+version = "1"
+command = "/sentinel"
+task_class = "epistemic-researcher"
+description = "Polls Metron sensors and Noesis watches for silent diffs, circuit trips, and protocol upgrades."
+scopes = [
+    "metron/poll_sensors", "noesis/watch", "noesis/search", "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/sentinel.md"
+sha256 = "34e0d7a2e7532b4d284b1eb57208481d92c0d863600a66f31500adc361dfc814"
+
+[limits]
+input_tokens = 2000000
+wall_seconds = 7200
+unproductive_turns = 4
+
+[result]
+path = "results/sentinel.json"
+sha256 = "398d2510741b03745fc04711abba6fdbd0d56f6803fda048d037c9049437c677"
+
+[inputs.watch_set]
+type = "string"
+description = "Named sensor or Noesis watch set to poll"
+
+[inputs.window_days]
+type = "integer"
+description = "Diff lookback window in days"
+required = false
+default = 7
+choices = [1, 7, 30]
+
+[depths.recon]
+input_tokens = 300000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1000000
+cost_usd = 3.0
+wall_seconds = 1800
+subagents = 2
+
+[depths.campaign]
+input_tokens = 2000000
+cost_usd = 8.0
+wall_seconds = 7200
+subagents = 4

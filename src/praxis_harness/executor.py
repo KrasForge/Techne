@@ -1,6 +1,7 @@
 """Agent executor with hard cancel: the run task owns the model stream and every sandbox child."""
 
 import asyncio
+import contextlib
 import json
 import re
 import shutil
@@ -26,7 +27,7 @@ from praxis_harness.fence import Fence, FenceRevoked
 from praxis_harness.ledger import INTERRUPTED, Tail, TurnLedger, WorkspaceHasher
 from praxis_harness.limits import LimitError, Limits, Spent
 from praxis_harness.metrics import HarnessMetrics
-from praxis_harness.model import Model, ToolCall
+from praxis_harness.model import Model, ModelTurn, ToolCall
 from praxis_harness.playbooks import Playbook, PlaybookError, PlaybookLibrary, compose
 from praxis_harness.prefix import PrefixMutationError, canonical, freeze_head
 from praxis_harness.profiles import Depth, Profile, ProfileError, ProfileLibrary
@@ -43,6 +44,9 @@ SYSTEM_PROMPT = ("You are a Praxis worker. Complete the objective using the work
 GO_ON = {"role": "user", "content": "Your last turn hit the output limit before a tool call or a final answer, so nothing of it "
                                     "counted. Go on with the next tool call, or give the final answer. Keep it short."}
 CANCEL_GRACE_S = 0.2
+PAUSE_MODEL_GRACE_S = 1.0  # bounded wait on in-flight model call during non-immediate pause (< 2s exit budget)
+HUMAN_GATE_SIGNALS = frozenset({"effect_release", "modulo_gate"})
+PAUSE_SIGNALS = frozenset({"pause", "park"}) | HUMAN_GATE_SIGNALS
 PHASE_INPUT = "harness_phase"
 RUN_INPUT = "harness_run"  # what a child process is for, from the harness of its parent
 MAX_REJECTIONS = 2  # how often a mission may correct its result
@@ -78,6 +82,21 @@ def phase_of(messages: list[dict[str, Any]], phase: str | None) -> str | None:
         if message["role"] == "user" and message["content"].startswith('{"phase"'):
             return str(json.loads(message["content"])["phase"])
     return phase
+
+
+def _gate_reason(content: str) -> str | None:
+    """Return ``effect_release`` or ``modulo_gate`` when a tool result signals a human approval gate."""
+    try:
+        data = json.loads(content)
+    except ValueError:
+        return None
+    if not isinstance(data, dict):
+        return None
+    for key in ("gate", "pause_reason", "status"):
+        value = data.get(key)
+        if isinstance(value, str) and value in HUMAN_GATE_SIGNALS:
+            return value
+    return None
 
 
 class CeilingReached(Exception):
@@ -210,6 +229,9 @@ class AgentExecutor:
         self.runs: dict[str, _RunState] = {}
         self.expired: set[str] = set()
         self.pausing: set[str] = set()
+        self.pause_reasons: dict[str, str] = {}
+        self._immediate_pause: set[str] = set()
+        self._pause_events: dict[str, asyncio.Event] = {}
         self.snapshots: dict[str, RunSnapshot] = {}
         fence.on_revoke(self._revoked)
 
@@ -486,6 +508,7 @@ class AgentExecutor:
         finally:
             if timer is not None:
                 timer.cancel()
+            self._pause_events.pop(request.attempt_id, None)
             tools.closed = True
             tools.sandbox.kill_all()
             for close in (tools.bridge.aclose if tools.bridge is not None else None, tools.sandbox.aclose):
@@ -497,14 +520,65 @@ class AgentExecutor:
         if not self.fence.revoked:
             if self.keep_artifacts is not None:
                 prune(tools.workspace, self.keep_artifacts)
+            detail = outcome.stderr or (self.pause_reasons.get(request.attempt_id, "")
+                                        if outcome.reason == "harness_paused" else "")
             self._journal(request.process_id, run.done, "outcome", {
-                "workspace_sha256": WorkspaceHasher(tools.workspace).digest(), "status": outcome.status.value, "reason": outcome.reason, "detail": outcome.stderr, "seconds": run.lap()})
+                "workspace_sha256": WorkspaceHasher(tools.workspace).digest(), "status": outcome.status.value, "reason": outcome.reason, "detail": detail, "seconds": run.lap()})
         return outcome
+
+    def _pause_outcome(self, attempt_id: str, process_id: str, run: "_RunState", workspace: Path,
+                       boundary: RunSnapshot | None = None) -> Outcome:
+        """Persist a verified turn-boundary checkpoint and return ``harness_paused``."""
+        if boundary is None:
+            if self.keep_artifacts is not None:
+                prune(workspace, self.keep_artifacts)
+            boundary = RunSnapshot(process_id, run.done, run.prefix, tuple(run.messages),
+                                   workspace_digest(workspace), run.steer_seq)
+            self.fence.check()
+            self.checkpoints.save(boundary)
+            self.snapshots[attempt_id] = boundary
+        payload: dict[str, Any] = {"turn": run.done, "prefix_sha256": run.prefix,
+                                   "workspace_sha256": boundary.workspace_sha256}
+        if pause_reason := self.pause_reasons.get(attempt_id):
+            payload["pause_reason"] = pause_reason
+        return Outcome(OutcomeStatus.PARTIAL, "harness_paused", stdout=json.dumps(payload))
+
+    async def _complete_turn(self, attempt_id: str, model: Model, system: str, schemas: list[dict[str, Any]],
+                             messages: list[dict[str, Any]]) -> ModelTurn | None:
+        """Await the next model turn, interrupting promptly on human-gate or bounded pause so exit stays < 2s."""
+        event = self._pause_events[attempt_id]
+        model_task = asyncio.create_task(model.complete(system, schemas, messages))
+        pause_task = asyncio.create_task(event.wait())
+        try:
+            done, _ = await asyncio.wait({model_task, pause_task}, return_when=asyncio.FIRST_COMPLETED)
+            if model_task in done:
+                return model_task.result()
+            if attempt_id not in self._immediate_pause:
+                done, _ = await asyncio.wait({model_task}, timeout=PAUSE_MODEL_GRACE_S)
+                if model_task in done:
+                    return model_task.result()
+            model_task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await asyncio.wait({model_task}, timeout=CANCEL_GRACE_S)
+            return None
+        finally:
+            if not pause_task.done():
+                pause_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await pause_task
+            if not model_task.done():
+                model_task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await model_task
 
     async def _turns(self, request: ExecutionRequest, model: Model, tools: WorkspaceTools, run: "_RunState") -> Outcome:
         system, schemas = self.system_prompt(request), self.tool_schemas(request)
         process_id, messages = request.process_id, run.messages
         hasher = WorkspaceHasher(tools.workspace)
+        pause_event = asyncio.Event()
+        if request.attempt_id in self.pausing:
+            pause_event.set()
+        self._pause_events[request.attempt_id] = pause_event
         while True:
             for call in run.pending:
                 self._journal(process_id, run.done, "intent", {"call_id": call.call_id, "name": call.name})
@@ -513,6 +587,8 @@ class AgentExecutor:
                 except ToolError as exc:
                     content = json.dumps({"error": exc.code})
                 self._result(process_id, run, call, content, hasher.digest())
+                if gate := _gate_reason(content):
+                    self.pause(request.attempt_id, reason=gate, immediate=True)
             run.pending = ()
             if run.answer is not None:
                 settled = await self._settle(request, tools, run, run.answer)
@@ -542,13 +618,14 @@ class AgentExecutor:
             self.checkpoints.save(boundary)
             self.snapshots[request.attempt_id] = boundary
             if request.attempt_id in self.pausing:
-                return Outcome(OutcomeStatus.PARTIAL, "harness_paused", stdout=json.dumps(
-                    {"turn": run.done, "prefix_sha256": run.prefix, "workspace_sha256": boundary.workspace_sha256}))
+                return self._pause_outcome(request.attempt_id, process_id, run, tools.workspace, boundary)
             if run.done >= self.max_turns:
                 return Outcome(OutcomeStatus.PARTIAL, "harness_turn_limit")
             if exceeded is not None:
                 return Outcome(OutcomeStatus.PARTIAL, "harness_budget_exhausted", stderr=exceeded)
-            turn = await model.complete(system, schemas, messages)
+            turn = await self._complete_turn(request.attempt_id, model, system, schemas, messages)
+            if turn is None:
+                return self._pause_outcome(request.attempt_id, process_id, run, tools.workspace)
             run.done += 1
             label, price = self._price(request, model)
             cost = price.cost_usd(turn.usage) if price else 0.0
@@ -636,6 +713,11 @@ class AgentExecutor:
                 share[name] = int(part) if name == "input_tokens" else round(part, 6)
                 if share[name] <= 0:
                     raise CeilingReached(name)
+        if run.limits.wall_seconds is not None:
+            remaining = round(run.limits.wall_seconds - (run.spent.wall_seconds + (time.monotonic() - run._seen)), 3)
+            if remaining <= 0:
+                raise CeilingReached("wall_seconds")
+            share["wall_seconds"] = remaining
         run.spent.input_tokens += int(share.get("input_tokens", 0))
         run.spent.cost_usd += share.get("cost_usd", 0.0)
         run.subagents += role == "lane"
@@ -816,7 +898,11 @@ class AgentExecutor:
                 self._abort(attempt_id)
 
     async def signal(self, attempt_id: str, signal: str) -> ControlResult:
-        return ControlResult(False, False, "signal_unavailable")
+        if signal not in PAUSE_SIGNALS:
+            return ControlResult(False, False, "signal_unavailable")
+        if not self.pause(attempt_id, reason=signal, immediate=signal in HUMAN_GATE_SIGNALS):
+            return ControlResult(True, False, "attempt_not_running")
+        return ControlResult(True, True, "pausing")
 
     def running_attempt(self, process_id: str) -> str | None:
         for attempt_id, request in self.requests.items():
@@ -856,11 +942,17 @@ class AgentExecutor:
             raise CheckpointError("unknown_phase")
         return self.checkpoints.attach(process_id, {"phase": phase})
 
-    def pause(self, attempt_id: str) -> bool:
+    def pause(self, attempt_id: str, *, reason: str | None = None, immediate: bool = False) -> bool:
         task = self.tasks.get(attempt_id)
         if task is None or task.done():
             return False
         self.pausing.add(attempt_id)
+        if reason:
+            self.pause_reasons[attempt_id] = reason
+        if immediate or reason in HUMAN_GATE_SIGNALS:
+            self._immediate_pause.add(attempt_id)
+        if (event := self._pause_events.get(attempt_id)) is not None:
+            event.set()
         return True
 
     async def checkpoint(self, attempt_id: str) -> CheckpointResult:

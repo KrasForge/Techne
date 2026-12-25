@@ -1,0 +1,51 @@
+# Domain VI owner-private personal ledger reconciliation inside isolated Metron lakehouse.
+playbook_api = "v1"
+name = "ledger-reconcile"
+version = "1"
+command = "/ledger-reconcile"
+task_class = "data-engineer"
+description = "Reconciles owner-private financial ledger exports in Metron with double-entry conservation audits."
+scopes = [
+    "metron/query_published_vintage", "metron/run_ledger_audit", "modulo/stage_draft",
+]
+
+[playbook]
+path = "playbooks/ledger-reconcile.md"
+sha256 = "66762b393968ac0db2551f71b44d12f3fb05eaf993c61a9b41cc4845361e6a8d"
+
+[limits]
+input_tokens = 1500000
+wall_seconds = 7200
+unproductive_turns = 3
+
+[result]
+path = "results/ledger-reconcile.json"
+sha256 = "071f7c4ce7b96ba3ee3d905420bea0b06ba8c3d20f177b501abf856adeb91e40"
+
+[inputs.ledger]
+type = "string"
+description = "Owner-private ledger or export batch identifier"
+
+[inputs.period]
+type = "string"
+description = "Optional accounting period (e.g. 2026-12)"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 250000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 800000
+cost_usd = 2.0
+wall_seconds = 1800
+subagents = 0
+
+[depths.campaign]
+input_tokens = 1500000
+cost_usd = 5.0
+wall_seconds = 7200
+subagents = 0

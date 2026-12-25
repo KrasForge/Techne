@@ -1,0 +1,43 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "spec",
+  "verdict",
+  "vacuous",
+  "counterexample",
+  "assumptions"
+ ],
+ "properties": {
+  "spec": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 1000
+  },
+  "verdict": {
+   "enum": [
+    "proved",
+    "refuted",
+    "unknown",
+    "timeout"
+   ]
+  },
+  "vacuous": {
+   "type": "boolean"
+  },
+  "counterexample": {
+   "type": "string",
+   "maxLength": 8000
+  },
+  "assumptions": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 100,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 2000
+   }
+  }
+ }
+}

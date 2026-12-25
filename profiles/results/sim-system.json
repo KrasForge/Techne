@@ -1,0 +1,46 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "model",
+  "runs",
+  "failed",
+  "tipping_point",
+  "card",
+  "assumptions"
+ ],
+ "properties": {
+  "model": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 500
+  },
+  "runs": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "failed": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "tipping_point": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 2000
+  },
+  "card": {
+   "type": "string",
+   "maxLength": 1000
+  },
+  "assumptions": {
+   "type": "array",
+   "minItems": 0,
+   "maxItems": 100,
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 2000
+   }
+  }
+ }
+}

@@ -1,0 +1,53 @@
+# Canonical Domain II/V systems modeler combining Chora sweeps with Logos invariant checks.
+playbook_api = "v1"
+name = "systems-modeler"
+version = "1"
+task_class = "systems-modeler"
+description = "Models stock-and-flow and coupled discrete-continuous systems in Chora, Logos, and Laplace."
+scopes = [
+    "chora/chora_validate_model", "chora/chora_run_sweep", "chora/chora_rewind_inspect",
+    "chora/chora_render_frame", "chora/chora_layout_graph", "chora/chora_solve_field",
+    "logos/run_z3_check", "logos/run_model_check", "logos/read_result",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/systems-modeler.md"
+sha256 = "5569f498c611c609c224bde8b3bf3659298d2bd5b6dccb1e70731aee46841325"
+
+[limits]
+input_tokens = 6000000
+wall_seconds = 28800
+unproductive_turns = 6
+
+[result]
+path = "results/systems-modeler.json"
+sha256 = "870d5cf8b8275fb47082f337eb281f2549d2f6c23093892c6531b0ed7af167df"
+
+[inputs.model]
+type = "string"
+description = "The chora.model-v2 spec, topology sketch, or coupled system target"
+
+[inputs.goal]
+type = "string"
+description = "Target invariant or tipping-point question"
+required = false
+default = ""
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 20.0
+wall_seconds = 28800
+subagents = 6
