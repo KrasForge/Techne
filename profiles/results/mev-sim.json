@@ -1,0 +1,68 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "spec_id",
+  "lookback_blocks",
+  "triggers_replayed",
+  "revert_rate",
+  "net_ev_exact_backrun_wei",
+  "net_ev_plus_1_tx_wei",
+  "net_ev_plus_1_block_wei",
+  "bribe_haircut_quantile",
+  "verdict",
+  "modulo_card_posted",
+  "keyless_custody_verified"
+ ],
+ "properties": {
+  "spec_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "lookback_blocks": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "triggers_replayed": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "revert_rate": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "net_ev_exact_backrun_wei": {
+   "type": "string",
+   "pattern": "^-?[0-9]+$"
+  },
+  "net_ev_plus_1_tx_wei": {
+   "type": "string",
+   "pattern": "^-?[0-9]+$"
+  },
+  "net_ev_plus_1_block_wei": {
+   "type": "string",
+   "pattern": "^-?[0-9]+$"
+  },
+  "bribe_haircut_quantile": {
+   "type": "number",
+   "minimum": 0,
+   "maximum": 1
+  },
+  "verdict": {
+   "enum": [
+    "promote_to_modulo",
+    "reject_revert_rate",
+    "reject_negative_net_ev",
+    "reject_slip_decay"
+   ]
+  },
+  "modulo_card_posted": {
+   "type": "boolean"
+  },
+  "keyless_custody_verified": {
+   "const": true
+  }
+ }
+}

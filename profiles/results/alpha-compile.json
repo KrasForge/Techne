@@ -1,0 +1,311 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "spec_id",
+  "source_target_id",
+  "chora_witness_ref",
+  "logos_safety_receipt",
+  "chain_id",
+  "numeraire",
+  "trigger_spec",
+  "sizing_model",
+  "execution_plan",
+  "backtest_policy"
+ ],
+ "properties": {
+  "schema": {
+   "const": "aristoteles.mev.alpha_spec-v1"
+  },
+  "spec_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "source_target_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "chora_witness_ref": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "logos_safety_receipt": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "chain_id": {
+   "type": "integer",
+   "minimum": 1
+  },
+  "numeraire": {
+   "type": "string",
+   "pattern": "^0x[0-9a-fA-F]{40}$"
+  },
+  "trigger_spec": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "watched_storage_slots",
+    "watched_events",
+    "block_cadence_eval"
+   ],
+   "properties": {
+    "watched_storage_slots": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 32,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "address",
+       "slot"
+      ],
+      "properties": {
+       "address": {
+        "type": "string",
+        "pattern": "^0x[0-9a-fA-F]{40}$"
+       },
+       "slot": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+       }
+      }
+     }
+    },
+    "watched_events": {
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "type": "string",
+      "pattern": "^0x[0-9a-fA-F]{64}$"
+     }
+    },
+    "block_cadence_eval": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 200
+    }
+   }
+  },
+  "sizing_model": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind",
+    "envelope_bounds_wad",
+    "max_evals",
+    "convergence_tol_bps"
+   ],
+   "properties": {
+    "kind": {
+     "enum": [
+      "closed_form_u256",
+      "brent_1d_revm_overlay"
+     ]
+    },
+    "envelope_bounds_wad": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 2,
+     "items": {
+      "type": "string",
+      "pattern": "^[0-9]+$"
+     }
+    },
+    "max_evals": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 32
+    },
+    "convergence_tol_bps": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000
+    }
+   }
+  },
+  "execution_plan": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "flash_venue",
+    "atomic_steps"
+   ],
+   "properties": {
+    "flash_venue": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 120
+    },
+    "atomic_steps": {
+     "type": "array",
+     "minItems": 2,
+     "maxItems": 16,
+     "contains": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+       "op",
+       "min_net_profit_wei",
+       "zero_residual_approvals"
+      ],
+      "properties": {
+       "op": {
+        "const": "assert_post_invariants"
+       },
+       "min_net_profit_wei": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]*$"
+       },
+       "zero_residual_approvals": {
+        "const": true
+       }
+      }
+     },
+     "items": {
+      "oneOf": [
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "op",
+         "asset",
+         "amount_var"
+        ],
+        "properties": {
+         "op": {
+          "const": "flash_borrow"
+         },
+         "asset": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+         },
+         "amount_var": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "op",
+         "venue",
+         "token_in",
+         "token_out"
+        ],
+        "properties": {
+         "op": {
+          "enum": [
+           "swap_exact_in",
+           "swap_all_out"
+          ]
+         },
+         "venue": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+         },
+         "token_in": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+         },
+         "token_out": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "op",
+         "to",
+         "selector"
+        ],
+        "properties": {
+         "op": {
+          "const": "call_target"
+         },
+         "to": {
+          "type": "string",
+          "pattern": "^0x[0-9a-fA-F]{40}$"
+         },
+         "selector": {
+          "type": "string",
+          "pattern": "^0x[0-9a-fA-F]{8}$"
+         }
+        }
+       },
+       {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "op",
+         "min_net_profit_wei",
+         "zero_residual_approvals"
+        ],
+        "properties": {
+         "op": {
+          "const": "assert_post_invariants"
+         },
+         "min_net_profit_wei": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*$"
+         },
+         "zero_residual_approvals": {
+          "const": true
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  "backtest_policy": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "lookback_blocks",
+    "bribe_haircut_quantile",
+    "latency_slip_modes"
+   ],
+   "properties": {
+    "lookback_blocks": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 1000000
+    },
+    "bribe_haircut_quantile": {
+     "type": "number",
+     "minimum": 0,
+     "maximum": 1
+    },
+    "latency_slip_modes": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 3,
+     "items": {
+      "enum": [
+       "exact_backrun",
+       "plus_1_tx",
+       "plus_1_block"
+      ]
+     }
+    }
+   }
+  }
+ }
+}

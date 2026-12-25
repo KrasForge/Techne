@@ -1,0 +1,63 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "target_id",
+  "archetype",
+  "unprivileged_callable",
+  "guard_chain_clear",
+  "logos_envelope_ref",
+  "chora_witness_ref",
+  "classification",
+  "market_params_complete",
+  "rejection_reason"
+ ],
+ "properties": {
+  "target_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "archetype": {
+   "enum": [
+    "LT-01",
+    "LT-02",
+    "LT-03",
+    "LT-04",
+    "LT-05",
+    "LT-06"
+   ]
+  },
+  "unprivileged_callable": {
+   "type": "boolean"
+  },
+  "guard_chain_clear": {
+   "type": "boolean"
+  },
+  "logos_envelope_ref": {
+   "type": "string",
+   "pattern": "^(?:|sha256:[0-9a-f]{64})$"
+  },
+  "chora_witness_ref": {
+   "type": "string",
+   "pattern": "^(?:|sha256:[0-9a-f]{64})$"
+  },
+  "classification": {
+   "enum": [
+    "viable_alpha",
+    "marginal_gas_bound",
+    "dominated_by_competition",
+    "needs-market",
+    "access_restricted",
+    "rejected"
+   ]
+  },
+  "market_params_complete": {
+   "type": "boolean"
+  },
+  "rejection_reason": {
+   "type": "string",
+   "maxLength": 1000
+  }
+ }
+}

@@ -1,0 +1,144 @@
+# Domain I v3.0 Long-Tail MEV Search, Target Selection & Alpha Compiler orchestrator (MEV-107).
+# Hard custody: allow_live_keys = false, allow_relay_submission = false, enforce_engagement_airgap_exclusion = true.
+# Security & telemetry: PrefixGuard, <untrusted_target_code> envelope, aristoteles.mev zero-content OTLP (ADR-0014).
+# Reference runtime configuration: examples/mev-scout.config.toml
+playbook_api = "v1"
+name = "mev-scout"
+version = "3.0"
+task_class = "domain_i_longtail_mev"
+description = "Phase-locked Domain I v3.0 long-tail MEV orchestrator across target_select, econ_assay, alpha_compile, and mev_sim with keyless custody and zero-content aristoteles.mev telemetry."
+first_phase = "target_select"
+scopes = [
+    "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/provenance_check",
+    "basanos-mcp/target_profile",
+    "basanos-mcp/deployment_set",
+    "basanos-mcp/fork_delta",
+    "basanos-mcp/guard_chain_inspect",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/differential_oracle_probe",
+    "basanos-mcp/coverage_blocker_diagnose",
+    "basanos-mcp/macro_and_layout_expand",
+    "slither/storage_layout",
+    "logos/verify_datalog_equivalence",
+    "logos/run_z3_check",
+    "logos/run_model_check",
+    "logos/check_contract_drift",
+    "logos/lower_counterexample",
+    "logos/read_result",
+    "chora/chora_layout_graph",
+    "chora/hunt_econ",
+    "chora/chora_run_sweep",
+    "chora/chora_validate_model",
+    "chora/chora_rewind_inspect",
+    "noesis/coverage",
+    "laplace/verify_replay",
+    "laplace/export_replay_receipt",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/mev-scout.md"
+sha256 = "0e02100e26b17ad5101c79e3efedced4af7c13cb61427da391780165b553095c"
+
+[phases]
+target_select = [
+    "basanos-mcp/run_unattended_prefix",
+    "basanos-mcp/provenance_check",
+    "basanos-mcp/target_profile",
+    "basanos-mcp/deployment_set",
+    "basanos-mcp/fork_delta",
+    "logos/verify_datalog_equivalence",
+    "logos/read_result",
+    "chora/chora_layout_graph",
+    "noesis/coverage",
+]
+econ_assay = [
+    "basanos-mcp/guard_chain_inspect",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/differential_oracle_probe",
+    "basanos-mcp/coverage_blocker_diagnose",
+    "logos/run_z3_check",
+    "logos/read_result",
+    "chora/hunt_econ",
+    "chora/chora_run_sweep",
+    "chora/chora_validate_model",
+]
+alpha_compile = [
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/macro_and_layout_expand",
+    "slither/storage_layout",
+    "logos/run_z3_check",
+    "logos/run_model_check",
+    "logos/check_contract_drift",
+    "logos/lower_counterexample",
+    "logos/read_result",
+]
+mev_sim = [
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+    "chora/chora_rewind_inspect",
+    "logos/check_contract_drift",
+    "logos/read_result",
+    "laplace/verify_replay",
+    "laplace/export_replay_receipt",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 8000000
+wall_seconds = 14400
+unproductive_turns = 6
+
+[result]
+path = "results/mev-scout.json"
+sha256 = "0f24e5dc990aff3035f468496b879a38ba7adbb5b2c24113978129359effa017"
+
+[inputs.chain_id]
+type = "integer"
+description = "Target EVM chain ID (e.g. 1 for Ethereum L1, 8453 for Base)"
+
+[inputs.snapshot_block]
+type = "integer"
+description = "Pinned archive snapshot block height (0 for latest local Reth MDBX snapshot)"
+required = false
+default = 0
+
+[inputs.allow_live_keys]
+type = "boolean"
+description = "Hard keyless custody invariant (locked false; zero live signing keys in research plane)"
+required = false
+default = false
+choices = [false]
+
+[inputs.allow_relay_submission]
+type = "boolean"
+description = "Hard relay air-gap invariant (locked false; zero block-builder relay sockets)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_engagement_airgap_exclusion]
+type = "boolean"
+description = "Hard engagement_airgap bloom exclusion firewall at Gate G0 (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 600000
+cost_usd = 1.5
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 3000000
+cost_usd = 10.0
+wall_seconds = 5400
+subagents = 4
+
+[depths.campaign]
+input_tokens = 8000000
+cost_usd = 28.0
+wall_seconds = 14400
+subagents = 8

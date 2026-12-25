@@ -1,0 +1,93 @@
+# Domain I v3.0 /mev-sim slash workflow (MEV-107): isolated keyless revm 43 archive replay & Modulo inbox promotion.
+# Hard custody: allow_live_keys = false, allow_relay_submission = false, enforce_engagement_airgap_exclusion = true.
+playbook_api = "v1"
+name = "mev-sim"
+version = "3.0"
+command = "/mev-sim"
+task_class = "domain_i_longtail_mev"
+description = "Replays mev.alpha_spec-v1 over historical archive blocks with latency slip and P75 bribe haircuts inside a keyless fenced sandbox."
+first_phase = "mev_sim"
+scopes = [
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+    "chora/chora_rewind_inspect",
+    "logos/check_contract_drift",
+    "logos/read_result",
+    "laplace/verify_replay",
+    "laplace/export_replay_receipt",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/mev-sim.md"
+sha256 = "0b261ff698d1af93c067d0d19029b4a045f44679e8c03335ef45e21c8f444d31"
+
+[phases]
+mev_sim = [
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+    "chora/chora_rewind_inspect",
+    "logos/check_contract_drift",
+    "logos/read_result",
+    "laplace/verify_replay",
+    "laplace/export_replay_receipt",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 3000000
+wall_seconds = 5400
+unproductive_turns = 5
+
+[result]
+path = "results/mev-sim.json"
+sha256 = "d3ec1cdaa80448a42f5da242a4b8c14b8e791fd6a62c4f0808133226ca0ffe50"
+
+[inputs.alpha_spec_ref]
+type = "string"
+description = "Path or sha256:<hex> reference of the mev.alpha_spec-v1.json bundle to replay"
+
+[inputs.lookback_blocks]
+type = "integer"
+description = "Trailing historical archive window in blocks for perturbed replay"
+required = false
+default = 100000
+
+[inputs.allow_live_keys]
+type = "boolean"
+description = "Hard keyless custody invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.allow_relay_submission]
+type = "boolean"
+description = "Hard relay air-gap invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_engagement_airgap_exclusion]
+type = "boolean"
+description = "Hard engagement_airgap bloom exclusion firewall (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.75
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.5
+wall_seconds = 2700
+subagents = 2
+
+[depths.campaign]
+input_tokens = 3000000
+cost_usd = 10.0
+wall_seconds = 5400
+subagents = 4

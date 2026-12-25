@@ -1,0 +1,96 @@
+# Domain I v3.0 /econ-assay slash workflow (MEV-107): phase-locked Basanos lenses + Logos <-> Chora co-verification.
+# Hard custody: allow_live_keys = false, allow_relay_submission = false, enforce_engagement_airgap_exclusion = true.
+playbook_api = "v1"
+name = "econ-assay"
+version = "3.0"
+command = "/econ-assay"
+task_class = "domain_i_longtail_mev"
+description = "Verifies unprivileged reachability via sub-2 KiB Basanos lenses and runs Logos <-> Chora economic co-verification."
+first_phase = "econ_assay"
+scopes = [
+    "basanos-mcp/guard_chain_inspect",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/differential_oracle_probe",
+    "basanos-mcp/coverage_blocker_diagnose",
+    "logos/run_z3_check",
+    "logos/read_result",
+    "chora/hunt_econ",
+    "chora/chora_run_sweep",
+    "chora/chora_validate_model",
+]
+
+[playbook]
+path = "playbooks/econ-assay.md"
+sha256 = "01e11fe15a86d39bd274b93cec2d5d00ab4fd1a17ba8a79fbff49e49f3d83a9d"
+
+[phases]
+econ_assay = [
+    "basanos-mcp/guard_chain_inspect",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/differential_oracle_probe",
+    "basanos-mcp/coverage_blocker_diagnose",
+    "logos/run_z3_check",
+    "logos/read_result",
+    "chora/hunt_econ",
+    "chora/chora_run_sweep",
+    "chora/chora_validate_model",
+]
+
+[limits]
+input_tokens = 3000000
+wall_seconds = 5400
+unproductive_turns = 5
+
+[result]
+path = "results/econ-assay.json"
+sha256 = "40a60223da83f5fc744a486dd196f25e6a29ca92a2b5ebda8766a18e30be6cdc"
+
+[inputs.target_id]
+type = "string"
+description = "Candidate target_id from targets.ranked-v1.json (chain:address:selector)"
+
+[inputs.archetype]
+type = "string"
+description = "Long-tail mechanism archetype classification (LT-01..LT-06)"
+required = false
+default = "LT-01"
+choices = ["LT-01", "LT-02", "LT-03", "LT-04", "LT-05", "LT-06"]
+
+[inputs.allow_live_keys]
+type = "boolean"
+description = "Hard keyless custody invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.allow_relay_submission]
+type = "boolean"
+description = "Hard relay air-gap invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_engagement_airgap_exclusion]
+type = "boolean"
+description = "Hard engagement_airgap bloom exclusion firewall (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 500000
+cost_usd = 1.0
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 5.0
+wall_seconds = 2700
+subagents = 2
+
+[depths.campaign]
+input_tokens = 3000000
+cost_usd = 12.0
+wall_seconds = 5400
+subagents = 4
