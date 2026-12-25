@@ -1,0 +1,79 @@
+# Domain IV /formal-rtl slash workflow (ADR-0018 §5).
+# Lenses: morphe/rtl_hierarchy_and_ports, morphe/waveform_counterexample_slice, basanos-mcp/cdc_and_reset_graph_lens.
+playbook_api = "v1"
+name = "formal-rtl"
+version = "1.0"
+command = "/formal-rtl"
+task_class = "domain_iv_hardware_eda"
+description = "Proves SVA safety, bus-protocol deadlock freedom, datapath equivalence, and RTL-to-gate LEC with vacuity rejection (SAB-HW-01)."
+first_phase = "formal_rtl"
+scopes = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/waveform_counterexample_slice",
+    "basanos-mcp/cdc_and_reset_graph_lens",
+    "logos/run_z3_check",
+    "logos/run_model_check",
+    "logos/run_lean_proof",
+    "logos/lower_counterexample",
+    "logos/read_result",
+]
+
+[playbook]
+path = "playbooks/formal-rtl.md"
+sha256 = "f3540fd6d342cc3217d6022b9eabc6acf105b341a81c6f9c912d14cccdb038e7"
+
+[phases]
+formal_rtl = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/waveform_counterexample_slice",
+    "basanos-mcp/cdc_and_reset_graph_lens",
+    "logos/run_z3_check",
+    "logos/run_model_check",
+    "logos/run_lean_proof",
+    "logos/lower_counterexample",
+    "logos/read_result",
+]
+
+[limits]
+input_tokens = 3000000
+wall_seconds = 5400
+unproductive_turns = 5
+
+[result]
+path = "results/formal-rtl.json"
+sha256 = "c9138c581ed663d771bb768de7c9d9a5a9300994eb4a8eaaed3b4f8ab7237d84"
+
+[inputs.design_id]
+type = "string"
+description = "RTL design or SVA formal harness target"
+
+[inputs.pdk_nda_airgap]
+type = "boolean"
+description = "Foundry NDA air-gap mode (when true: zero network, zero cloud LLM, TLP:RED local custody)"
+required = false
+default = false
+
+[inputs.block_outbound_network_in_cells]
+type = "boolean"
+description = "Hard Oikos net_none cell isolation invariant for EDA worktrees (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 500000
+cost_usd = 1.25
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 4
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 20.0
+wall_seconds = 14400
+subagents = 8

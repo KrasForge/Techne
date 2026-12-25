@@ -1,0 +1,43 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "design_id",
+  "fpga_family",
+  "fmax_mhz",
+  "target_mhz",
+  "timing_clean",
+  "bitstream_sha256",
+  "inbox_card_posted"
+ ],
+ "properties": {
+  "design_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "fpga_family": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 64
+  },
+  "fmax_mhz": {
+   "type": "number",
+   "minimum": 0.0
+  },
+  "target_mhz": {
+   "type": "number",
+   "exclusiveMinimum": 0.0
+  },
+  "timing_clean": {
+   "type": "boolean"
+  },
+  "bitstream_sha256": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "inbox_card_posted": {
+   "type": "boolean"
+  }
+ }
+}

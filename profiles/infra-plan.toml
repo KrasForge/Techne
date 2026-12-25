@@ -1,0 +1,93 @@
+# Domain V /infra-plan slash workflow (ADR-0019 §4).
+# Lenses: oikos/oikos_slice_pressure_lens, basanos-mcp/policy_reachability_diff.
+playbook_api = "v1"
+name = "infra-plan"
+version = "1.1"
+command = "/infra-plan"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Compiles NixOS, container, firewall, or RLS changes into a policy-verified Oikos rollout capsule for Modulo Inbox sign-off."
+first_phase = "infra_plan"
+scopes = [
+    "oikos/oikos_slice_pressure_lens",
+    "basanos-mcp/policy_reachability_diff",
+    "oikos/check_tetragon_policies",
+    "basanos-mcp/provenance_check",
+    "logos/verify_datalog_equivalence",
+    "logos/run_z3_check",
+    "logos/read_result",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/infra-plan.md"
+sha256 = "0be1a003e17faf7b2ff3ee00b740942a6762c1622f39def2d8ae9451040f3671"
+
+[phases]
+infra_plan = [
+    "oikos/oikos_slice_pressure_lens",
+    "basanos-mcp/policy_reachability_diff",
+    "oikos/check_tetragon_policies",
+    "basanos-mcp/provenance_check",
+    "logos/verify_datalog_equivalence",
+    "logos/run_z3_check",
+    "logos/read_result",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 1500000
+wall_seconds = 2400
+unproductive_turns = 5
+
+[result]
+path = "results/infra-plan.json"
+sha256 = "dbadc242d25d1978034942d04ed13e0dcf3a2d9c2032df3c52194b4c66cd65a4"
+
+[inputs.change_id]
+type = "string"
+description = "Infrastructure change or NixOS module rollout identifier"
+
+[inputs.host_profile]
+type = "string"
+description = "Target Oikos host profile"
+required = false
+default = "oikos_compact_16gb_noswap"
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "Hard SAB-LIFE-02 personal_vault zero-cloud-egress invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_zero_content_spans]
+type = "boolean"
+description = "Hard ADR-0014 / SAB-OPS-04 zero-content OTLP span scrubbing invariant (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.require_ed25519_inbox_receipts]
+type = "boolean"
+description = "Hard ADR-0013 human-signed Modulo Reviewer Inbox actuation boundary (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 350000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 12.0
+wall_seconds = 7200
+subagents = 4

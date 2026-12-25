@@ -1,0 +1,44 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "enclave_id",
+  "enclave_tier",
+  "ed25519_order_sha256",
+  "pg_rls_shredded",
+  "noesis_duckdb_shredded",
+  "praxis_bundles_shredded",
+  "purge_receipt_ref"
+ ],
+ "properties": {
+  "enclave_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "enclave_tier": {
+   "enum": [
+    "engagement_airgap",
+    "pdk_nda_airgap"
+   ]
+  },
+  "ed25519_order_sha256": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "pg_rls_shredded": {
+   "type": "boolean"
+  },
+  "noesis_duckdb_shredded": {
+   "type": "boolean"
+  },
+  "praxis_bundles_shredded": {
+   "type": "boolean"
+  },
+  "purge_receipt_ref": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  }
+ }
+}

@@ -1,0 +1,83 @@
+# Domain V /backup-drill slash workflow (ADR-0019 §4, SAB-OPS-06).
+# Lens: oikos/backup_restore_manifest_lens.
+playbook_api = "v1"
+name = "backup-drill"
+version = "1.1"
+command = "/backup-drill"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Executes clean-room Bubblewrap net_none snapshot restore and cryptographic integrity verification across Restic, PG, DuckDB, and Git bundles."
+first_phase = "backup_drill"
+scopes = [
+    "oikos/backup_restore_manifest_lens",
+    "oikos/run_backup_restore_drill",
+    "oikos/oikos_slice_pressure_lens",
+    "basanos-mcp/provenance_check",
+    "logos/read_result",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/backup-drill.md"
+sha256 = "bb0ffeedcb3b5bf05d2c9165ebcc9480890c7dbe6e51b08af1f93c9c32dbeb99"
+
+[phases]
+backup_drill = [
+    "oikos/backup_restore_manifest_lens",
+    "oikos/run_backup_restore_drill",
+    "oikos/oikos_slice_pressure_lens",
+    "basanos-mcp/provenance_check",
+    "logos/read_result",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 1200000
+wall_seconds = 2400
+unproductive_turns = 4
+
+[result]
+path = "results/backup-drill.json"
+sha256 = "a0409a46a68fea813c17939c18c5143a4ecc943bfc18c4f9d7737a266a55f510"
+
+[inputs.custody_tier]
+type = "string"
+description = "Custody tier snapshot set to restore-test"
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "Hard SAB-LIFE-02 personal_vault zero-cloud-egress invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_zero_content_spans]
+type = "boolean"
+description = "Hard ADR-0014 / SAB-OPS-04 zero-content OTLP span scrubbing invariant (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.require_ed25519_inbox_receipts]
+type = "boolean"
+description = "Hard ADR-0013 human-signed Modulo Reviewer Inbox actuation boundary (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 350000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 12.0
+wall_seconds = 7200
+subagents = 4

@@ -1,0 +1,44 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "design_id",
+  "status",
+  "explicit_params_complete",
+  "worst_droop_mv",
+  "peak_junction_c",
+  "witness_ref"
+ ],
+ "properties": {
+  "schema": {
+   "const": "aristoteles.chora.physics_template-v1"
+  },
+  "design_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "status": {
+   "enum": [
+    "pass",
+    "margin_violation",
+    "needs-parameters"
+   ]
+  },
+  "explicit_params_complete": {
+   "type": "boolean"
+  },
+  "worst_droop_mv": {
+   "type": "number",
+   "minimum": 0.0
+  },
+  "peak_junction_c": {
+   "type": "number"
+  },
+  "witness_ref": {
+   "type": "string",
+   "maxLength": 200
+  }
+ }
+}

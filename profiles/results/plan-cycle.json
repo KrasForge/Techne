@@ -1,0 +1,110 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "cycle_id",
+  "custody_tier",
+  "clingo_schedule_status",
+  "constraints_enforced",
+  "active_epics",
+  "inbox_backlog_summary"
+ ],
+ "properties": {
+  "schema": {
+   "const": "aristoteles.modulo.cycle_plan-v1"
+  },
+  "cycle_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 64
+  },
+  "custody_tier": {
+   "const": "personal_vault"
+  },
+  "clingo_schedule_status": {
+   "enum": [
+    "OPTIMAL_SAT",
+    "SAT",
+    "UNSAT"
+   ]
+  },
+  "constraints_enforced": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "max_concurrent_epics",
+    "min_sleep_recovery_hours_per_day",
+    "deep_work_blocks_allocated",
+    "daily_review_cap_minutes"
+   ],
+   "properties": {
+    "max_concurrent_epics": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 2
+    },
+    "min_sleep_recovery_hours_per_day": {
+     "type": "number",
+     "minimum": 6.0
+    },
+    "deep_work_blocks_allocated": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "daily_review_cap_minutes": {
+     "type": "integer",
+     "minimum": 5,
+     "maximum": 60
+    }
+   }
+  },
+  "active_epics": {
+   "type": "array",
+   "maxItems": 2,
+   "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+     "epic_id",
+     "allocated_hours",
+     "chora_p80_completion_prob"
+    ],
+    "properties": {
+     "epic_id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+     },
+     "allocated_hours": {
+      "type": "number",
+      "minimum": 0.0
+     },
+     "chora_p80_completion_prob": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 1.0
+     }
+    }
+   }
+  },
+  "inbox_backlog_summary": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "pending_critical_signoffs",
+    "unblocked_praxis_graphs_on_clear"
+   ],
+   "properties": {
+    "pending_critical_signoffs": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "unblocked_praxis_graphs_on_clear": {
+     "type": "integer",
+     "minimum": 0
+    }
+   }
+  }
+ }
+}

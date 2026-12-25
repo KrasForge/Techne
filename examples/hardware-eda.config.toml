@@ -1,0 +1,30 @@
+[profile]
+name = "hardware-eda"
+domain = "domain_iv_hardware_eda"
+max_tool_output_bytes = 2048
+prefix_guard = true
+untrusted_code_envelope = "untrusted_ip_rtl"
+
+[custody]
+pdk_nda_airgap = false
+block_outbound_network_in_cells = true
+datasheet_kb = "noesis://d008_datasheets_pdk"
+promotion_sink = "modulo://inbox/domain_iv_signoff"
+
+[toolchains]
+hdl_frontend = "slang_yosys"
+simulator = "verilator_5"
+formal_runner = "symbiyosys_bitwuzla_z3"
+asic_flow = "openroad_klayout_netgen"
+pcb_flow = "kicad_cli_9"
+
+[solvers_and_locks]
+heavy_solver_flock = "/run/oikos/locks/heavy_solver.flock"
+chora_endpoint = "http://127.0.0.1:8200"
+chora_require_explicit_physics_params = true
+max_parallel_eda_worktrees = 4
+
+[telemetry]
+# ADR-0014 zero-content OTLP: emit slack, cell counts, solver runtimes & DRC counts only; never log proprietary RTL/PDK names under NDA
+otlp_zero_content = true
+span_namespace = "aristoteles.morphe"

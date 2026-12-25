@@ -1,0 +1,89 @@
+# Domain VI /vault-review slash workflow (ADR-0019 §4, SAB-LIFE-02, SAB-LIFE-03).
+# Hard custody: custody_tier = personal_vault (TLP:RED), personal_vault_allow_cloud_llm = false.
+playbook_api = "v1"
+name = "vault-review"
+version = "1.1"
+command = "/vault-review"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Runs local-only weekly retrospective over personal_vault goals, habits, financial runway, and FSRS spaced-review queue (SAB-LIFE-02)."
+first_phase = "vault_review"
+scopes = [
+    "modulo/life_vault_query",
+    "modulo/life_review_queue",
+    "modulo/stage_draft",
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+    "chora/chora_layout_graph",
+]
+
+[playbook]
+path = "playbooks/vault-review.md"
+sha256 = "1e71549f9fa73358d59164a50eab12919f3a2c23b8345b714e2dfa8efba8786f"
+
+[phases]
+vault_review = [
+    "modulo/life_vault_query",
+    "modulo/life_review_queue",
+    "modulo/stage_draft",
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+    "chora/chora_layout_graph",
+]
+
+[limits]
+input_tokens = 1000000
+wall_seconds = 1500
+unproductive_turns = 4
+
+[result]
+path = "results/vault-review.json"
+sha256 = "9a8770132a80338e59f98d175a3c1c428028dc01061e6e28f193b7a161594fb1"
+
+[inputs.cycle_id]
+type = "string"
+description = "Weekly retrospective identifier (e.g. 2026-W52)"
+
+[inputs.daily_review_budget_minutes]
+type = "integer"
+description = "Daily spaced-review time cap in minutes"
+required = false
+default = 20
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "Hard SAB-LIFE-02 personal_vault zero-cloud-egress invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_zero_content_spans]
+type = "boolean"
+description = "Hard ADR-0014 / SAB-OPS-04 zero-content OTLP span scrubbing invariant (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.custody_tier]
+type = "string"
+description = "Locked personal_vault (TLP:RED) local-only enclave tier (SAB-LIFE-02)"
+required = false
+default = "personal_vault"
+choices = ["personal_vault"]
+
+[depths.recon]
+input_tokens = 350000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 12.0
+wall_seconds = 7200
+subagents = 4

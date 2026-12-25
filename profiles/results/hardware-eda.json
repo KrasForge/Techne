@@ -1,0 +1,133 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "schema",
+  "capsule_id",
+  "tier",
+  "pdk",
+  "custody_mode",
+  "artifacts",
+  "verification_gates",
+  "modulo_inbox_approval_ref"
+ ],
+ "properties": {
+  "schema": {
+   "const": "aristoteles.morphe.signoff_receipt-v1"
+  },
+  "capsule_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "tier": {
+   "type": "integer",
+   "enum": [
+    1,
+    2,
+    3
+   ]
+  },
+  "pdk": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "custody_mode": {
+   "enum": [
+    "open_pdk_local",
+    "pdk_nda_airgap",
+    "fpga_open_local",
+    "pcb_local"
+   ]
+  },
+  "artifacts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "rtl_commit_sha",
+    "systemrdl_sha256",
+    "gdsii_sha256"
+   ],
+   "properties": {
+    "rtl_commit_sha": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{40}$"
+    },
+    "systemrdl_sha256": {
+     "type": "string",
+     "pattern": "^sha256:[0-9a-f]{64}$"
+    },
+    "gdsii_sha256": {
+     "type": "string",
+     "pattern": "^(?:|sha256:[0-9a-f]{64})$"
+    }
+   }
+  },
+  "verification_gates": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "formal_sva_status",
+    "cover_vacuity_failures",
+    "cdc_souffle_violations",
+    "hdl_mutation_kill_rate",
+    "sta_worst_setup_slack_ns",
+    "sta_worst_hold_slack_ns",
+    "drc_violations",
+    "lvs_mismatches",
+    "chora_worst_droop_mv",
+    "chora_peak_junction_c"
+   ],
+   "properties": {
+    "formal_sva_status": {
+     "enum": [
+      "proved_unbounded",
+      "proved_bounded",
+      "counterexample",
+      "vacuous_rejected"
+     ]
+    },
+    "cover_vacuity_failures": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "cdc_souffle_violations": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "hdl_mutation_kill_rate": {
+     "type": "number",
+     "minimum": 0.0,
+     "maximum": 1.0
+    },
+    "sta_worst_setup_slack_ns": {
+     "type": "number"
+    },
+    "sta_worst_hold_slack_ns": {
+     "type": "number"
+    },
+    "drc_violations": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "lvs_mismatches": {
+     "type": "integer",
+     "minimum": 0
+    },
+    "chora_worst_droop_mv": {
+     "type": "number",
+     "minimum": 0.0
+    },
+    "chora_peak_junction_c": {
+     "type": "number"
+    }
+   }
+  },
+  "modulo_inbox_approval_ref": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  }
+ }
+}

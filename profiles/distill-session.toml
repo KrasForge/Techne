@@ -1,0 +1,85 @@
+# Domain VI /distill-session slash workflow (ADR-0019 §4, SAB-LIFE-02).
+# Hard custody: personal_vault_allow_cloud_llm = false; source custody tier preserved verbatim.
+playbook_api = "v1"
+name = "distill-session"
+version = "1.1"
+command = "/distill-session"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Extracts atomic takeaways, decision records, FSRS cards, and bitemporal CHORAVP1 KG edges while preserving source custody tier."
+first_phase = "distill_session"
+scopes = [
+    "noesis/search",
+    "noesis/verify",
+    "noesis/inspect_source",
+    "noesis/add",
+    "modulo/life_vault_query",
+    "modulo/stage_draft",
+    "chora/chora_layout_graph",
+]
+
+[playbook]
+path = "playbooks/distill-session.md"
+sha256 = "deaa53fe1eeee6c696276b9a0b4a4ae24180b6a1397c604e24f5c823f4e156ad"
+
+[phases]
+distill_session = [
+    "noesis/search",
+    "noesis/verify",
+    "noesis/inspect_source",
+    "noesis/add",
+    "modulo/life_vault_query",
+    "modulo/stage_draft",
+    "chora/chora_layout_graph",
+]
+
+[limits]
+input_tokens = 1200000
+wall_seconds = 1800
+unproductive_turns = 4
+
+[result]
+path = "results/distill-session.json"
+sha256 = "bb93b78ce1df742123598e963e36cf127a038574c050e1b767ef224eb4e62b27"
+
+[inputs.session_ref]
+type = "string"
+description = "Completed engineering or research session/commit reference"
+
+[inputs.custody_tier]
+type = "string"
+description = "Source custody tier preserved verbatim on all distilled outputs"
+required = false
+default = "internal_eng"
+choices = ["internal_eng", "personal_vault", "engagement_airgap", "pdk_nda_airgap"]
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "Hard SAB-LIFE-02 personal_vault zero-cloud-egress invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_zero_content_spans]
+type = "boolean"
+description = "Hard ADR-0014 / SAB-OPS-04 zero-content OTLP span scrubbing invariant (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 350000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 12.0
+wall_seconds = 7200
+subagents = 4

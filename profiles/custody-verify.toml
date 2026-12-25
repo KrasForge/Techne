@@ -1,0 +1,87 @@
+# Domain V /custody-verify slash workflow (ADR-0019 §4).
+# Lens: basanos-mcp/policy_reachability_diff.
+playbook_api = "v1"
+name = "custody-verify"
+version = "1.1"
+command = "/custody-verify"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Audits cross-tier data isolation (engagement_airgap, pdk_nda_airgap, personal_vault) and Cilium Tetragon TracingPolicy rules."
+first_phase = "custody_verify"
+scopes = [
+    "basanos-mcp/policy_reachability_diff",
+    "oikos/check_tetragon_policies",
+    "oikos/oikos_slice_pressure_lens",
+    "basanos-mcp/monitor_dryrun_replay",
+    "basanos-mcp/monitor_compile",
+    "logos/verify_datalog_equivalence",
+    "logos/run_z3_check",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/custody-verify.md"
+sha256 = "14316d01210aef03110e2d67a7c14350ee6b2ec78452c3ccb8e788e1b0701b14"
+
+[phases]
+custody_verify = [
+    "basanos-mcp/policy_reachability_diff",
+    "oikos/check_tetragon_policies",
+    "oikos/oikos_slice_pressure_lens",
+    "basanos-mcp/monitor_dryrun_replay",
+    "basanos-mcp/monitor_compile",
+    "logos/verify_datalog_equivalence",
+    "logos/run_z3_check",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 1500000
+wall_seconds = 2400
+unproductive_turns = 5
+
+[result]
+path = "results/custody-verify.json"
+sha256 = "1ef51dde497594fc1de92a9c14a0eaf59c63946708e181c174f9184353a64dfc"
+
+[inputs.custody_zone]
+type = "string"
+description = "Custody zone to verify (e.g. all, engagement_airgap, pdk_nda_airgap, personal_vault)"
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "Hard SAB-LIFE-02 personal_vault zero-cloud-egress invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_zero_content_spans]
+type = "boolean"
+description = "Hard ADR-0014 / SAB-OPS-04 zero-content OTLP span scrubbing invariant (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.require_ed25519_inbox_receipts]
+type = "boolean"
+description = "Hard ADR-0013 human-signed Modulo Reviewer Inbox actuation boundary (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 350000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 12.0
+wall_seconds = 7200
+subagents = 4

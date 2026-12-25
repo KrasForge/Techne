@@ -1,0 +1,148 @@
+# Domains V & VI (ADR-0019) Sovereign Infrastructure Operations (Oikos) & Personal Life OS (Modulo) orchestrator.
+# Hard custody: personal_vault_allow_cloud_llm = false (SAB-LIFE-02), enforce_zero_content_spans = true (SAB-OPS-04), require_ed25519_inbox_receipts = true.
+# Telemetry & caching: PrefixGuard, sub-2 KiB Cognitive Ops Lenses, aristoteles.oikos zero-content OTLP (ADR-0014).
+# Reference runtime configuration: examples/sovereign-ops-life.config.toml
+playbook_api = "v1"
+name = "sovereign-ops-life"
+version = "1.1"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Phase-locked Domain V/VI (ADR-0019) Oikos Sovereign Ops & Modulo Life OS orchestrator across oikos_ops, custody_and_backup, executive_plan, and personal_vault_review with 4 Cognitive Ops Lenses, SAB-LIFE-02 zero-cloud-egress, and SAB-OPS-04 zero-content telemetry."
+first_phase = "oikos_ops"
+scopes = [
+    "oikos/oikos_slice_pressure_lens",
+    "oikos/otlp_trajectory_anomaly_slice",
+    "oikos/backup_restore_manifest_lens",
+    "oikos/check_tetragon_policies",
+    "oikos/run_backup_restore_drill",
+    "oikos/purge_enclave_store",
+    "basanos-mcp/policy_reachability_diff",
+    "basanos-mcp/monitor_dryrun_replay",
+    "logos/verify_datalog_equivalence",
+    "logos/run_z3_check",
+    "logos/solve_cutset_or_frontier",
+    "logos/read_result",
+    "laplace/summarize_syscalls",
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+    "chora/chora_layout_graph",
+    "noesis/search",
+    "noesis/verify",
+    "noesis/inspect_source",
+    "modulo/list_inbox_queue",
+    "modulo/sign_inbox_receipt",
+    "modulo/post_inbox_card",
+    "modulo/life_vault_query",
+    "modulo/life_review_queue",
+    "modulo/stage_draft",
+    "modulo/enclave_purge_order",
+]
+
+[playbook]
+path = "playbooks/sovereign-ops-life.md"
+sha256 = "820533546fced4e0181337b948c43ab7650022969bbc651a8a0125b0c4b57291"
+
+[phases]
+oikos_ops = [
+    "oikos/oikos_slice_pressure_lens",
+    "oikos/otlp_trajectory_anomaly_slice",
+    "oikos/backup_restore_manifest_lens",
+    "basanos-mcp/policy_reachability_diff",
+    "oikos/check_tetragon_policies",
+    "basanos-mcp/monitor_dryrun_replay",
+    "logos/verify_datalog_equivalence",
+    "laplace/summarize_syscalls",
+    "modulo/post_inbox_card",
+]
+custody_and_backup = [
+    "basanos-mcp/policy_reachability_diff",
+    "oikos/backup_restore_manifest_lens",
+    "oikos/check_tetragon_policies",
+    "oikos/run_backup_restore_drill",
+    "oikos/purge_enclave_store",
+    "basanos-mcp/monitor_dryrun_replay",
+    "logos/run_z3_check",
+    "modulo/enclave_purge_order",
+    "modulo/sign_inbox_receipt",
+]
+executive_plan = [
+    "modulo/list_inbox_queue",
+    "modulo/sign_inbox_receipt",
+    "modulo/post_inbox_card",
+    "logos/solve_cutset_or_frontier",
+    "logos/read_result",
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+    "chora/chora_layout_graph",
+]
+personal_vault_review = [
+    "modulo/life_vault_query",
+    "modulo/life_review_queue",
+    "modulo/stage_draft",
+    "noesis/search",
+    "noesis/verify",
+    "noesis/inspect_source",
+    "chora/chora_run_sweep",
+    "chora/chora_layout_graph",
+]
+
+[limits]
+input_tokens = 5000000
+wall_seconds = 7200
+unproductive_turns = 6
+
+[result]
+path = "results/sovereign-ops-life.json"
+sha256 = "ba2d2a21ba3b86acc8de3902d3507d83b66562a49d1084f758035d46e95e7741"
+
+[inputs.host_profile]
+type = "string"
+description = "Oikos cgroup v2 host tier"
+required = false
+default = "compact_16gb"
+choices = ["compact_16gb", "workstation_64gb", "server_128gb"]
+
+[inputs.custody_tier]
+type = "string"
+description = "Active custody zone for this session"
+required = false
+default = "internal_eng"
+choices = ["internal_eng", "personal_vault", "engagement_airgap", "pdk_nda_airgap"]
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "Hard SAB-LIFE-02 personal_vault zero-cloud-egress invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_zero_content_spans]
+type = "boolean"
+description = "Hard ADR-0014 / SAB-OPS-04 zero-content OTLP span scrubbing invariant (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.require_ed25519_inbox_receipts]
+type = "boolean"
+description = "Hard ADR-0013 human-signed Modulo Reviewer Inbox actuation boundary (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 350000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 12.0
+wall_seconds = 7200
+subagents = 4

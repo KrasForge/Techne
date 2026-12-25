@@ -1,0 +1,163 @@
+# Domain IV (ADR-0018) Hardware, EDA, RTL-to-GDSII Co-Design & Multi-Physics orchestrator.
+# Hard custody: pdk_nda_airgap enforcement, block_outbound_network_in_cells = true, <untrusted_ip_rtl> envelope.
+# Telemetry & caching: PrefixGuard, sub-2 KiB Cognitive EDA Lenses, aristoteles.morphe zero-content OTLP (ADR-0014).
+# Reference runtime configuration: examples/hardware-eda.config.toml
+playbook_api = "v1"
+name = "hardware-eda"
+version = "1.0"
+task_class = "domain_iv_hardware_eda"
+description = "Phase-locked Domain IV (ADR-0018) Hardware/EDA orchestrator across spec_hardware, rtl_verify, phys_and_physics, and silicon_signoff with 6 Cognitive EDA Lenses, pdk_nda_airgap custody, and zero-content aristoteles.morphe telemetry."
+first_phase = "spec_hardware"
+scopes = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/timing_critical_cone_slice",
+    "morphe/waveform_counterexample_slice",
+    "morphe/drc_lvs_cluster_diagnose",
+    "morphe/lower_systemrdl",
+    "morphe/run_rtl_synth",
+    "morphe/run_place_route",
+    "morphe/run_fpga_bitstream",
+    "morphe/audit_bom",
+    "basanos-mcp/cdc_and_reset_graph_lens",
+    "basanos-mcp/provenance_check",
+    "basanos-mcp/manage_review_lanes",
+    "basanos-mcp/record_safety_assumption",
+    "basanos-mcp/triage_severity_and_report",
+    "noesis/datasheet_pin_errata_crosswalk",
+    "noesis/coverage",
+    "noesis/verify",
+    "logos/run_z3_check",
+    "logos/run_model_check",
+    "logos/run_lean_proof",
+    "logos/verify_datalog_equivalence",
+    "logos/check_contract_drift",
+    "logos/read_result",
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+    "chora/chora_rewind_inspect",
+    "chora/chora_solve_field",
+    "laplace/run_dst_scenario",
+    "laplace/verify_replay",
+    "laplace/export_replay_receipt",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/hardware-eda.md"
+sha256 = "1a21687c410f436921b87b44cdbdcea2f0eca8f209e0170a463fbd9cdb4c34a5"
+
+[phases]
+spec_hardware = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/lower_systemrdl",
+    "noesis/datasheet_pin_errata_crosswalk",
+    "noesis/coverage",
+    "noesis/verify",
+    "logos/check_contract_drift",
+    "logos/read_result",
+    "modulo/post_inbox_card",
+]
+rtl_verify = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/timing_critical_cone_slice",
+    "morphe/waveform_counterexample_slice",
+    "morphe/run_rtl_synth",
+    "basanos-mcp/cdc_and_reset_graph_lens",
+    "logos/run_z3_check",
+    "logos/run_model_check",
+    "logos/run_lean_proof",
+    "logos/verify_datalog_equivalence",
+    "logos/read_result",
+    "laplace/run_dst_scenario",
+    "laplace/verify_replay",
+]
+phys_and_physics = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/timing_critical_cone_slice",
+    "morphe/drc_lvs_cluster_diagnose",
+    "morphe/run_place_route",
+    "morphe/run_fpga_bitstream",
+    "chora/chora_validate_model",
+    "chora/chora_run_sweep",
+    "chora/chora_rewind_inspect",
+    "chora/chora_solve_field",
+    "logos/read_result",
+]
+silicon_signoff = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/waveform_counterexample_slice",
+    "morphe/drc_lvs_cluster_diagnose",
+    "morphe/audit_bom",
+    "noesis/datasheet_pin_errata_crosswalk",
+    "basanos-mcp/cdc_and_reset_graph_lens",
+    "basanos-mcp/provenance_check",
+    "basanos-mcp/manage_review_lanes",
+    "basanos-mcp/record_safety_assumption",
+    "basanos-mcp/triage_severity_and_report",
+    "laplace/export_replay_receipt",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 8000000
+wall_seconds = 14400
+unproductive_turns = 6
+
+[result]
+path = "results/hardware-eda.json"
+sha256 = "b8c43305e0ba114d308a1961beea28abeb82676ec00a1c62764ad833db4338f8"
+
+[inputs.design_id]
+type = "string"
+description = "Hardware design or capsule identifier (e.g. morphe-aes-gcm-tile-sky130)"
+
+[inputs.pdk]
+type = "string"
+description = "Target PDK or board flow (e.g. sky130_fd_sc_hd, ihp_sg13g2, kicad_9)"
+required = false
+default = "sky130_fd_sc_hd"
+
+[inputs.tier]
+type = "integer"
+description = "ADR-0018 3-tier escalation level (1=patch, 2=capsule, 3=tapeout sign-off)"
+required = false
+default = 2
+choices = [1, 2, 3]
+
+[inputs.pdk_nda_airgap]
+type = "boolean"
+description = "Foundry NDA air-gap mode (when true: zero network, zero cloud LLM, TLP:RED local custody)"
+required = false
+default = false
+
+[inputs.block_outbound_network_in_cells]
+type = "boolean"
+description = "Hard Oikos net_none cell isolation invariant for EDA worktrees (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.chora_require_explicit_physics_params]
+type = "boolean"
+description = "Hard zero-guess physical parameter contract for Chora :8200 sweeps (locked true, SAB-HW-05)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 600000
+cost_usd = 1.5
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 3000000
+cost_usd = 10.0
+wall_seconds = 5400
+subagents = 4
+
+[depths.campaign]
+input_tokens = 8000000
+cost_usd = 28.0
+wall_seconds = 14400
+subagents = 8

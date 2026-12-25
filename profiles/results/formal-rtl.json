@@ -1,0 +1,42 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "design_id",
+  "sva_status",
+  "cover_vacuity_failures",
+  "lec_passed",
+  "unapproved_axioms",
+  "counterexample_ref"
+ ],
+ "properties": {
+  "design_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "sva_status": {
+   "enum": [
+    "proved_unbounded",
+    "proved_bounded",
+    "counterexample",
+    "vacuous_rejected"
+   ]
+  },
+  "cover_vacuity_failures": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "lec_passed": {
+   "type": "boolean"
+  },
+  "unapproved_axioms": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "counterexample_ref": {
+   "type": "string",
+   "maxLength": 200
+  }
+ }
+}

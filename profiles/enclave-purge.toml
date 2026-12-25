@@ -1,0 +1,88 @@
+# Domain VI /enclave-purge slash workflow (ADR-0019 §4).
+# Hard custody: require_ed25519_inbox_receipts = true before cascading shred.
+playbook_api = "v1"
+name = "enclave-purge"
+version = "1.1"
+command = "/enclave-purge"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Cryptographically shreds a completed engagement_airgap or pdk_nda_airgap enclave across PG RLS, Noesis DuckDBs, and Praxis bundles."
+first_phase = "enclave_purge"
+scopes = [
+    "modulo/enclave_purge_order",
+    "modulo/sign_inbox_receipt",
+    "modulo/post_inbox_card",
+    "oikos/purge_enclave_store",
+    "oikos/backup_restore_manifest_lens",
+    "basanos-mcp/policy_reachability_diff",
+]
+
+[playbook]
+path = "playbooks/enclave-purge.md"
+sha256 = "f12ba6d50e44f11dabb77682da0d1163aa2c8bcc9492372af518dd3404b6a768"
+
+[phases]
+enclave_purge = [
+    "modulo/enclave_purge_order",
+    "modulo/sign_inbox_receipt",
+    "modulo/post_inbox_card",
+    "oikos/purge_enclave_store",
+    "oikos/backup_restore_manifest_lens",
+    "basanos-mcp/policy_reachability_diff",
+]
+
+[limits]
+input_tokens = 1000000
+wall_seconds = 1800
+unproductive_turns = 4
+
+[result]
+path = "results/enclave-purge.json"
+sha256 = "ddf6ef0a76ae56e0466b1936da1de2be248066355d037ce9d351ea28c6acf2cc"
+
+[inputs.enclave_id]
+type = "string"
+description = "Completed enclave identifier to cryptographically shred"
+
+[inputs.enclave_tier]
+type = "string"
+description = "Restricted enclave tier to shred"
+choices = ["engagement_airgap", "pdk_nda_airgap"]
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "Hard SAB-LIFE-02 personal_vault zero-cloud-egress invariant (locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.enforce_zero_content_spans]
+type = "boolean"
+description = "Hard ADR-0014 / SAB-OPS-04 zero-content OTLP span scrubbing invariant (locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.require_ed25519_inbox_receipts]
+type = "boolean"
+description = "Hard ADR-0013 human-signed Modulo Reviewer Inbox actuation boundary (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 350000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 1500000
+cost_usd = 4.0
+wall_seconds = 3600
+subagents = 2
+
+[depths.campaign]
+input_tokens = 4000000
+cost_usd = 12.0
+wall_seconds = 7200
+subagents = 4

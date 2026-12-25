@@ -1,0 +1,42 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "session_ref",
+  "custody_tier",
+  "decisions_extracted",
+  "review_cards_staged",
+  "kg_edges_projected",
+  "all_claims_sha256_cited"
+ ],
+ "properties": {
+  "session_ref": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "custody_tier": {
+   "enum": [
+    "internal_eng",
+    "personal_vault",
+    "engagement_airgap",
+    "pdk_nda_airgap"
+   ]
+  },
+  "decisions_extracted": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "review_cards_staged": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "kg_edges_projected": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "all_claims_sha256_cited": {
+   "type": "boolean"
+  }
+ }
+}

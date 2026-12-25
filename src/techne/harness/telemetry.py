@@ -24,6 +24,7 @@ import gzip
 import hashlib
 import importlib
 import json
+import math
 import os
 import re
 import secrets
@@ -47,11 +48,15 @@ VALID_CUSTODY_CLASSES: frozenset[str] = frozenset({
     "public_reference",
     "topical_corpus",
     "engagement_airgap",
+    "pdk_nda_airgap",
+    "personal_vault",
     "owner_private",
     "tlp_restricted",
 })
 RESTRICTED_CUSTODY_CLASSES: frozenset[str] = frozenset({
     "engagement_airgap",
+    "pdk_nda_airgap",
+    "personal_vault",
     "owner_private",
     "tlp_restricted",
 })
@@ -111,6 +116,32 @@ VALID_MEV_ARCHETYPES: frozenset[str] = frozenset({
     "LT-06",
     "NONE",
 })
+VALID_MORPHE_STAGES: frozenset[str] = frozenset({
+    "spec_hardware",
+    "rtl_synth",
+    "rtl_verify",
+    "formal_rtl",
+    "hw_cosim",
+    "phys_place_route",
+    "phys_and_physics",
+    "physics_sweep",
+    "pcb_check",
+    "silicon_audit",
+    "silicon_signoff",
+    "fpga_bitstream",
+})
+VALID_MORPHE_CUSTODY_MODES: frozenset[str] = frozenset({
+    "open_pdk_local",
+    "pdk_nda_airgap",
+    "fpga_open_local",
+    "pcb_local",
+})
+VALID_OIKOS_SLICES: frozenset[str] = frozenset({
+    "oikos-core.slice",
+    "modulo-plane.slice",
+    "praxis-cells.slice",
+    "oikos-solvers.slice",
+})
 VERIFICATION_TOOLS: frozenset[str] = frozenset({
     "noesis/verify",
     "logos/check",
@@ -151,6 +182,11 @@ FORBIDDEN_CONTENT_KEYS: frozenset[str] = frozenset({
     "aristoteles.mev.alpha_params",
     "aristoteles.mev.private_key",
     "aristoteles.mev.relay_credential",
+    "aristoteles.morphe.nda_pdk_name",
+    "aristoteles.morphe.proprietary_rtl_source",
+    "aristoteles.life.journal_title",
+    "aristoteles.life.raw_prompt_snippet",
+    "aristoteles.oikos.raw_file_path",
 })
 
 CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
@@ -175,6 +211,11 @@ CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
     "aristoteles.techne.prompt_sha256",
     "aristoteles.techne.completion_sha256",
     "aristoteles.oikos.flock_wait_ms",
+    "aristoteles.oikos.heavy_solver_flock_wait_ms",
+    "aristoteles.oikos.slice_name",
+    "aristoteles.oikos.memory_usage_mib",
+    "aristoteles.oikos.psi_some_avg10",
+    "aristoteles.oikos.otlp_schema_violation_count",
     "aristoteles.custody.class",
     "aristoteles.artifact.sha256",
     "aristoteles.artifact.uri",
@@ -188,6 +229,13 @@ CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
     "aristoteles.mev.candidates_in",
     "aristoteles.mev.candidates_out",
     "aristoteles.mev.archetype",
+    "aristoteles.morphe.stage",
+    "aristoteles.morphe.slack_ns",
+    "aristoteles.morphe.cell_count",
+    "aristoteles.morphe.drc_count",
+    "aristoteles.morphe.lvs_count",
+    "aristoteles.morphe.solver_runtime_ms",
+    "aristoteles.morphe.custody_mode",
     "mcp.method.name",
     "mcp.tool.outcome",
 })
@@ -271,6 +319,18 @@ def validate_attribute(key: str, value: Any) -> Any:
         if not isinstance(value, str) or value not in VALID_MEV_ARCHETYPES:
             raise TelemetryInvariantError("invalid_mev_archetype", repr(value))
         return value
+    if key == "aristoteles.morphe.stage":
+        if not isinstance(value, str) or value not in VALID_MORPHE_STAGES:
+            raise TelemetryInvariantError("invalid_morphe_stage", repr(value))
+        return value
+    if key == "aristoteles.morphe.custody_mode":
+        if not isinstance(value, str) or value not in VALID_MORPHE_CUSTODY_MODES:
+            raise TelemetryInvariantError("invalid_morphe_custody_mode", repr(value))
+        return value
+    if key == "aristoteles.oikos.slice_name":
+        if not isinstance(value, str) or value not in VALID_OIKOS_SLICES:
+            raise TelemetryInvariantError("invalid_oikos_slice_name", repr(value))
+        return value
     if key in (
         "aristoteles.artifact.sha256",
         "aristoteles.tool.arguments_sha256",
@@ -302,14 +362,33 @@ def validate_attribute(key: str, value: Any) -> Any:
         "aristoteles.techne.input_bytes",
         "aristoteles.techne.output_bytes",
         "aristoteles.oikos.flock_wait_ms",
+        "aristoteles.oikos.heavy_solver_flock_wait_ms",
+        "aristoteles.oikos.otlp_schema_violation_count",
         "aristoteles.mev.candidates_in",
         "aristoteles.mev.candidates_out",
+        "aristoteles.morphe.cell_count",
+        "aristoteles.morphe.drc_count",
+        "aristoteles.morphe.lvs_count",
+        "aristoteles.morphe.solver_runtime_ms",
     ):
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise TelemetryInvariantError("invalid_int_attribute", key)
         return value
-    if key == "aristoteles.techne.cost_usd":
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+    if key == "aristoteles.morphe.slack_ns":
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+            raise TelemetryInvariantError("invalid_float_attribute", key)
+        return float(value)
+    if key == "aristoteles.oikos.psi_some_avg10":
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(float(value))
+            or not (0.0 <= float(value) <= 100.0)
+        ):
+            raise TelemetryInvariantError("invalid_psi_attribute", key)
+        return float(value)
+    if key in ("aristoteles.techne.cost_usd", "aristoteles.oikos.memory_usage_mib"):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)) or value < 0:
             raise TelemetryInvariantError("invalid_float_attribute", key)
         return float(value)
     if key == "aristoteles.praxis.attempt_id":
@@ -321,6 +400,22 @@ def validate_attribute(key: str, value: Any) -> Any:
     if not isinstance(value, str):
         raise TelemetryInvariantError("invalid_string_attribute", key)
     return value
+
+
+def scrub_span_attributes(raw_attributes: Mapping[str, Any]) -> tuple[dict[str, Any], int]:
+    """ADR-0014 / SAB-OPS-04 span schema scrubber: drop non-allowlisted or forbidden attributes
+    and record dropped violations in ``aristoteles.oikos.otlp_schema_violation_count``."""
+    cleaned: dict[str, Any] = {}
+    violations = 0
+    for key, value in raw_attributes.items():
+        try:
+            cleaned[key] = validate_attribute(key, value)
+        except TelemetryInvariantError:
+            violations += 1
+    if violations > 0:
+        existing = int(cleaned.get("aristoteles.oikos.otlp_schema_violation_count", 0) or 0)
+        cleaned["aristoteles.oikos.otlp_schema_violation_count"] = existing + violations
+    return cleaned, violations
 
 
 @dataclass(frozen=True)
@@ -1432,6 +1527,7 @@ class TrajectoryScorecard:
     synthesis_present: bool
     gate_failures: tuple[str, ...]
     verdict: str
+    otlp_schema_violation_count: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -1450,6 +1546,7 @@ class TrajectoryScorecard:
             "duplicate_failing_calls": self.duplicate_failing_calls,
             "scrubber_redactions": self.scrubber_redactions,
             "total_spill_bytes": self.total_spill_bytes,
+            "otlp_schema_violation_count": self.otlp_schema_violation_count,
             "verification_present": self.verification_present,
             "synthesis_present": self.synthesis_present,
             "gate_failures": list(self.gate_failures),
@@ -1490,6 +1587,7 @@ def evaluate_trajectory(
     scrubber_redactions = 0
     total_spill_bytes = 0
     flock_wait_ms = 0
+    otlp_schema_violation_count = 0
     start_ns_min: int | None = None
     end_ns_max: int | None = None
     schema_ok = True
@@ -1534,7 +1632,15 @@ def evaluate_trajectory(
             schema_ok = False
 
         total_spill_bytes += int(row.get("aristoteles_techne_spill_bytes") or 0)
-        flock_wait_ms += int(row.get("aristoteles_oikos_flock_wait_ms") or 0)
+        raw_flock = row.get("aristoteles_oikos_flock_wait_ms")
+        heavy_flock = attrs.get("aristoteles.oikos.heavy_solver_flock_wait_ms")
+        if raw_flock is not None:
+            flock_wait_ms += int(raw_flock)
+        elif isinstance(heavy_flock, int) and not isinstance(heavy_flock, bool):
+            flock_wait_ms += heavy_flock
+        raw_violations = attrs.get("aristoteles.oikos.otlp_schema_violation_count")
+        if isinstance(raw_violations, int) and not isinstance(raw_violations, bool) and raw_violations > 0:
+            otlp_schema_violation_count += raw_violations
         if isinstance(attrs.get("aristoteles.techne.cost_usd"), (int, float)):
             total_cost_usd += float(attrs["aristoteles.techne.cost_usd"])
 
@@ -1609,6 +1715,8 @@ def evaluate_trajectory(
         failures.append("mandatory_verification_gate")
     if scrubber_redactions > 0:
         failures.append("scrubber_redaction_alert")
+    if otlp_schema_violation_count > 0:
+        failures.append("otlp_schema_violation")
     if not schema_ok:
         failures.append("schema_conformance")
 
@@ -1632,4 +1740,5 @@ def evaluate_trajectory(
         synthesis_present=synthesis_present,
         gate_failures=tuple(failures),
         verdict="PASS" if not failures else "FAIL",
+        otlp_schema_violation_count=otlp_schema_violation_count,
     )

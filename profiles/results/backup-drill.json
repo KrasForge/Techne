@@ -1,0 +1,39 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "custody_tier",
+  "snapshot_sha256",
+  "pg_pitr_ok",
+  "duckdb_checksum_ok",
+  "git_bundle_ok",
+  "bit_rot_detected",
+  "inbox_alert_posted"
+ ],
+ "properties": {
+  "custody_tier": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 64
+  },
+  "snapshot_sha256": {
+   "type": "string",
+   "pattern": "^sha256:[0-9a-f]{64}$"
+  },
+  "pg_pitr_ok": {
+   "type": "boolean"
+  },
+  "duckdb_checksum_ok": {
+   "type": "boolean"
+  },
+  "git_bundle_ok": {
+   "type": "boolean"
+  },
+  "bit_rot_detected": {
+   "type": "boolean"
+  },
+  "inbox_alert_posted": {
+   "type": "boolean"
+  }
+ }
+}

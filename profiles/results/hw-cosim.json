@@ -1,0 +1,38 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "design_id",
+  "firmware_mmio_passed",
+  "systemrdl_drift_free",
+  "hdl_mutation_kill_rate",
+  "fault_schedules_survived",
+  "replay_receipt_ref"
+ ],
+ "properties": {
+  "design_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "firmware_mmio_passed": {
+   "type": "boolean"
+  },
+  "systemrdl_drift_free": {
+   "type": "boolean"
+  },
+  "hdl_mutation_kill_rate": {
+   "type": "number",
+   "minimum": 0.0,
+   "maximum": 1.0
+  },
+  "fault_schedules_survived": {
+   "type": "boolean"
+  },
+  "replay_receipt_ref": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  }
+ }
+}

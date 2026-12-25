@@ -1,0 +1,85 @@
+# Domain IV /fpga-bitstream slash workflow (ADR-0018 §5).
+# Lenses: morphe/rtl_hierarchy_and_ports, morphe/timing_critical_cone_slice.
+playbook_api = "v1"
+name = "fpga-bitstream"
+version = "1.0"
+command = "/fpga-bitstream"
+task_class = "domain_iv_hardware_eda"
+description = "Synthesizes, places-and-routes, timing-closes, and packages reproducible provenance-signed FPGA bitstreams."
+first_phase = "fpga_bitstream"
+scopes = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/timing_critical_cone_slice",
+    "morphe/run_fpga_bitstream",
+    "morphe/run_rtl_synth",
+    "basanos-mcp/provenance_check",
+    "logos/check_contract_drift",
+    "oikos/oikos_slice_pressure_lens",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/fpga-bitstream.md"
+sha256 = "714d89936c35ff50b0598e20fa17f987753a41635b637a47fb1d027db7248558"
+
+[phases]
+fpga_bitstream = [
+    "morphe/rtl_hierarchy_and_ports",
+    "morphe/timing_critical_cone_slice",
+    "morphe/run_fpga_bitstream",
+    "morphe/run_rtl_synth",
+    "basanos-mcp/provenance_check",
+    "logos/check_contract_drift",
+    "oikos/oikos_slice_pressure_lens",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 2500000
+wall_seconds = 5400
+unproductive_turns = 5
+
+[result]
+path = "results/fpga-bitstream.json"
+sha256 = "c78153b689c3c1470ec5c02a2a1e05975dde4961429c3fe0c81344e4c2eb2fa4"
+
+[inputs.design_id]
+type = "string"
+description = "FPGA target design identifier"
+
+[inputs.fpga_family]
+type = "string"
+description = "Target FPGA family (e.g. ice40, ecp5, gowin, xc7)"
+required = false
+default = "ecp5"
+
+[inputs.pdk_nda_airgap]
+type = "boolean"
+description = "Foundry NDA air-gap mode (when true: zero network, zero cloud LLM, TLP:RED local custody)"
+required = false
+default = false
+
+[inputs.block_outbound_network_in_cells]
+type = "boolean"
+description = "Hard Oikos net_none cell isolation invariant for EDA worktrees (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 500000
+cost_usd = 1.25
+wall_seconds = 900
+subagents = 0
+
+[depths.deep]
+input_tokens = 2500000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 4
+
+[depths.campaign]
+input_tokens = 6000000
+cost_usd = 20.0
+wall_seconds = 14400
+subagents = 8

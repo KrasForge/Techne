@@ -1,0 +1,43 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "incident",
+  "affected_slice",
+  "psi_some_avg10",
+  "heavy_solver_flock_wait_ms",
+  "oom_kills_observed",
+  "proposed_action_card_posted"
+ ],
+ "properties": {
+  "incident": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 200
+  },
+  "affected_slice": {
+   "enum": [
+    "oikos-core.slice",
+    "modulo-plane.slice",
+    "praxis-cells.slice",
+    "oikos-solvers.slice"
+   ]
+  },
+  "psi_some_avg10": {
+   "type": "number",
+   "minimum": 0.0,
+   "maximum": 100.0
+  },
+  "heavy_solver_flock_wait_ms": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "oom_kills_observed": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "proposed_action_card_posted": {
+   "type": "boolean"
+  }
+ }
+}
