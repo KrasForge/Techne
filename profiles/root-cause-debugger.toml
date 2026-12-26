@@ -12,6 +12,7 @@ scopes = [
     "laplace/read_memory", "laplace/get_registers", "laplace/watch_last_write", "laplace/verify_replay",
     "laplace/load_bundle", "laplace/continue_reverse", "laplace/inspect_backtrace", "laplace/read_memory_and_regs",
     "laplace/evaluate", "laplace/verify_bundle_determinism",
+    "laplace/inspect_slice", "laplace/probe_fault_schedule", "laplace/replay_bundle",
     "logos/run_z3_check", "logos/run_model_check", "logos/read_result",
 ]
 
@@ -26,6 +27,7 @@ reproduce = [
     "laplace/read_memory", "laplace/get_registers", "laplace/watch_last_write", "laplace/verify_replay",
     "laplace/load_bundle", "laplace/continue_reverse", "laplace/inspect_backtrace", "laplace/read_memory_and_regs",
     "laplace/evaluate", "laplace/verify_bundle_determinism",
+    "laplace/inspect_slice", "laplace/probe_fault_schedule", "laplace/replay_bundle",
 ]
 prove = [
     "laplace/where", "laplace/read_memory", "laplace/get_registers", "logos/run_z3_check",

@@ -176,6 +176,21 @@ VALID_LOGOS_VERDICTS: frozenset[str] = frozenset({
     "UNSOUND_AXIOM_ERROR",
     "UNKNOWN_OR_TIMEOUT",
 })
+VALID_LAPLACE_LANES: frozenset[str] = frozenset({
+    "fast",
+    "heavy",
+})
+VALID_LAPLACE_OUTCOMES: frozenset[str] = frozenset({
+    "REPRODUCED",
+    "CLEAN",
+    "SLICED",
+    "VERIFIED",
+    "DETONATION_CONTAINED",
+    "REPLAY_DIVERGED",
+    "NONDETERMINISM_LEAK_FAULT",
+    "UNINITIALIZED_HW_STATE_LEAK",
+    "UNKNOWN_OR_TIMEOUT",
+})
 VERIFICATION_TOOLS: frozenset[str] = frozenset({
     "noesis/verify",
     "logos/check",
@@ -183,6 +198,10 @@ VERIFICATION_TOOLS: frozenset[str] = frozenset({
     "logos/check_lean",
     "logos/verify_spec",
     "laplace/replay",
+    "laplace/inspect_slice",
+    "laplace/probe_fault_schedule",
+    "laplace/replay_bundle",
+    "laplace/run_hw_cosim",
 })
 ABSTAIN_MARKERS: frozenset[str] = frozenset({
     "ABSTAIN",
@@ -235,6 +254,12 @@ FORBIDDEN_CONTENT_KEYS: frozenset[str] = frozenset({
     "aristoteles.logos.raw_source",
     "aristoteles.logos.raw_facts",
     "aristoteles.logos.raw_witness",
+    "aristoteles.laplace.raw_memory",
+    "aristoteles.laplace.raw_guest_memory",
+    "aristoteles.laplace.raw_stack",
+    "aristoteles.laplace.raw_code",
+    "aristoteles.laplace.raw_registers",
+    "aristoteles.laplace.raw_transcript",
 })
 
 CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
@@ -294,6 +319,13 @@ CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
     "aristoteles.logos.plane",
     "aristoteles.logos.input_sha256",
     "aristoteles.logos.output_sha256",
+    "aristoteles.laplace.lane",
+    "aristoteles.laplace.slice_name",
+    "aristoteles.laplace.outcome",
+    "aristoteles.laplace.epochs_diverged",
+    "aristoteles.laplace.heavy_flock_wait_ms",
+    "aristoteles.laplace.target_sha256",
+    "aristoteles.laplace.schedule_sha256",
     "mcp.method.name",
     "mcp.tool.outcome",
 })
@@ -409,6 +441,18 @@ def validate_attribute(key: str, value: Any) -> Any:
         if not isinstance(value, str) or value not in VALID_LOGOS_VERDICTS:
             raise TelemetryInvariantError("invalid_logos_verdict", repr(value))
         return value
+    if key == "aristoteles.laplace.lane":
+        if not isinstance(value, str) or value not in VALID_LAPLACE_LANES:
+            raise TelemetryInvariantError("invalid_laplace_lane", repr(value))
+        return value
+    if key == "aristoteles.laplace.slice_name":
+        if not isinstance(value, str) or value not in VALID_OIKOS_SLICES:
+            raise TelemetryInvariantError("invalid_laplace_slice_name", repr(value))
+        return value
+    if key == "aristoteles.laplace.outcome":
+        if not isinstance(value, str) or value not in VALID_LAPLACE_OUTCOMES:
+            raise TelemetryInvariantError("invalid_laplace_outcome", repr(value))
+        return value
     if key in (
         "aristoteles.artifact.sha256",
         "aristoteles.tool.arguments_sha256",
@@ -418,6 +462,8 @@ def validate_attribute(key: str, value: Any) -> Any:
         "aristoteles.chora.output_sha256",
         "aristoteles.logos.input_sha256",
         "aristoteles.logos.output_sha256",
+        "aristoteles.laplace.target_sha256",
+        "aristoteles.laplace.schedule_sha256",
     ):
         if not isinstance(value, str) or not _HEX64_RE.fullmatch(value):
             raise TelemetryInvariantError("obs_inv_01_invalid_sha256_digest", key)
@@ -453,6 +499,8 @@ def validate_attribute(key: str, value: Any) -> Any:
         "aristoteles.morphe.lvs_count",
         "aristoteles.morphe.solver_runtime_ms",
         "aristoteles.chora.trajectories",
+        "aristoteles.laplace.epochs_diverged",
+        "aristoteles.laplace.heavy_flock_wait_ms",
     ):
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise TelemetryInvariantError("invalid_int_attribute", key)
@@ -1717,10 +1765,13 @@ def evaluate_trajectory(
         total_spill_bytes += int(row.get("aristoteles_techne_spill_bytes") or 0)
         raw_flock = row.get("aristoteles_oikos_flock_wait_ms")
         heavy_flock = attrs.get("aristoteles.oikos.heavy_solver_flock_wait_ms")
+        laplace_flock = attrs.get("aristoteles.laplace.heavy_flock_wait_ms")
         if raw_flock is not None:
             flock_wait_ms += int(raw_flock)
         elif isinstance(heavy_flock, int) and not isinstance(heavy_flock, bool):
             flock_wait_ms += heavy_flock
+        elif isinstance(laplace_flock, int) and not isinstance(laplace_flock, bool):
+            flock_wait_ms += laplace_flock
         raw_violations = attrs.get("aristoteles.oikos.otlp_schema_violation_count")
         if isinstance(raw_violations, int) and not isinstance(raw_violations, bool) and raw_violations > 0:
             otlp_schema_violation_count += raw_violations

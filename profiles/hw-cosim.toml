@@ -15,6 +15,10 @@ scopes = [
     "laplace/verify_replay",
     "laplace/load_bundle",
     "laplace/export_replay_receipt",
+    "laplace/inspect_slice",
+    "laplace/probe_fault_schedule",
+    "laplace/replay_bundle",
+    "laplace/run_hw_cosim",
     "basanos-mcp/run_dynamic_and_oracles",
     "logos/check_contract_drift",
 ]
@@ -32,6 +36,10 @@ hw_cosim = [
     "laplace/verify_replay",
     "laplace/load_bundle",
     "laplace/export_replay_receipt",
+    "laplace/inspect_slice",
+    "laplace/probe_fault_schedule",
+    "laplace/replay_bundle",
+    "laplace/run_hw_cosim",
     "basanos-mcp/run_dynamic_and_oracles",
     "logos/check_contract_drift",
 ]

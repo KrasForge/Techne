@@ -35,6 +35,8 @@ from techne.harness.telemetry import (
     VALID_BASANOS_LEDGER_STATUSES,
     VALID_CHORA_LANES,
     VALID_CHORA_STATUSES,
+    VALID_LAPLACE_LANES,
+    VALID_LAPLACE_OUTCOMES,
     VALID_LOGOS_LANES,
     VALID_LOGOS_PLANES,
     VALID_LOGOS_VERDICTS,
@@ -195,7 +197,7 @@ def _chora_attributes(
     payload: Any = None,
 ) -> dict[str, Any]:
     """Emit ADR-0017 zero-content ``aristoteles.chora.*`` and ``aristoteles.oikos.flock_wait_ms`` tags."""
-    if not isinstance(payload, dict) or server == "logos":
+    if not isinstance(payload, dict) or server in ("logos", "laplace"):
         return {}
     if server != "chora" and not any(
         k in payload for k in ("chora_lane", "flock_wait_ms", "trajectories_executed")
@@ -230,7 +232,7 @@ def _logos_attributes(
     payload: Any = None,
 ) -> dict[str, Any]:
     """Emit ADR-0021 zero-content ``aristoteles.logos.*`` and ``heavy_solver_flock_wait_ms`` tags."""
-    if not isinstance(payload, dict):
+    if not isinstance(payload, dict) or server == "laplace":
         return {}
     if server != "logos" and not any(
         k in payload for k in ("logos_lane", "logos_plane", "logos_verdict", "heavy_flock_wait_ms")
@@ -261,6 +263,59 @@ def _logos_attributes(
     return attrs
 
 
+def _normalize_hex64(value: Any) -> str | None:
+    if not isinstance(value, str):
+        return None
+    raw = value[7:] if value.startswith("sha256:") else value
+    if len(raw) == 64 and all(c in "0123456789abcdef" for c in raw):
+        return raw
+    return None
+
+
+def _laplace_attributes(
+    server: str,
+    *,
+    payload: Any = None,
+) -> dict[str, Any]:
+    """Emit ADR-0022 zero-content ``aristoteles.laplace.*`` tags (never raw guest memory/stack/code)."""
+    if not isinstance(payload, dict) or server in ("logos", "chora"):
+        return {}
+    if server != "laplace" and not any(
+        k in payload for k in ("laplace_lane", "laplace_outcome", "epochs_diverged", "schedule_sha256", "canary_double_run")
+    ):
+        return {}
+    attrs: dict[str, Any] = {}
+    lane = payload.get("laplace_lane") or payload.get("lane")
+    if isinstance(lane, str) and lane in VALID_LAPLACE_LANES:
+        attrs["aristoteles.laplace.lane"] = lane
+    slice_name = payload.get("slice_name")
+    if isinstance(slice_name, str) and slice_name in VALID_OIKOS_SLICES:
+        attrs["aristoteles.laplace.slice_name"] = slice_name
+        attrs["aristoteles.oikos.slice_name"] = slice_name
+    outcome = payload.get("laplace_outcome") or payload.get("outcome") or payload.get("status")
+    if isinstance(outcome, str) and outcome in VALID_LAPLACE_OUTCOMES:
+        attrs["aristoteles.laplace.outcome"] = outcome
+    epochs = payload.get("epochs_diverged")
+    if epochs is None and isinstance(payload.get("canary_double_run"), dict):
+        epochs = payload["canary_double_run"].get("epochs_diverged")
+    if not isinstance(epochs, bool) and isinstance(epochs, int) and epochs >= 0:
+        attrs["aristoteles.laplace.epochs_diverged"] = epochs
+    flock_wait = payload.get("heavy_flock_wait_ms")
+    if flock_wait is None:
+        flock_wait = payload.get("heavy_solver_flock_wait_ms")
+    if not isinstance(flock_wait, bool) and isinstance(flock_wait, int) and flock_wait >= 0:
+        attrs["aristoteles.laplace.heavy_flock_wait_ms"] = flock_wait
+        attrs["aristoteles.oikos.heavy_solver_flock_wait_ms"] = flock_wait
+    for src_key, attr_key in (
+        ("target_sha256", "aristoteles.laplace.target_sha256"),
+        ("schedule_sha256", "aristoteles.laplace.schedule_sha256"),
+    ):
+        digest = _normalize_hex64(payload.get(src_key))
+        if digest is not None:
+            attrs[attr_key] = digest
+    return attrs
+
+
 def _call_extra_attributes(
     server: str,
     tool: str,
@@ -276,6 +331,7 @@ def _call_extra_attributes(
     attrs.update(_oikos_attributes(server, payload=payload))
     attrs.update(_chora_attributes(server, payload=payload))
     attrs.update(_logos_attributes(server, payload=payload))
+    attrs.update(_laplace_attributes(server, payload=payload))
     return attrs or None
 
 

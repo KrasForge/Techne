@@ -14,6 +14,8 @@ scopes = [
     "laplace/inspect_backtrace",
     "laplace/summarize_syscalls",
     "laplace/load_bundle",
+    "laplace/inspect_slice",
+    "laplace/replay_bundle",
     "modulo/post_inbox_card",
 ]
 
@@ -29,6 +31,8 @@ ops_triage = [
     "laplace/inspect_backtrace",
     "laplace/summarize_syscalls",
     "laplace/load_bundle",
+    "laplace/inspect_slice",
+    "laplace/replay_bundle",
     "modulo/post_inbox_card",
 ]
 
