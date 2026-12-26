@@ -369,12 +369,12 @@ def test_reference_configs_match_adr_0018_and_adr_0019_verbatim() -> None:
             "daily_review_budget_minutes": 20,
             "max_concurrent_deep_work_epics": 2,
             "enable_plugins": [
-                "inbox.cross_domain",
-                "life.planner",
-                "life.journal",
-                "life.ledger",
+                "inbox.unified_triage_queue",
+                "execution.clingo_cycle_planner",
+                "notes.daily_journal",
+                "finance.double_entry_ledger",
+                "knowledge.spaced_repetition",
                 "knowledge.chora_graph_explorer",
-                "knowledge.spaced_review",
             ],
         },
     }

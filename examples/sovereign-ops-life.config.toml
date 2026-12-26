@@ -19,4 +19,11 @@ chora_csr_projector_endpoint = "http://127.0.0.1:8200/choravp1"
 [modulo_life_os]
 daily_review_budget_minutes = 20
 max_concurrent_deep_work_epics = 2
-enable_plugins = ["inbox.cross_domain", "life.planner", "life.journal", "life.ledger", "knowledge.chora_graph_explorer", "knowledge.spaced_review"]
+enable_plugins = [
+  "inbox.unified_triage_queue",
+  "execution.clingo_cycle_planner",
+  "notes.daily_journal",
+  "finance.double_entry_ledger",
+  "knowledge.spaced_repetition",
+  "knowledge.chora_graph_explorer",
+]
