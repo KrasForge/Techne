@@ -17,7 +17,8 @@ TOOLS = {
     "laplace": "where watch_last_write reverse_step resume open_program verify_replay load_bundle run_dst_scenario "
                "inspect_backtrace export_replay_receipt summarize_syscalls",
     "logos": "run_z3_check run_model_check run_lean_proof read_result check_contract_drift lower_counterexample "
-             "verify_datalog_equivalence solve_cutset_or_frontier",
+             "verify_datalog_equivalence solve_cutset_or_frontier "
+             "check_arch check_lean verify_spec optimize_highs plan_clingo emit_glossa",
     "morphe": "build_parametric_cad check_assembly_interference verify_and_pack_fabrication audit_bom check_alternates "
               "run_eda_checks rtl_hierarchy_and_ports timing_critical_cone_slice waveform_counterexample_slice "
               "drc_lvs_cluster_diagnose lower_systemrdl run_rtl_synth run_place_route run_fpga_bitstream",

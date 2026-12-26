@@ -9,6 +9,8 @@ first_phase = "check"
 scopes = [
     "logos/run_z3_check", "logos/run_model_check", "logos/run_lean_proof",
     "logos/check_contract_drift", "logos/lower_counterexample", "logos/read_result",
+    "logos/check_arch", "logos/check_lean", "logos/verify_spec",
+    "logos/optimize_highs", "logos/plan_clingo", "logos/emit_glossa",
     "laplace/load_bundle",
 ]
 
@@ -20,9 +22,11 @@ sha256 = "67b4dc5ca23bdd1492deaadd3480acaab06672a5510833290549f034369c11d0"
 check = [
     "logos/run_z3_check", "logos/run_model_check", "logos/run_lean_proof",
     "logos/check_contract_drift", "logos/read_result",
+    "logos/check_arch", "logos/check_lean", "logos/verify_spec",
+    "logos/optimize_highs", "logos/plan_clingo", "logos/emit_glossa",
 ]
 lower = [
-    "logos/lower_counterexample", "logos/read_result", "laplace/load_bundle",
+    "logos/lower_counterexample", "logos/emit_glossa", "logos/read_result", "laplace/load_bundle",
 ]
 
 [limits]

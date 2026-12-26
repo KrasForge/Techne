@@ -153,9 +153,35 @@ VALID_CHORA_STATUSES: frozenset[str] = frozenset({
     "provenance_rejected",
     "budget_exceeded",
 })
+VALID_LOGOS_LANES: frozenset[str] = frozenset({
+    "fast",
+    "heavy",
+})
+VALID_LOGOS_PLANES: frozenset[str] = frozenset({
+    "datalog",
+    "opt_asp",
+    "smt_rtl",
+    "temporal_itp",
+    "glossa",
+})
+VALID_LOGOS_VERDICTS: frozenset[str] = frozenset({
+    "PASS",
+    "VIOLATION",
+    "PROVEN_UNBOUNDED",
+    "VERIFIED_BOUNDED",
+    "OPTIMAL_SAT",
+    "REFUTED",
+    "UNSAT",
+    "VACUOUS_SPEC_ERROR",
+    "UNSOUND_AXIOM_ERROR",
+    "UNKNOWN_OR_TIMEOUT",
+})
 VERIFICATION_TOOLS: frozenset[str] = frozenset({
     "noesis/verify",
     "logos/check",
+    "logos/check_arch",
+    "logos/check_lean",
+    "logos/verify_spec",
     "laplace/replay",
 })
 ABSTAIN_MARKERS: frozenset[str] = frozenset({
@@ -204,6 +230,11 @@ FORBIDDEN_CONTENT_KEYS: frozenset[str] = frozenset({
     "aristoteles.chora.raw_trajectory",
     "aristoteles.chora.raw_csr_payload",
     "aristoteles.chora.trajectory_table",
+    "aristoteles.logos.raw_spec",
+    "aristoteles.logos.raw_proof",
+    "aristoteles.logos.raw_source",
+    "aristoteles.logos.raw_facts",
+    "aristoteles.logos.raw_witness",
 })
 
 CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
@@ -258,6 +289,11 @@ CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
     "aristoteles.chora.trajectories",
     "aristoteles.chora.model_sha256",
     "aristoteles.chora.output_sha256",
+    "aristoteles.logos.lane",
+    "aristoteles.logos.verdict",
+    "aristoteles.logos.plane",
+    "aristoteles.logos.input_sha256",
+    "aristoteles.logos.output_sha256",
     "mcp.method.name",
     "mcp.tool.outcome",
 })
@@ -361,6 +397,18 @@ def validate_attribute(key: str, value: Any) -> Any:
         if not isinstance(value, str) or value not in VALID_CHORA_STATUSES:
             raise TelemetryInvariantError("invalid_chora_status", repr(value))
         return value
+    if key == "aristoteles.logos.lane":
+        if not isinstance(value, str) or value not in VALID_LOGOS_LANES:
+            raise TelemetryInvariantError("invalid_logos_lane", repr(value))
+        return value
+    if key == "aristoteles.logos.plane":
+        if not isinstance(value, str) or value not in VALID_LOGOS_PLANES:
+            raise TelemetryInvariantError("invalid_logos_plane", repr(value))
+        return value
+    if key == "aristoteles.logos.verdict":
+        if not isinstance(value, str) or value not in VALID_LOGOS_VERDICTS:
+            raise TelemetryInvariantError("invalid_logos_verdict", repr(value))
+        return value
     if key in (
         "aristoteles.artifact.sha256",
         "aristoteles.tool.arguments_sha256",
@@ -368,6 +416,8 @@ def validate_attribute(key: str, value: Any) -> Any:
         "aristoteles.techne.completion_sha256",
         "aristoteles.chora.model_sha256",
         "aristoteles.chora.output_sha256",
+        "aristoteles.logos.input_sha256",
+        "aristoteles.logos.output_sha256",
     ):
         if not isinstance(value, str) or not _HEX64_RE.fullmatch(value):
             raise TelemetryInvariantError("obs_inv_01_invalid_sha256_digest", key)
