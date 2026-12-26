@@ -15,7 +15,8 @@ TOOLS = {
     "metron": "list_assets_and_lineage get_contract_and_schema query_published_vintage promote_staged_snapshot "
               "execute_backfill plan_backfill validate_packs run_wap_sabotage poll_sensors run_ledger_audit",
     "laplace": "where watch_last_write reverse_step resume open_program verify_replay load_bundle run_dst_scenario "
-               "inspect_backtrace export_replay_receipt summarize_syscalls",
+               "inspect_backtrace export_replay_receipt summarize_syscalls "
+               "inspect_slice probe_fault_schedule replay_bundle run_hw_cosim",
     "logos": "run_z3_check run_model_check run_lean_proof read_result check_contract_drift lower_counterexample "
              "verify_datalog_equivalence solve_cutset_or_frontier "
              "check_arch check_lean verify_spec optimize_highs plan_clingo emit_glossa",

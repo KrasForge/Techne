@@ -10,6 +10,7 @@ scopes = [
     "laplace/rewind_to", "laplace/reverse_step", "laplace/step_forward", "laplace/reverse_stepi", "laplace/stepi",
     "laplace/continue_reverse", "laplace/inspect_backtrace", "laplace/evaluate", "laplace/read_memory",
     "laplace/get_registers", "laplace/watch_last_write", "laplace/verify_replay", "laplace/export_replay_receipt",
+    "laplace/inspect_slice", "laplace/probe_fault_schedule", "laplace/replay_bundle",
 ]
 
 [playbook]

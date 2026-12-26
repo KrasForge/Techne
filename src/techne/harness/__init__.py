@@ -1,6 +1,7 @@
 """Techne harness observability, W3C trace propagation, trajectory evaluation (ADR-0014),
-native Chora C++17 simulation exports (ADR-0017 / TECHNE-130), and spill-safe Logos MCP
-adapter exports (ADR-0021 / LOGOS-237)."""
+native Chora C++17 simulation exports (ADR-0017 / TECHNE-130), spill-safe Logos MCP
+adapter exports (ADR-0021 / LOGOS-237), and spill-safe Laplace MCP adapter exports
+(ADR-0022 / LAPLACE-312)."""
 
 from __future__ import annotations
 
@@ -15,6 +16,8 @@ from techne.harness.telemetry import (
     VALID_CHORA_LANES,
     VALID_CHORA_STATUSES,
     VALID_CUSTODY_CLASSES,
+    VALID_LAPLACE_LANES,
+    VALID_LAPLACE_OUTCOMES,
     VALID_LOGOS_LANES,
     VALID_LOGOS_PLANES,
     VALID_LOGOS_VERDICTS,
@@ -46,6 +49,20 @@ from techne.harness.telemetry import (
 )
 
 if TYPE_CHECKING:
+    from techne.harness.laplace import (
+        DEFAULT_LAPLACE_ENDPOINT,
+        LAPLACE_RECEIPT_SCHEMA,
+        LAPLACE_SCHEDULE_SCHEMA,
+        LAPLACE_SLICE_SCHEMA,
+        LAPLACE_TOOL_REGISTRY,
+        LAPLACE_TOOL_SCHEMAS,
+        LAPLACE_TRANSCRIPT_SCHEMA,
+        LaplaceMcpAdapter,
+        build_laplace_mcp_server,
+        classify_laplace_lane,
+        contain_laplace_output,
+        sanitize_untrusted_target_code,
+    )
     from techne.harness.logos import (
         DEFAULT_LOGOS_ENDPOINT,
         LOGOS_ARCH_VERDICT_SCHEMA,
@@ -87,13 +104,35 @@ _LOGOS_EXPORTS: frozenset[str] = frozenset({
     "build_logos_mcp_server",
 })
 
+_LAPLACE_EXPORTS: frozenset[str] = frozenset({
+    "DEFAULT_LAPLACE_ENDPOINT",
+    "LAPLACE_RECEIPT_SCHEMA",
+    "LAPLACE_SCHEDULE_SCHEMA",
+    "LAPLACE_SLICE_SCHEMA",
+    "LAPLACE_TOOL_REGISTRY",
+    "LAPLACE_TOOL_SCHEMAS",
+    "LAPLACE_TRANSCRIPT_SCHEMA",
+    "LaplaceMcpAdapter",
+    "build_laplace_mcp_server",
+    "classify_laplace_lane",
+    "contain_laplace_output",
+    "sanitize_untrusted_target_code",
+})
+
 __all__ = [
     "CANONICAL_ATTRIBUTE_KEYS",
     "CHORA_TOOL_REGISTRY",
     "CHORA_TOOL_SCHEMAS",
     "DEFAULT_CHORA_ENDPOINT",
+    "DEFAULT_LAPLACE_ENDPOINT",
     "DEFAULT_LOGOS_ENDPOINT",
     "FORBIDDEN_CONTENT_KEYS",
+    "LAPLACE_RECEIPT_SCHEMA",
+    "LAPLACE_SCHEDULE_SCHEMA",
+    "LAPLACE_SLICE_SCHEMA",
+    "LAPLACE_TOOL_REGISTRY",
+    "LAPLACE_TOOL_SCHEMAS",
+    "LAPLACE_TRANSCRIPT_SCHEMA",
     "LOGOS_ARCH_VERDICT_SCHEMA",
     "LOGOS_ENVELOPE_SCHEMA",
     "LOGOS_RECEIPT_SCHEMA",
@@ -107,6 +146,8 @@ __all__ = [
     "VALID_CHORA_LANES",
     "VALID_CHORA_STATUSES",
     "VALID_CUSTODY_CLASSES",
+    "VALID_LAPLACE_LANES",
+    "VALID_LAPLACE_OUTCOMES",
     "VALID_LOGOS_LANES",
     "VALID_LOGOS_PLANES",
     "VALID_LOGOS_VERDICTS",
@@ -119,6 +160,7 @@ __all__ = [
     "VALID_OIKOS_SLICES",
     "VERIFICATION_TOOLS",
     "ChoraSimAdapter",
+    "LaplaceMcpAdapter",
     "LogosMcpAdapter",
     "TelemetryInvariantError",
     "TelemetryRecorder",
@@ -126,14 +168,18 @@ __all__ = [
     "TrajectoryScorecard",
     "W3CTraceContext",
     "build_chora_mcp_server",
+    "build_laplace_mcp_server",
     "build_logos_mcp_server",
+    "classify_laplace_lane",
     "classify_mcp_outcome",
+    "contain_laplace_output",
     "current_trace_context",
     "evaluate_trajectory",
     "extract_mcp_meta",
     "inject_mcp_meta",
     "is_restricted_custody",
     "read_traces_parquet",
+    "sanitize_untrusted_target_code",
     "scrub_span_attributes",
     "sha256_hex",
     "trace_context_scope",
@@ -151,4 +197,8 @@ def __getattr__(name: str) -> Any:
         from techne.harness import logos as _logos
 
         return getattr(_logos, name)
+    if name in _LAPLACE_EXPORTS:
+        from techne.harness import laplace as _laplace
+
+        return getattr(_laplace, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
