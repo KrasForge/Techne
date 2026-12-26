@@ -191,6 +191,11 @@ VALID_LAPLACE_OUTCOMES: frozenset[str] = frozenset({
     "UNINITIALIZED_HW_STATE_LEAK",
     "UNKNOWN_OR_TIMEOUT",
 })
+VALID_CIRCUIT_BREAKER_REASONS: frozenset[str] = frozenset({
+    "compile_fail_spiral",
+    "cpg_slice_cursor_loop",
+    "invariant_repair_blind_retry",
+})
 VERIFICATION_TOOLS: frozenset[str] = frozenset({
     "noesis/verify",
     "logos/check",
@@ -283,6 +288,9 @@ CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
     "aristoteles.techne.output_bytes",
     "aristoteles.techne.prompt_sha256",
     "aristoteles.techne.completion_sha256",
+    "aristoteles.techne.circuit_breaker_tripped",
+    "aristoteles.techne.circuit_breaker_reason_code",
+    "aristoteles.techne.circuit_breaker_streak_count",
     "aristoteles.oikos.flock_wait_ms",
     "aristoteles.oikos.heavy_solver_flock_wait_ms",
     "aristoteles.oikos.slice_name",
@@ -476,9 +484,13 @@ def validate_attribute(key: str, value: Any) -> Any:
         if isinstance(value, (list, tuple)) and all(isinstance(v, str) for v in value):
             return list(value)
         raise TelemetryInvariantError("invalid_finish_reasons", repr(value))
-    if key == "aristoteles.techne.prefix_cache_hit":
+    if key == "aristoteles.techne.circuit_breaker_reason_code":
+        if not isinstance(value, str) or value not in VALID_CIRCUIT_BREAKER_REASONS:
+            raise TelemetryInvariantError("invalid_circuit_breaker_reason_code", repr(value))
+        return value
+    if key in ("aristoteles.techne.prefix_cache_hit", "aristoteles.techne.circuit_breaker_tripped"):
         if not isinstance(value, bool):
-            raise TelemetryInvariantError("invalid_prefix_cache_hit", repr(value))
+            raise TelemetryInvariantError("invalid_bool_attribute", repr(value))
         return value
     if key in (
         "gen_ai.usage.input_tokens",
@@ -489,6 +501,7 @@ def validate_attribute(key: str, value: Any) -> Any:
         "aristoteles.techne.turn",
         "aristoteles.techne.input_bytes",
         "aristoteles.techne.output_bytes",
+        "aristoteles.techne.circuit_breaker_streak_count",
         "aristoteles.oikos.flock_wait_ms",
         "aristoteles.oikos.heavy_solver_flock_wait_ms",
         "aristoteles.oikos.otlp_schema_violation_count",
@@ -1569,6 +1582,42 @@ class TelemetryRecorder:
         self.last_mcp_span = span
         return span
 
+    def record_circuit_breaker_anomaly(
+        self,
+        *,
+        reason_code: str,
+        streak_count: int,
+        turn: int | None = None,
+        phase: str | None = None,
+        event_digest_sha256: str | None = None,
+        custody_class: str | None = None,
+        parent: W3CTraceContext | None = None,
+    ) -> TelemetrySpan:
+        """Record a zero-content ADR-0014 trajectory circuit-breaker anomaly span."""
+        attrs: dict[str, Any] = {
+            "aristoteles.techne.circuit_breaker_tripped": True,
+            "aristoteles.techne.circuit_breaker_reason_code": reason_code,
+            "aristoteles.techne.circuit_breaker_streak_count": int(streak_count),
+        }
+        if turn is not None:
+            attrs["aristoteles.techne.turn"] = int(turn)
+        if phase is not None:
+            attrs["aristoteles.techne.phase"] = phase
+        if event_digest_sha256 is not None:
+            attrs["aristoteles.artifact.sha256"] = event_digest_sha256
+        span = self.start_span(
+            "aristoteles.techne.trajectory_anomaly",
+            kind="INTERNAL",
+            parent=parent,
+            attributes=attrs,
+            custody_class=custody_class,
+        )
+        span.status = "ERROR"
+        span.status_message = reason_code
+        span.finish()
+        self.spans.append(span)
+        return span
+
     def export_otlp(self) -> int:
         """Forward only non-restricted spans to ``OTEL_EXPORTER_OTLP_ENDPOINT`` (OBS-INV-02)."""
         pending = [s for s in self.spans if s.context.span_id not in self._exported_ids]
@@ -1659,6 +1708,7 @@ class TrajectoryScorecard:
     gate_failures: tuple[str, ...]
     verdict: str
     otlp_schema_violation_count: int = 0
+    circuit_breaker_trips: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -1678,6 +1728,7 @@ class TrajectoryScorecard:
             "scrubber_redactions": self.scrubber_redactions,
             "total_spill_bytes": self.total_spill_bytes,
             "otlp_schema_violation_count": self.otlp_schema_violation_count,
+            "circuit_breaker_trips": self.circuit_breaker_trips,
             "verification_present": self.verification_present,
             "synthesis_present": self.synthesis_present,
             "gate_failures": list(self.gate_failures),
@@ -1719,6 +1770,7 @@ def evaluate_trajectory(
     total_spill_bytes = 0
     flock_wait_ms = 0
     otlp_schema_violation_count = 0
+    circuit_breaker_trips = 0
     start_ns_min: int | None = None
     end_ns_max: int | None = None
     schema_ok = True
@@ -1775,6 +1827,8 @@ def evaluate_trajectory(
         raw_violations = attrs.get("aristoteles.oikos.otlp_schema_violation_count")
         if isinstance(raw_violations, int) and not isinstance(raw_violations, bool) and raw_violations > 0:
             otlp_schema_violation_count += raw_violations
+        if attrs.get("aristoteles.techne.circuit_breaker_tripped") is True:
+            circuit_breaker_trips += 1
         if isinstance(attrs.get("aristoteles.techne.cost_usd"), (int, float)):
             total_cost_usd += float(attrs["aristoteles.techne.cost_usd"])
 
@@ -1851,6 +1905,8 @@ def evaluate_trajectory(
         failures.append("scrubber_redaction_alert")
     if otlp_schema_violation_count > 0:
         failures.append("otlp_schema_violation")
+    if circuit_breaker_trips > 0:
+        failures.append("circuit_breaker_tripped")
     if not schema_ok:
         failures.append("schema_conformance")
 
@@ -1875,4 +1931,5 @@ def evaluate_trajectory(
         gate_failures=tuple(failures),
         verdict="PASS" if not failures else "FAIL",
         otlp_schema_violation_count=otlp_schema_violation_count,
+        circuit_breaker_trips=circuit_breaker_trips,
     )
