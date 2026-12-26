@@ -35,6 +35,9 @@ from techne.harness.telemetry import (
     VALID_BASANOS_LEDGER_STATUSES,
     VALID_CHORA_LANES,
     VALID_CHORA_STATUSES,
+    VALID_LOGOS_LANES,
+    VALID_LOGOS_PLANES,
+    VALID_LOGOS_VERDICTS,
     VALID_MEV_ARCHETYPES,
     VALID_MEV_GATE_STATUSES,
     VALID_MEV_STAGES,
@@ -192,10 +195,10 @@ def _chora_attributes(
     payload: Any = None,
 ) -> dict[str, Any]:
     """Emit ADR-0017 zero-content ``aristoteles.chora.*`` and ``aristoteles.oikos.flock_wait_ms`` tags."""
-    if not isinstance(payload, dict):
+    if not isinstance(payload, dict) or server == "logos":
         return {}
     if server != "chora" and not any(
-        k in payload for k in ("chora_lane", "lane", "flock_wait_ms", "trajectories_executed")
+        k in payload for k in ("chora_lane", "flock_wait_ms", "trajectories_executed")
     ):
         return {}
     attrs: dict[str, Any] = {}
@@ -221,6 +224,43 @@ def _chora_attributes(
     return attrs
 
 
+def _logos_attributes(
+    server: str,
+    *,
+    payload: Any = None,
+) -> dict[str, Any]:
+    """Emit ADR-0021 zero-content ``aristoteles.logos.*`` and ``heavy_solver_flock_wait_ms`` tags."""
+    if not isinstance(payload, dict):
+        return {}
+    if server != "logos" and not any(
+        k in payload for k in ("logos_lane", "logos_plane", "logos_verdict", "heavy_flock_wait_ms")
+    ):
+        return {}
+    attrs: dict[str, Any] = {}
+    lane = payload.get("logos_lane") or payload.get("lane")
+    if isinstance(lane, str) and lane in VALID_LOGOS_LANES:
+        attrs["aristoteles.logos.lane"] = lane
+    plane = payload.get("logos_plane") or payload.get("plane")
+    if isinstance(plane, str) and plane in VALID_LOGOS_PLANES:
+        attrs["aristoteles.logos.plane"] = plane
+    verdict = payload.get("logos_verdict") or payload.get("verdict") or payload.get("status")
+    if isinstance(verdict, str) and verdict in VALID_LOGOS_VERDICTS:
+        attrs["aristoteles.logos.verdict"] = verdict
+    flock_wait = payload.get("heavy_solver_flock_wait_ms")
+    if flock_wait is None:
+        flock_wait = payload.get("heavy_flock_wait_ms")
+    if not isinstance(flock_wait, bool) and isinstance(flock_wait, int) and flock_wait >= 0:
+        attrs["aristoteles.oikos.heavy_solver_flock_wait_ms"] = flock_wait
+    for src_key, attr_key in (
+        ("input_sha256", "aristoteles.logos.input_sha256"),
+        ("output_sha256", "aristoteles.logos.output_sha256"),
+    ):
+        digest = payload.get(src_key)
+        if isinstance(digest, str) and len(digest) == 64 and all(c in "0123456789abcdef" for c in digest):
+            attrs[attr_key] = digest
+    return attrs
+
+
 def _call_extra_attributes(
     server: str,
     tool: str,
@@ -235,6 +275,7 @@ def _call_extra_attributes(
     attrs.update(_morphe_attributes(server, phase=phase, payload=payload))
     attrs.update(_oikos_attributes(server, payload=payload))
     attrs.update(_chora_attributes(server, payload=payload))
+    attrs.update(_logos_attributes(server, payload=payload))
     return attrs or None
 
 
