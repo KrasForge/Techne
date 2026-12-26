@@ -15,6 +15,7 @@ from techne.harness.telemetry import (
     TELEMETRY_SCHEMA_VERSION,
     VALID_CHORA_LANES,
     VALID_CHORA_STATUSES,
+    VALID_CIRCUIT_BREAKER_REASONS,
     VALID_CUSTODY_CLASSES,
     VALID_LAPLACE_LANES,
     VALID_LAPLACE_OUTCOMES,
@@ -49,6 +50,25 @@ from techne.harness.telemetry import (
 )
 
 if TYPE_CHECKING:
+    from techne.harness.benchmark_25 import (
+        BENCHMARK_25_CASES,
+        BENCHMARK_25_SCHEMA,
+        REQUIRED_LANGUAGES,
+        Benchmark25Report,
+        BenchmarkCaseResult,
+        BenchmarkCaseSpec,
+        run_benchmark_25,
+    )
+    from techne.harness.circuit_breaker import (
+        ANOMALY_SCHEMA,
+        REASON_COMPILE_FAIL_SPIRAL,
+        REASON_CPG_SLICE_CURSOR_LOOP,
+        REASON_INVARIANT_REPAIR_BLIND_RETRY,
+        CircuitBreakerTrippedError,
+        TrajectoryAnomalyRecord,
+        TrajectoryCircuitBreaker,
+        evaluate_trajectory_circuit_breakers,
+    )
     from techne.harness.laplace import (
         DEFAULT_LAPLACE_ENDPOINT,
         LAPLACE_RECEIPT_SCHEMA,
@@ -119,7 +139,31 @@ _LAPLACE_EXPORTS: frozenset[str] = frozenset({
     "sanitize_untrusted_target_code",
 })
 
+_CIRCUIT_BREAKER_EXPORTS: frozenset[str] = frozenset({
+    "ANOMALY_SCHEMA",
+    "REASON_COMPILE_FAIL_SPIRAL",
+    "REASON_CPG_SLICE_CURSOR_LOOP",
+    "REASON_INVARIANT_REPAIR_BLIND_RETRY",
+    "CircuitBreakerTrippedError",
+    "TrajectoryAnomalyRecord",
+    "TrajectoryCircuitBreaker",
+    "evaluate_trajectory_circuit_breakers",
+})
+
+_BENCHMARK_25_EXPORTS: frozenset[str] = frozenset({
+    "BENCHMARK_25_CASES",
+    "BENCHMARK_25_SCHEMA",
+    "REQUIRED_LANGUAGES",
+    "Benchmark25Report",
+    "BenchmarkCaseResult",
+    "BenchmarkCaseSpec",
+    "run_benchmark_25",
+})
+
 __all__ = [
+    "ANOMALY_SCHEMA",
+    "BENCHMARK_25_CASES",
+    "BENCHMARK_25_SCHEMA",
     "CANONICAL_ATTRIBUTE_KEYS",
     "CHORA_TOOL_REGISTRY",
     "CHORA_TOOL_SCHEMAS",
@@ -139,12 +183,17 @@ __all__ = [
     "LOGOS_TOOL_REGISTRY",
     "LOGOS_TOOL_SCHEMAS",
     "LOGOS_WITNESS_SCHEMA",
+    "REASON_COMPILE_FAIL_SPIRAL",
+    "REASON_CPG_SLICE_CURSOR_LOOP",
+    "REASON_INVARIANT_REPAIR_BLIND_RETRY",
+    "REQUIRED_LANGUAGES",
     "RESTRICTED_CUSTODY_CLASSES",
     "SCORECARD_SCHEMA",
     "STANDARD_LEAN_AXIOMS",
     "TELEMETRY_SCHEMA_VERSION",
     "VALID_CHORA_LANES",
     "VALID_CHORA_STATUSES",
+    "VALID_CIRCUIT_BREAKER_REASONS",
     "VALID_CUSTODY_CLASSES",
     "VALID_LAPLACE_LANES",
     "VALID_LAPLACE_OUTCOMES",
@@ -159,12 +208,18 @@ __all__ = [
     "VALID_MORPHE_STAGES",
     "VALID_OIKOS_SLICES",
     "VERIFICATION_TOOLS",
+    "Benchmark25Report",
+    "BenchmarkCaseResult",
+    "BenchmarkCaseSpec",
     "ChoraSimAdapter",
+    "CircuitBreakerTrippedError",
     "LaplaceMcpAdapter",
     "LogosMcpAdapter",
     "TelemetryInvariantError",
     "TelemetryRecorder",
     "TelemetrySpan",
+    "TrajectoryAnomalyRecord",
+    "TrajectoryCircuitBreaker",
     "TrajectoryScorecard",
     "W3CTraceContext",
     "build_chora_mcp_server",
@@ -175,10 +230,12 @@ __all__ = [
     "contain_laplace_output",
     "current_trace_context",
     "evaluate_trajectory",
+    "evaluate_trajectory_circuit_breakers",
     "extract_mcp_meta",
     "inject_mcp_meta",
     "is_restricted_custody",
     "read_traces_parquet",
+    "run_benchmark_25",
     "sanitize_untrusted_target_code",
     "scrub_span_attributes",
     "sha256_hex",
@@ -201,4 +258,12 @@ def __getattr__(name: str) -> Any:
         from techne.harness import laplace as _laplace
 
         return getattr(_laplace, name)
+    if name in _CIRCUIT_BREAKER_EXPORTS:
+        from techne.harness import circuit_breaker as _cb
+
+        return getattr(_cb, name)
+    if name in _BENCHMARK_25_EXPORTS:
+        from techne.harness import benchmark_25 as _b25
+
+        return getattr(_b25, name)
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

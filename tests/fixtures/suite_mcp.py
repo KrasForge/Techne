@@ -11,7 +11,7 @@ NAME, LOG = sys.argv[1], sys.argv[2]
 TOOLS = {
     "noesis": "route_intake_mode preflight_intake_mode start_intake_mode command_intake_mode "
               "search documents claims coverage inspect_source ask add watch verify export "
-              "datasheet_pin_errata_crosswalk",
+              "datasheet_pin_errata_crosswalk lookup_pinned_api",
     "metron": "list_assets_and_lineage get_contract_and_schema query_published_vintage promote_staged_snapshot "
               "execute_backfill plan_backfill validate_packs run_wap_sabotage poll_sensors run_ledger_audit",
     "laplace": "where watch_last_write reverse_step resume open_program verify_replay load_bundle run_dst_scenario "
@@ -53,6 +53,7 @@ TOOLS = {
               "list_inbox_queue sign_inbox_receipt life_vault_query life_review_queue enclave_purge_order",
     "oikos": "oikos_slice_pressure_lens otlp_trajectory_anomaly_slice backup_restore_manifest_lens "
              "check_tetragon_policies run_backup_restore_drill purge_enclave_store",
+    "cognitive-lsp": "symbol_outline references_and_callers type_and_trait_bounds diagnostics_delta structural_rename",
     "crash": "die"}
 mcp = FastMCP(NAME)
 

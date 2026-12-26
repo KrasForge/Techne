@@ -1,0 +1,110 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "summary",
+    "language",
+    "files",
+    "diagnostics_delta",
+    "verification",
+    "prefix_guard_verified",
+    "contract_drift",
+    "open"
+  ],
+  "properties": {
+    "schema": {
+      "const": "aristoteles.techne.swe_verified-v1"
+    },
+    "summary": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000
+    },
+    "language": {
+      "enum": [
+        "rust",
+        "cpp",
+        "c",
+        "python",
+        "typescript",
+        "solidity",
+        "systemverilog",
+        "multi"
+      ]
+    },
+    "files": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 200,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 500
+      }
+    },
+    "diagnostics_delta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "compile_ok",
+        "net_error_delta",
+        "net_warning_delta"
+      ],
+      "properties": {
+        "compile_ok": {
+          "type": "boolean"
+        },
+        "net_error_delta": {
+          "type": "integer"
+        },
+        "net_warning_delta": {
+          "type": "integer"
+        }
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "argv",
+        "exit_code"
+      ],
+      "properties": {
+        "argv": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 50,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 1000
+          }
+        },
+        "exit_code": {
+          "type": "integer"
+        }
+      }
+    },
+    "prefix_guard_verified": {
+      "type": "boolean"
+    },
+    "contract_drift": {
+      "enum": [
+        "none",
+        "detected",
+        "skipped"
+      ]
+    },
+    "open": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 50,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 4000
+      }
+    }
+  }
+}

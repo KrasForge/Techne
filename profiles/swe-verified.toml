@@ -1,0 +1,118 @@
+# Domain II Verified Software Engineering profile (`TECHNE-124`, ADR-0014 / ADR-0016).
+# Mounts the 5 sub-2 KiB Cognitive LSP tools + Basanos `cpg_slice` + Noesis `lookup_pinned_api`
+# with phase-locked tool surfaces (8-10 tools/phase) and PrefixGuard invariance (>= 0.85).
+playbook_api = "v1"
+name = "swe-verified"
+version = "1.0"
+task_class = "swe_verified"
+description = "Phase-locked verified software engineering profile mounting 5 sub-2 KiB Cognitive LSP tools, Basanos cpg_slice, and Noesis lookup_pinned_api with PrefixGuard and trajectory circuit breakers."
+first_phase = "analyze"
+scopes = [
+    "cognitive-lsp/symbol_outline",
+    "cognitive-lsp/references_and_callers",
+    "cognitive-lsp/type_and_trait_bounds",
+    "cognitive-lsp/diagnostics_delta",
+    "cognitive-lsp/structural_rename",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/macro_and_layout_expand",
+    "basanos-mcp/coverage_blocker_diagnose",
+    "noesis/lookup_pinned_api",
+    "logos/check_contract_drift",
+    "laplace/inspect_slice",
+    "modulo/post_inbox_card",
+]
+
+[playbook]
+path = "playbooks/swe-verified.md"
+sha256 = "827e87fecac6b41e866b0ce8317590f1d9d5969fc73c42f5eb69ffee9aafdd04"
+
+[phases]
+analyze = [
+    "cognitive-lsp/symbol_outline",
+    "cognitive-lsp/references_and_callers",
+    "cognitive-lsp/type_and_trait_bounds",
+    "cognitive-lsp/diagnostics_delta",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/macro_and_layout_expand",
+    "noesis/lookup_pinned_api",
+    "laplace/inspect_slice",
+]
+implement = [
+    "cognitive-lsp/symbol_outline",
+    "cognitive-lsp/references_and_callers",
+    "cognitive-lsp/type_and_trait_bounds",
+    "cognitive-lsp/diagnostics_delta",
+    "cognitive-lsp/structural_rename",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/macro_and_layout_expand",
+    "noesis/lookup_pinned_api",
+]
+verify = [
+    "cognitive-lsp/symbol_outline",
+    "cognitive-lsp/type_and_trait_bounds",
+    "cognitive-lsp/diagnostics_delta",
+    "basanos-mcp/cpg_slice",
+    "basanos-mcp/coverage_blocker_diagnose",
+    "noesis/lookup_pinned_api",
+    "logos/check_contract_drift",
+    "laplace/inspect_slice",
+    "modulo/post_inbox_card",
+]
+
+[limits]
+input_tokens = 8000000
+wall_seconds = 14400
+unproductive_turns = 6
+
+[result]
+path = "results/swe-verified.json"
+sha256 = "22de7e0962e87fa4a40794a6d80efac368308cd89d0ea059ae6ed69fc5600748"
+
+[inputs.spec]
+type = "string"
+description = "Specification, bug report, or engineering task to implement and verify"
+
+[inputs.language]
+type = "string"
+description = "Primary target language for the sandboxed Cognitive LSP multiplexer"
+required = false
+default = "multi"
+choices = ["rust", "cpp", "c", "python", "typescript", "solidity", "systemverilog", "multi"]
+
+[inputs.verify]
+type = "string"
+description = "Deterministic verification command (e.g. pytest -q, cargo test, mise run check)"
+required = false
+default = "pytest -q"
+
+[inputs.max_tool_output_bytes]
+type = "integer"
+description = "Hard inline tool-output ceiling before .praxis/artifacts spill (locked 2048)"
+required = false
+default = 2048
+choices = [2048]
+
+[inputs.prefix_guard]
+type = "boolean"
+description = "Hard PrefixGuard prompt-cache invariance enforcement (locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 400000
+cost_usd = 0.75
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 3000000
+cost_usd = 8.0
+wall_seconds = 5400
+subagents = 2
+
+[depths.campaign]
+input_tokens = 8000000
+cost_usd = 25.0
+wall_seconds = 14400
+subagents = 6
