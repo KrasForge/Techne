@@ -27,7 +27,7 @@ from praxis_harness.scrub import SecretScrubber
 
 from techne.browser_cell import lens
 from techne.browser_cell.confine import launcher
-from techne.browser_cell.drivers import driver_for
+from techne.browser_cell.drivers import driver_of
 from techne.browser_cell.policy import HostPolicy, connect_public, family_of
 from techne.browser_cell.submit_lock import DRIFT, LOCKED, PAGE_LOCK, STAGED_SCHEMA, Approval, CellError, SubmitLock, canonical
 
@@ -43,7 +43,7 @@ PII: dict[str, str] = {
     "city": r"city|location|stadt|\bort\b|wohnort|where", "country": r"country|land\b", "postal_address": r"address|adresse|anschrift",
     "linkedin_url": r"linked ?in", "github_url": r"git ?hub", "website_url": r"website|portfolio|other|url|blog",
 }
-NEXT = re.compile(r"\b(?:next|continue|weiter|nächster? schritt|save (?:and|&) continue|speichern und weiter)\b", re.I)
+NEXT = re.compile(r"\b(?:next|continue|weiter|nächste[rn]? schritt|save (?:and|&) continue|speichern und weiter)\b", re.I)
 FINAL = re.compile(r"submit|send|apply|finish|complete|absenden|senden|einreichen|abschicken|bewerben", re.I)
 #: Where sites keep files. An upload to one that is not in the driver would be lost without a word.
 STORAGE = re.compile(r"amazonaws\.com|googleapis\.com|blob\.core\.windows\.net|r2\.cloudflarestorage\.com|upload", re.I)
@@ -52,9 +52,23 @@ OPENER = re.compile(r"(?:apply|bewerben|jetzt bewerben|hier bewerben)(?: now| he
 #: Fields that say what they want, on sites that name them with a random number.
 LABELS = ((r"(?:legal |full )*name", "$pii.full_name"), (r"first name|given name|vorname", "$pii.first_name"),
           (r"last name|family name|surname|nachname", "$pii.last_name"), (r"e-?mail(?: address|-adresse)?", "$pii.email"),
-          (r"(?:mobile |cell )?(?:phone|telefon)(?: ?number|nummer)?", "$pii.phone_e164"),
+          (r"(?:vor- und nachname|vollständiger name)", "$pii.full_name"),
+          (r"(?:mobile |cell )?(?:phone|telefon|mobil|handy)(?: ?number|nummer)?", "$pii.phone_e164"),
           (r"linked ?in(?: profile| url| profile url)?", "$pii.linkedin_url"), (r"git ?hub (?:profile|url|profile url)", "$pii.github_url"),
-          (r"(?:current )?(?:location|city)|stadt|wohnort", "$pii.city"), (r"cover letter|anschreiben", "$cover_letter"))
+          (r"(?:current )?(?:location|city)|stadt|wohnort|ort", "$pii.city"),
+          (r"cover letter|anschreiben|motivationsschreiben", "$cover_letter"))
+#: The same for files.
+FILE_LABELS = ((re.compile(r"\b(?:cover letter|anschreiben|motivationsschreiben)\b", re.I), "cover"),
+               (re.compile(r"\b(?:lebenslauf|cv|resume|curriculum vitae)\b", re.I), "cv"))
+#: Buttons that hand the application to somebody else.
+ELSEWHERE = re.compile(r"\bwith\b|\bmit\b|\bvia\b", re.I)
+#: What a cookie banner calls its way out without optional cookies. It covers the form until something is chosen.
+NO_COOKIES = re.compile(r"(?:alle(?:s)? )?ablehnen|nur (?:technisch |unbedingt )?(?:notwendige|erforderliche)(?: cookies)?(?: akzeptieren| zulassen)?"
+                        r"|(?:reject|decline|deny)(?: all)?(?: cookies)?|(?:only |use |accept )*(?:strictly )?necessary(?: cookies)?(?: only)?", re.I)
+#: Stands in for a file that a page wants to see before a signature. It says nothing about anybody.
+BLANK = (b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+         b"3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n")
+FILENAMES = {"cv": "cv.pdf", "cover": "cover_letter.pdf"}
 CAPTCHA_S = 10  # some boxes solve themselves in this time
 DONE = re.compile(r"thank you|thanks for|application (?:has been |was )?(?:submitted|received|sent)|vielen dank|bewerbung (?:ist )?"
                   r"(?:wurde )?(?:eingegangen|erhalten|gesendet|übermittelt)", re.I)
@@ -140,7 +154,7 @@ class BrowserCell:
                  person: "Callable[[BrowserCell, Callable[[], bool]], Awaitable[None]] | None" = None):
         self.job, self.store = job, store
         self.policy = HostPolicy.of(job.apply_url)
-        self.driver = driver_for(family_of(urlsplit(job.apply_url).hostname or ""))
+        self.driver = driver_of(job.apply_url)
         self.lock = SubmitLock(self.policy.allows, self.driver.staging, self.driver.final, captcha=self.policy.captcha,
                                uploads=self.driver.uploads)
         self.scrubber = SecretScrubber(job.pii.values())
@@ -153,6 +167,7 @@ class BrowserCell:
         self._steps: list[list[dict[str, Any]]] = []  # the finished steps, as they were
         self._rows: list[tuple[str, Any, dict[str, Any]]] = []
         self._retries = 0
+        self._ready: list[dict[str, Any]] | None = None  # the form as it was when the site had the files
         self._directory: Path | None = None
         self._playwright: Any = None
         self._browser: Any = None
@@ -251,6 +266,16 @@ class BrowserCell:
                     raise CellError("page_unreachable", type(error).__name__) from None
                 finally:
                     self.lock.open_page(False)
+        await self._decline_cookies()
+
+    async def _decline_cookies(self) -> None:
+        for _, element, row in await self.rows():
+            if row["kind"] == "button" and NO_COOKIES.fullmatch(row["label"].strip()):
+                with suppress(Exception):  # a banner that stays is no reason to stop
+                    if await element.evaluate("(e) => { for (let n = 0; e && n < 8; n++, e = e.parentElement || e.getRootNode().host) if (/cookie/i.test(e.innerText || '')) return true; return false; }"):
+                        await element.click(timeout=3000)
+                        await self.page.wait_for_timeout(300)
+                        return
 
     async def _form(self, seconds: float = 6) -> bool:
         """Whether there is something to fill in. Many sites draw their form after the page has loaded."""
@@ -306,6 +331,8 @@ class BrowserCell:
                 key = "|".join([row["kind"], name, " ".join(sorted(_words(f"{row['group']} {row['label']}")))])[:300]
                 seen[key] = seen.get(key, 0) + 1
                 row["key"] = f"{key}|{seen[key]}"
+                if row["type"] == "tel" and len(_digits(row["value"])) <= 3:
+                    row["value"] = ""  # the code of a country, which the site has put there, is no number
                 found.append((f"f_{len(found) + 1:02d}", (await elements.get_property(str(index))).as_element(), row))
         self._rows = found
         return found
@@ -487,9 +514,8 @@ class BrowserCell:
             element, _ = next(((e, r) for _, e, r in await self.rows() if r["key"] == entry["key"]), (None, None))
             if element is None:
                 raise CellError(DRIFT, "a file field of the form is gone", 409)
-            filename = {"cv": "cv.pdf", "cover": "cover_letter.pdf"}[entry["source"]]
             try:
-                await element.set_input_files({"name": filename, "mimeType": "application/pdf",
+                await element.set_input_files({"name": FILENAMES[entry["source"]], "mimeType": "application/pdf",
                                                "buffer": self.job.files[entry["source"]]}, timeout=10000)
             except Exception as error:
                 raise CellError("not_accepted", type(error).__name__) from None
@@ -523,8 +549,11 @@ class BrowserCell:
             if row["kind"] == "button" or row["value"]:
                 continue
             source = self.driver.source(row["name"], row["id"])
+            if source is None and row["kind"] == "file":
+                source = next((s for pattern, s in FILE_LABELS if pattern.search(f"{row['label']} {row['group']}")), None)
             if source in ("cv", "cover"):
-                if row["kind"] == "file":
+                # Some pages show the field of an earlier step again. The site has that file by then.
+                if row["kind"] == "file" and row["key"] not in self._attached():
                     with suppress(CellError):
                         await self.upload(ref, source)
                 continue
@@ -541,10 +570,26 @@ class BrowserCell:
                     break
         return await self.unresolved()
 
+    def _attached(self) -> set[str]:
+        return {p["key"] for step in self.plan for p in step if p["source"] in self.job.files}
+
+    async def fill_known_steps(self) -> None:
+        """Without a model: fill in and go on while there is one plain way on. Whether a form is complete is not guessed."""
+        for _ in range(MOST_STEPS):
+            unresolved = await self.autofill()
+            buttons = [(ref, row) for ref, _, row in self._rows if row["kind"] == "button"]
+            if any(FINAL.search(row["label"]) and not ELSEWHERE.search(row["label"]) for _, row in buttons):
+                return
+            following = [ref for ref, row in buttons if self._is_next(row)]
+            if not following or unresolved:
+                return  # a person or a model has to look; what is open is in the staged application
+            if len(following) > 1 or not (await self.advance(following[0]))["advanced"]:
+                raise CellError(NEEDS_HUMAN, "the page does not go on")
+
     async def unresolved(self) -> list[str]:
         rows = [row for _, _, row in await self.rows()]
         chosen = {(row["group"], row["name"]) for row in rows if _is_option(row) and row["value"]}
-        attached = {p["key"] for p in self.plan[-1] if p["source"] in self.job.files}
+        attached = self._attached()
         open_ones = []
         for row in rows:
             if row["kind"] == "button" or not (row["required"] or row["invalid"] or re.search(r"[*✱]\s*$", row["label"])):
@@ -567,11 +612,27 @@ class BrowserCell:
             raise CellError(LOCKED, "this button is not a plain next step", 403)
         if len(self.plan) > MOST_STEPS:
             raise CellError("too_many_steps")
-        if any(p["source"] in self.job.files for p in self.plan[-1]):
-            raise CellError(NEEDS_HUMAN, "this site wants the files before its last step, so before a signature")
+        files = any(p["source"] in self.job.files for p in self.plan[-1])
         before = [r["key"] for _, _, r in await self.rows()]
         state = await self._step_state()
-        self.lock.step(urlsplit(self.page.url).hostname)
+        if files and self.lock.accepted:
+            await self._attach()
+            element = next((e for _, e, r in await self.rows() if r["key"] == row["key"]), None)
+            if element is None:
+                raise CellError(DRIFT, "the button for the next step is gone", 409)
+        if files and not self.lock.accepted:
+            # Some pages only want to see that there is a file. They see an empty one, and nothing of it leaves: unlike in
+            # any other step, this one may not save. The real file follows when a person has signed.
+            for entry in [p for p in self.plan[-1] if p["source"] in self.job.files]:
+                field = next((e for _, e, r in await self.rows() if r["key"] == entry["key"]), None)
+                if field is None:
+                    continue
+                with suppress(Exception):
+                    await field.set_input_files({"name": FILENAMES[entry["source"]], "mimeType": "application/pdf", "buffer": BLANK}, timeout=5000)
+            await self.page.wait_for_timeout(500)
+            element = next((e for _, e, r in await self.rows() if r["key"] == row["key"]), element)
+        else:
+            self.lock.step(urlsplit(self.page.url).hostname)
         try:
             await element.evaluate("() => { window.__cellOpen = true; }")
             await element.click(timeout=5000)
@@ -586,6 +647,8 @@ class BrowserCell:
                     await frame.evaluate("() => { window.__cellOpen = false; }")
         rows = [r for _, _, r in await self.rows()]
         if [r["key"] for r in rows] == before:
+            if files and not self.lock.accepted:  # without a signature the site does not get them
+                raise CellError(NEEDS_HUMAN, "this site wants the files before its last step, so before a signature")
             self._retries += 1
             if self._retries >= STEP_RETRIES:
                 raise CellError(NEEDS_HUMAN, "the page does not go on")
@@ -687,27 +750,41 @@ class BrowserCell:
                 except CellError as error:
                     raise error if error.code == DRIFT else CellError(DRIFT, f"a field takes no more what was signed ({error.code})", 409) from None
 
-    async def submit(self, staged: Mapping[str, Any], approval: Approval) -> dict[str, Any]:
-        """Send the form once, if it is what a person has signed. Never tries again on its own."""
+    async def _final_button(self, ref: str | None) -> Any:
+        found = [(name, element, row) for name, element, row in await self.rows() if row["kind"] == "button"
+                 and FINAL.search(row["label"]) and not ELSEWHERE.search(row["label"])]
+        if ref is not None:
+            # Whoever chooses, chooses among the buttons that say that they send. The signature covers the form, not a button.
+            found = [f for f in found if f[0] == ref]
+            if not found:
+                raise CellError("not_a_final_button", f"{ref[:20]} does not say that it sends the application")
+        elif len(submits := [f for f in found if f[2]["type"] == "submit"]) == 1:
+            found = submits
+        if len(found) != 1:
+            raise CellError(NEEDS_HUMAN, f"{len(found)} buttons could send this form")
+        return found[0][1]
+
+    async def submit(self, staged: Mapping[str, Any], approval: Approval, button: str | None = None) -> dict[str, Any]:
+        """Send the form once, if it is what a person has signed. Never tries again on its own.
+
+        ``button`` is the ref of the button to click. Without it there has to be exactly one that could send the form. As
+        long as nothing was sent, this can be called again, with another button or after a person has solved a captcha."""
         self.lock.accept(staged, approval)
         if staged.get("bundle_sha256") != sha256(canonical(self.job.bundle)).hexdigest():
             raise CellError(DRIFT, "the bundle is not the one that was staged", 409)
         live = {"apply_url_sha256": sha256(self.job.apply_url.encode()).hexdigest(), "staged_form_state_sha256": (await self.form_state())[0],
                 "cv_pdf_sha256": sha256(self.job.cv).hexdigest(), "cover_pdf_sha256": sha256(self.job.cover).hexdigest()}
         self.lock.compare(staged, live)
-        await self._attach()
+        if self._ready is None:
+            await self._attach()
+            self._ready = await self._step_state()
         if await self._captcha_stays():
-            before = await self._step_state()
             await self._ask(lambda: False)
             if await self.captcha():
                 raise CellError("captcha_detected", "it is still there", 409)
-            if await self._step_state() != before:  # the person had the whole page, and this was not signed
-                raise CellError(DRIFT, "the form was changed", 409)
-        buttons = [(element, row) for _, element, row in await self.rows() if row["kind"] == "button" and FINAL.search(row["label"])]
-        # "Apply with LinkedIn" is a button too. The one that sends the form is usually its submit button.
-        buttons = [b for b in buttons if b[1]["type"] == "submit" and not re.search(r"\bwith\b|\bmit\b", b[1]["label"])] or buttons
-        if len(buttons) != 1:
-            raise CellError(NEEDS_HUMAN, f"{len(buttons)} buttons could send this form")
+        if await self._step_state() != self._ready:  # a person or a model had the page, and this was not signed
+            raise CellError(DRIFT, "the form was changed", 409)
+        element = await self._final_button(button)
         receipt = self.lock.arm(staged, approval, live)
         answers: list[Any] = []
         self.page.on("response", lambda r: answers.append(r) if r.request.method not in ("GET", "HEAD", "OPTIONS") else None)
@@ -716,7 +793,7 @@ class BrowserCell:
                 with suppress(Exception):
                     await frame.evaluate("() => { window.__cellOpen = true; }")
             with suppress(Exception):  # whatever happens now, the answer of the site tells what became of it
-                await buttons[0][0].click(timeout=5000)
+                await element.click(timeout=5000)
             asked = False
             for _ in range(SUBMIT_MS // 250):
                 if self.lock.sent and answers:

@@ -8,6 +8,7 @@ import importlib.util
 import json
 import os
 import re
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -17,16 +18,19 @@ from conftest import requires_bwrap
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from mock_ats import GREENHOUSE, HEAD, Ats
+from praxis_harness.model import ModelTurn, ScriptedModel, ToolCall
 from techne.browser_cell import __main__ as commands
+from techne.browser_cell import agent
 from techne.browser_cell import modulo as reports
 from techne.browser_cell import otp
-from techne.browser_cell.cell import BrowserCell, Job, Store, same_question
-from techne.browser_cell.drivers import driver_for
-from techne.browser_cell.mcp import Session, build
+from techne.browser_cell.cell import BLANK, NO_COOKIES, BrowserCell, Job, Store, same_question
+from techne.browser_cell.drivers import driver_for, driver_of
+from techne.browser_cell.mcp import Sending, Session, build, build_sender
 from techne.browser_cell.policy import HostPolicy, public_addresses
 from techne.browser_cell.submit_lock import DRIFT, LOCKED, Approval, CellError, SubmitLock, canonical, verify_signoff
-from techne.browser_cell.takeover import Takeover
+from techne.browser_cell.takeover import Takeover, show_to
 
+ROOT = Path(__file__).parents[1]
 CHROMIUM = os.environ.get("TECHNE_CHROMIUM")
 _with_chromium = pytest.mark.skipif(importlib.util.find_spec("playwright") is None or not CHROMIUM,
                                     reason="needs the extra 'browser' and TECHNE_CHROMIUM")
@@ -109,7 +113,9 @@ def test_the_lock_denies_by_default():
 
 def test_every_driver_has_the_lock_and_no_driver_stages_with_its_last_request():
     for family, url in (("greenhouse", GREEN), ("lever", LEVER), ("ashby", "https://jobs.ashbyhq.com/api/non-user-graphql?op=ApiSubmitSingleApplicationFormAction"),
-                        ("personio", PERSONIO), ("workable", "https://apply.workable.com/api/v1/jobs/A1/apply")):
+                        ("personio", PERSONIO), ("workable", "https://apply.workable.com/api/v1/jobs/A1/apply"),
+                        ("recruitee", "https://acme.recruitee.com/api/candidates"),
+                        ("softgarden", "https://pcw-api.softgarden.de/widgets/application/application?ticket=1")):
         driver = driver_for(family)
         assert any(w.matches("POST", url) for w in driver.final), family
         assert not any(w.matches("POST", url) for w in driver.staging), family
@@ -171,6 +177,20 @@ def test_hosts():
     assert public_addresses(["10.0.0.1", "127.0.0.1", "169.254.169.254", "::1", "fd00::1", "100.64.0.1", "93.184.216.34"]) == ["93.184.216.34"]
 
 
+def test_an_employers_own_address_can_have_a_known_form():
+    own = "https://jobs.acme.example/o/engineer/c/new"
+    assert driver_of(own).name == driver_of("https://acme.recruitee.com/l/de/o/x/c/new").name == "driver_recruitee_v1"
+    assert driver_of("https://jobs.acme.example/o/engineer").name == "generic"
+    assert not HostPolicy.of(own).allows("api.recruitee.example")  # the form is known, which opens no host
+
+
+@pytest.mark.parametrize(("label", "way_out"), [
+    ("Ablehnen", True), ("Alle ablehnen", True), ("Nur notwendige Cookies", True), ("Reject all", True), ("Only necessary cookies", True),
+    ("Alles akzeptieren", False), ("Accept all", False), ("Einstellungen", False), ("Bewerbung ablehnen und weiter", False)])
+def test_cookies_are_declined_and_never_accepted(label, way_out):
+    assert bool(NO_COOKIES.fullmatch(label)) is way_out
+
+
 def test_an_answer_is_only_for_its_question():
     asked = "Are you legally authorized to work in Germany?"
     assert same_question("Are you legally authorized to work in Germany? *", asked)
@@ -184,9 +204,9 @@ def test_an_answer_is_only_for_its_question():
 def with_ats(test):
     async def run():
         async with Ats() as ats:
-            await test(ats)
+            return await test(ats)
 
-    asyncio.run(run())
+    return asyncio.run(run())
 
 
 @requires_bwrap
@@ -342,6 +362,129 @@ def test_a_wizard_goes_on_but_not_out(tmp_path):
 
 @requires_bwrap
 @needs_browser
+def test_a_form_that_starts_with_the_cv_sees_an_empty_one_until_the_signature(tmp_path):
+    url = "https://acme.career.softgarden.de/application/"
+
+    async def test(ats):
+        async with cell(ats, tmp_path, url) as one:
+            staged = await commands.stage(one)
+        assert ats.writes == [] and staged["unresolved_human_questions"] == []
+        assert (staged["ats_driver"], staged["wizard_steps"]) == ("driver_softgarden_v1", 2)
+        fields = json.loads(one.store.get(staged["form_fields_artifact"]))
+        assert {f["source"] for f in fields if f["label"] == "Telefon"} == {"$pii.phone_e164"}
+        two = cell(ats, tmp_path, url)
+        try:
+            sent = await commands.submit(two, staged, approval(staged, tmp_path / "ledger"))
+        finally:
+            await two.aclose()
+        assert (sent["outcome"], sent["requests_sent"]) == ("submitted", 1)
+        api = "/widgets/"
+        assert [path for _, path in ats.writes] == [api + "file/scan", api + "upload/ticket", api + "application/application?ticket=1"]
+        bodies = [body for _, method, _, body in ats.received if method == "POST"]
+        assert bodies[0] == b"%PDF-cv" and b"%PDF-cv" in bodies[2] and not any(BLANK in body for body in bodies)
+
+    with_ats(test)
+
+
+@requires_bwrap
+@needs_browser
+def test_recruitee_at_the_employers_own_address(tmp_path):
+    url = "https://jobs.acme.example/o/engineer/c/new"
+
+    async def test(ats):
+        staged = await staged_by(ats, tmp_path, url)
+        assert staged["ats_driver"] == "driver_recruitee_v1" and ats.writes == []
+        two = cell(ats, tmp_path, url)
+        try:
+            sent = await commands.submit(two, staged, approval(staged, tmp_path / "ledger"))
+        finally:
+            await two.aclose()
+        assert sent["outcome"] == "submitted" and ats.writes == [("jobs.acme.example", "/api/candidates")]  # and not /track
+        assert b"+49301234567" in ats.received[-1][3] or any(b"+49301234567" in body for *_, body in ats.received)
+
+    with_ats(test)
+
+
+@requires_bwrap
+@needs_browser
+def test_an_agent_chooses_the_button_and_nothing_else(tmp_path):
+    async def test(ats):
+        url = OWN + "/two"
+        staged = await staged_by(ats, tmp_path, url)
+
+        def sending(name, envelope):
+            (tmp_path / name).mkdir()
+            return Sending(lambda: cell(ats, tmp_path, url), tmp_path / name, staged, envelope)
+
+        unsigned = sending("a", Approval(None, KEY.public_key(), tmp_path / "ledger"))
+        assert (await unsigned.send(""))["error"] == LOCKED and ats.writes == []
+        await unsigned.aclose()
+
+        changed = sending("b", approval(staged, tmp_path / "ledger"))
+        await (await changed.cell()).page.fill("#email", "other@example.org")
+        assert (await changed.send(""))["error"] == DRIFT and ats.writes == []
+        await changed.aclose()
+
+        one = sending("c", approval(staged, tmp_path / "ledger"))
+        assert [t.name for t in await build_sender(one).list_tools()] == ["observe_form", "send_signed"]
+        assert (await one.send(""))["error"] == "NEEDS_HUMAN_INPUT"
+        form = (await one.call(lambda c: c.observe()))["form"]
+        assert "jobs+ab12" not in form
+        assert (await one.send("f_01"))["error"] == "not_a_final_button" and ats.writes == []
+        ref = re.search(r'"ref":"(f_\d+)","kind":"button","label":"Send application"', form)[1]
+        for _ in range(2):  # the second time it says what became of the first
+            assert (await one.send(ref))["outcome"] == "submitted"
+        assert ats.writes == [("careers.acme.example", "/two")]
+        assert json.loads((tmp_path / "c/submission.json").read_text())["outcome"] == "submitted"
+        await one.aclose()
+
+    with_ats(test)
+
+
+@requires_bwrap
+@needs_browser
+def test_an_agent_sends_through_its_own_browser_server(tmp_path, monkeypatch):
+    """The whole way: the harness, the profile, the server as a program of its own, and a scripted model."""
+    url = OWN + "/two"
+    staged = with_ats(lambda ats: staged_by(ats, tmp_path, url))
+    config = tmp_path / "worker.toml"
+    config.write_text(f'worker_id = "career"\ndefault_model = "local/scripted"\nprofiles_dir = "{ROOT / "profiles"}"\n'
+                      '[providers.local]\nkind = "openai_chat"\nbase_url = "http://127.0.0.1:9/v1"\n')
+    env = {"TECHNE_CAREER_AGENT": str(config), "TECHNE_CAREER_AGENT_STATE": str(tmp_path / "state")}
+    command = ("/usr/bin/env", f"TECHNE_CHROMIUM={CHROMIUM}", sys.executable, str(ROOT / "tests/career_sender.py"), str(tmp_path), "{workspace}")
+    usage = {"input_tokens": 1, "output_tokens": 1}
+
+    def use(tool, **arguments):
+        given = {"server": "browser", "tool": tool, "arguments": arguments}
+        return ModelTurn(text="", usage=usage, tool_calls=(ToolCall(tool + str(len(arguments)), "invoke_capability", given),))
+
+    def go(name, *turns):
+        folder = tmp_path / name
+        folder.mkdir()
+        (folder / "run.json").write_text('{"run_id": "run-1"}')
+        given = {"bundle": job(url).bundle, "staged": staged, "signoff": sign(staged)}
+        model = ScriptedModel(list(turns))
+        store = Store(tmp_path / "artifacts")
+        return asyncio.run(agent.run("submit", folder, store, given, env, command=command, models=lambda _: model)), folder, model
+
+    says = ModelTurn(text='{"run_id": "run-1", "status": "submitted"}', usage=usage)
+    (code, said), _, _ = go("liar", says)  # it says so, but the browser does not
+    assert (code, said["error"]) == (3, "NEEDS_HUMAN_INPUT")
+    (code, said), folder, model = go("job", use("observe_form"), use("send_signed"), use("send_signed", button_ref="f_03"), says)
+    assert (code, said) == (0, {"outcome": "submitted"}), model.calls[-1]
+    assert json.loads((folder / "writes.json").read_text()) == [["careers.acme.example", "/two"]]
+    assert "jobs+ab12@example.org" not in json.dumps(model.calls)
+
+
+def test_the_server_of_an_agent_gets_no_key_of_a_model(tmp_path):
+    env = {"TECHNE_CAREER_MODEL_KEY": "sk-secret", "TECHNE_CAREER_PII_FILE": "/keys/contact.json", "HOME": "/h"}
+    command = agent.server_command("submit", Store(tmp_path), env)
+    assert "TECHNE_CAREER_PII_FILE=/keys/contact.json" in command and command[-1] == "--send" and "sk-secret" not in " ".join(command)
+    assert "--send" not in agent.server_command("stage", Store(tmp_path), env)
+
+
+@requires_bwrap
+@needs_browser
 def test_consent_is_for_a_person(tmp_path):
     async def test(ats):
         async with cell(ats, tmp_path, PERSONIO) as one:
@@ -477,7 +620,7 @@ def test_a_person_gets_the_browser_at_a_wall_and_before_sending(tmp_path, monkey
         solved = "document.querySelector('[name=h-captcha-response]').value='ok'"
         ats.pages["boards.greenhouse.io", "/acme/jobs/42"] = GREENHOUSE + CAPTCHA_BOX % solved
         async with Modulo(tmp_path, monkeypatch) as modulo:
-            person = commands.show_to(tmp_path / "link")
+            person = show_to(tmp_path / "link")
             one = cell(ats, tmp_path, GREEN)
             one._person = person
             try:

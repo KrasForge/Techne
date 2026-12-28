@@ -7,8 +7,9 @@ The submit lock stays as it is: a person who clicks *Submit* here is told to sig
 import asyncio
 import json
 import secrets
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from contextlib import suppress
+from pathlib import Path
 from typing import Any
 
 import uvicorn
@@ -16,6 +17,8 @@ from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response
 from starlette.routing import Route
+
+from techne.browser_cell.submit_lock import CellError
 
 #: Long, because it waits for a person who may be away. The captcha is drawn anew when it has expired.
 LASTS_S = 7200
@@ -102,3 +105,30 @@ class Takeover:
         except (KeyError, TypeError, ValueError):
             return JSONResponse({"error": "invalid_input"}, 422)
         return JSONResponse({"ok": True}, headers=HEADERS)
+
+
+def show_to(link_file: Path) -> Callable[[Any, Callable[[], bool]], Awaitable[None]]:
+    """Ask the owner through Modulo to take the browser over, or without Modulo with a file that has the link."""
+
+    from techne.browser_cell import modulo  # it needs the store of the cell, which knows no takeover
+
+    async def person(cell: Any, settled: Callable[[], bool]) -> None:
+        view = Takeover(cell.page)
+        about = {"run_id": cell.job.run_id}
+        try:
+            link = await view.start()
+            if modulo.configured():
+                await modulo.tell({"event": "takeover", **about, "link": link})
+            else:
+                link_file.touch(mode=0o600)
+                link_file.write_text(json.dumps({"schema": "aristoteles.career.takeover-v1", **about, "link": link}))
+            if not await view.wait(settled=settled):
+                raise CellError("captcha_detected", "nobody has solved it")
+        finally:
+            await view.aclose()
+            link_file.unlink(missing_ok=True)
+            if modulo.configured():
+                with suppress(CellError):  # Modulo sees by itself that the link is dead
+                    await modulo.tell({"event": "takeover_done", **about}, tries=2)
+
+    return person

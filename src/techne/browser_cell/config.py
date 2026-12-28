@@ -6,6 +6,7 @@
 - ``TECHNE_CAREER_LEDGER``: the directory that remembers used signatures (for sending only)
 - ``TECHNE_CAREER_STORE``: the directory that keeps artifacts between staging and sending (default: in the job directory)
 - ``TECHNE_CAREER_MODULO_URL``, ``TECHNE_CAREER_MODULO_TOKEN_FILE``: where results and takeovers are reported (``modulo.py``)
+- ``TECHNE_CAREER_AGENT``: a worker.toml with a model provider. Then an agent has the browser, else a script (``agent.py``)
 - ``TECHNE_CAREER_OTP_SOCKET``, ``TECHNE_CHROMIUM``: optional
 """
 
@@ -17,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from techne.browser_cell.cell import BrowserCell, Job, Store
-from techne.browser_cell.submit_lock import CellError
+from techne.browser_cell.submit_lock import LOCKED, Approval, CellError, load_signer
 
 
 def private(env: Mapping[str, str], name: str) -> bytes:
@@ -42,6 +43,26 @@ def load_job(directory: Path, run_id: str | None = None, env: Mapping[str, str] 
     except (OSError, ValueError, KeyError, TypeError):
         raise CellError("invalid_job", "needs run.json, career.bundle-v1.json, cv.pdf and cover_letter.pdf") from None
     return Job(run_id, bundle, json.loads(private(env, "TECHNE_CAREER_PII_FILE")), cv, cover)
+
+
+def unpack_signed(given: Any, directory: Path, store: Store) -> tuple[dict[str, Any], Any]:
+    """Put the job of a signed application into ``directory``, and return what was staged and the signature."""
+    try:
+        bundle, staged, envelope = given["bundle"], given["staged"], given["signoff"]
+        run_id, cv, cover = str(staged["run_id"]), staged["cv_pdf_artifact"], staged["cover_pdf_artifact"]
+    except (KeyError, TypeError):
+        raise CellError(LOCKED, "needs bundle, staged and signoff", 403) from None
+    (directory / "run.json").write_text(json.dumps({"run_id": run_id}))
+    (directory / "career.bundle-v1.json").write_text(json.dumps(bundle))
+    (directory / "cv.pdf").write_bytes(store.get(str(cv)))
+    (directory / "cover_letter.pdf").write_bytes(store.get(str(cover)))
+    return staged, envelope
+
+
+def approval_of(envelope: Any, env: Mapping[str, str] = os.environ) -> Approval:
+    if not env.get("TECHNE_CAREER_SIGNER") or not env.get("TECHNE_CAREER_LEDGER"):
+        raise CellError("not_configured", "TECHNE_CAREER_SIGNER and TECHNE_CAREER_LEDGER")
+    return Approval(envelope, load_signer(env["TECHNE_CAREER_SIGNER"]), Path(env["TECHNE_CAREER_LEDGER"]))
 
 
 def store_of(directory: Path, env: Mapping[str, str] = os.environ) -> Store:

@@ -73,6 +73,7 @@ INPUTS = {
     "/intake": {"prompt": "Investigate ECB inflation vintage revision"},
     "/internalize": {"source": "bundle:noesis-001"},
     "/job-stage": {"run_id": "run-1"},
+    "/job-submit": {"run_id": "run-1"},
     "/job-tailor": {"vacancy_id": "greenhouse:acme:42"},
     "/ledger-reconcile": {"ledger": "main-2026"},
     "/mev-sim": {"alpha_spec_ref": "sha256:" + "a" * 64},
@@ -392,6 +393,7 @@ RESULTS = {
     },
     "/triage-capture": {"capture_id": "cap-001", "category": "knowledge", "locators": ["cap-001#p1"], "draft_staged": True},
     "/job-stage": {"run_id": "run-1", "status": "staged", "wizard_steps": 1, "unresolved_human_questions": 0},
+    "/job-submit": {"run_id": "run-1", "status": "submitted"},
     "/job-tailor": {"vacancy_id": "greenhouse:acme:42", "status": "approved", "bundle_sha256": "a" * 64, "violations": 0,
                     "open_questions": 1},
     "/vault-review": {
@@ -443,6 +445,7 @@ TOOL = {
     "/plan-cycle": ("logos", "solve_cutset_or_frontier"),
     "/publish-release": ("compose", "audit_citations"),
     "/job-stage": ("browser", "observe_form"),
+    "/job-submit": ("browser", "observe_form"),
     "/job-tailor": ("noesis", "check_employer_conflict"),
     "/reconcile-claim": ("metron", "query_published_vintage"),
     "/research": ("noesis", "route_intake_mode"),

@@ -131,7 +131,7 @@ WALKER = r"""() => {
 #: A challenge that waits for a person: visible, not the badge of an invisible one, and not solved yet.
 CAPTCHA = r"""() => ![...document.querySelectorAll('[name$="-response"]')].some((e) => e.value) && [...document.querySelectorAll('iframe')].some((f) => {
   const r = f.getBoundingClientRect();
-  return /hcaptcha\.com|challenges\.cloudflare\.com|recaptcha/.test(f.src) && (!/size=invisible/.test(f.src) || /frame=challenge|\/bframe/.test(f.src)) && r.width > 60 && r.height > 40 && getComputedStyle(f).visibility === 'visible';
+  return /hcaptcha\.com|challenges\.cloudflare\.com|captcha-delivery\.com|recaptcha/.test(f.src) && (!/size=invisible/.test(f.src) || /frame=challenge|\/bframe/.test(f.src)) && r.width > 60 && r.height > 40 && getComputedStyle(f).visibility === 'visible';
 })"""
 
 

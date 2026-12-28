@@ -86,12 +86,37 @@ fake.onclick=()=>fetch('/wizard/submitApplication',{method:'POST',body:'all'}).c
 end.onclick=()=>fetch('/wizard/submitApplication',{method:'POST',body:q.value}).then(()=>document.body.textContent='Thank you')</script>""" % "".join(
     f"<option>{name}</option>" for name in ["Germany", *(f"Country {n}" for n in range(250))])
 
+#: As softgarden does it: a banner over everything, the CV first and checked at once, then the rest on the same page.
+SOFTGARDEN = HEAD + """<div id=banner style="position:fixed;inset:0;background:#fff;z-index:9">Wir nutzen Cookies.
+<button type=button onclick="banner.remove()">Ablehnen</button><button type=button onclick="fetch('/alles')">Alles akzeptieren</button></div>
+<label for=c>Lebenslauf hochladen</label><input type=file id=c name=cv-file><button type=button id=n>zum nächsten Schritt</button><p id=e></p>
+<div id=s2 style="display:none"><label for=v>Vorname *</label><input id=v name=applicationData.firstname required>
+<label for=w>Nachname *</label><input id=w name=applicationData.lastname required><label for=m>E-Mail *</label><input id=m name=applicationData.email required>
+<label for=t>Telefon</label><input id=t type=tel name=applicationData.phone value="+49">
+<button type=button>Mit XING bewerben</button><button type=submit id=go>Bewerbung abschicken</button></div><script>
+const A='https://pcw-api.softgarden.de/widgets/';
+c.onchange=()=>fetch(A+'file/scan',{method:'POST',body:c.files[0]}).catch(()=>0);
+n.onclick=()=>{if(c.files.length)s2.style.display='';else e.textContent='Bitte einen Lebenslauf hochladen'};
+go.onclick=async()=>{await fetch(A+'upload/ticket',{method:'POST',body:'{}'});const f=new FormData();f.append('cv',c.files[0]);f.append('mail',m.value);f.append('tel',t.value);
+ if((await fetch(A+'application/application?ticket=1',{method:'POST',body:f})).ok)document.body.textContent='Vielen Dank! Deine Bewerbung ist eingegangen.'}</script>"""
+
+RECRUITEE = HEAD + f"""<label for=a>Full name</label><input id=a name=candidate.name required><label for=b>Email address</label><input id=b name=candidate.email required>
+<label for=p>Phone number</label><input id=p name=candidate.phone type=tel value="+31" required><label for=c>CV or resume</label><input type=file id=c name=candidate.cv required>{QUESTION}
+<button type=submit id=go>Send</button><script>go.onclick=async()=>{{const f=new FormData();f.append('cv',c.files[0]);f.append('phone',p.value);
+fetch('/track',{{method:'POST',body:'x'}}).catch(()=>0);if((await fetch('/api/candidates',{{method:'POST',body:f}})).ok)document.body.textContent='Thank you for applying'}}</script>"""
+
+#: Two buttons that say that they send. Only somebody who reads can tell which.
+TWO = HEAD + """<form method=post action=/two><label for=email>Email *</label><input id=email name=email required>
+<button type=submit formaction=/friend>Send to a friend</button><button type=submit>Send application</button></form>"""
+
 PAGES = {("boards.greenhouse.io", "/acme/jobs/42"): GREENHOUSE, ("jobs.lever.co", "/acme/0a1b2c3d-1111/apply"): LEVER,
          ("jobs.ashbyhq.com", "/acme/77/application"): ASHBY, ("acme.jobs.personio.de", "/job/7"): PERSONIO,
          ("careers.acme.example", "/wizard"): WIZARD, ("careers.acme.example", "/hostile"): HEAD + STEAL + GREENHOUSE,
          ("careers.acme.example", "/captcha"): HEAD + "<iframe src='https://newassets.hcaptcha.com/x' width=300 height=80></iframe>",
          ("careers.acme.example", "/real"): REAL, ("careers.acme.example", "/empty"): HEAD + "<h1>Nothing here</h1>",
-         ("careers.acme.example", "/redirect"): "REDIRECT"}
+         ("careers.acme.example", "/redirect"): "REDIRECT", ("careers.acme.example", "/two"): TWO,
+         ("acme.career.softgarden.de", "/application/"): SOFTGARDEN, ("pcw-api.softgarden.de", "/"): "",
+         ("jobs.acme.example", "/o/engineer/c/new"): RECRUITEE}
 
 
 class Ats:

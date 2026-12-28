@@ -222,6 +222,11 @@ class SubmitLock:
         return not self._armed
 
     @property
+    def accepted(self) -> bool:
+        """Whether a person has signed. Files may leave then."""
+        return self._accepted
+
+    @property
     def sent(self) -> int:
         return self._sent
 

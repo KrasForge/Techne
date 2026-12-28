@@ -19,6 +19,7 @@ from mock_ats import ASHBY, Ats
 from techne.browser_cell import __main__ as commands
 from techne.browser_cell.cell import BrowserCell, Store
 from techne.browser_cell.config import load_job
+from techne.browser_cell.submit_lock import Approval
 from test_adr0023_browser_cell import CHROMIUM, KEY, PII, needs_browser, sign
 
 PRAXIS = os.environ.get("CAREER_PRAXIS")
@@ -70,7 +71,7 @@ def test_from_the_gate_to_the_receipt(tmp_path):
             praxis("authorize", given, second)
             two = cell()
             try:
-                sent = await commands.submit(two, staged, given["signoff"], SPKI, tmp_path / "ledger")
+                sent = await commands.submit(two, staged, Approval(given["signoff"], KEY.public_key(), tmp_path / "ledger"))
             finally:
                 await two.aclose()
             (second / "submission.json").write_text(json.dumps(sent))

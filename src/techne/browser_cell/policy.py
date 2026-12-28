@@ -19,10 +19,13 @@ FAMILIES: dict[str, tuple[str, ...]] = {
     "workable": ("workable.com",),
     "workday": ("myworkdayjobs.com", "myworkday.com", "workdaycdn.com"),
     "smartrecruiters": ("smartrecruiters.com",),
+    "softgarden": ("softgarden.io", "softgarden.de"),
+    "recruitee": ("recruitee.com", "recruiteecdn.com", "recruitee-main.s3.eu-central-1.amazonaws.com"),
+    "join": ("join.com",),
     "icims": ("icims.com",),
 }
 #: They may load, so that a person can solve one. Nothing here solves any. Of Google only the path of reCAPTCHA is open.
-CAPTCHA_HOSTS = ("hcaptcha.com", "challenges.cloudflare.com", "www.google.com", "www.gstatic.com", "www.recaptcha.net")
+CAPTCHA_HOSTS = ("hcaptcha.com", "challenges.cloudflare.com", "captcha-delivery.com", "www.google.com", "www.gstatic.com", "www.recaptcha.net")
 CAPTCHA_PATH = {"www.google.com": "/recaptcha/", "www.gstatic.com": "/recaptcha/", "www.recaptcha.net": "/recaptcha/"}
 _HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
 _TWO_PART = frozenset({"co.uk", "ac.uk", "org.uk", "co.at", "or.at", "com.au", "co.nz", "co.jp", "com.br", "co.in", "com.sg"})
