@@ -28,6 +28,10 @@ dependencies = [
     "pypdf>=7.2,<8",
 ]
 
+# The browser cell (ADR-0023). Chromium itself comes from the image or from `playwright install chromium`.
+[project.optional-dependencies]
+browser = ["playwright>=1.55,<2"]
+
 [project.scripts]
 praxis-harness = "praxis_harness.cli:main"
 techne = "techne.cli:main"
@@ -44,7 +48,9 @@ packages = ["src/praxis_harness", "src/techne"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["live: calls a real model provider (opt-in)",
-           "laplace: records programs in QEMU; needs LAPLACE_DIR (CI: phase4-gate)"]
+           "laplace: records programs in QEMU; needs LAPLACE_DIR (CI: phase4-gate)",
+           "browser: drives a real Chromium; needs the extra 'browser' and TECHNE_CHROMIUM (CI: career-gate)",
+           "chain: needs checkouts of Praxis and Noesis, CAREER_PRAXIS and CAREER_NOESIS (CI: career-gate)"]
 
 [tool.ruff]
 target-version = "py312"
@@ -54,3 +60,7 @@ line-length = 120
 python_version = "3.12"
 strict = true
 files = ["src"]
+
+[[tool.mypy.overrides]]
+module = "playwright.*"  # optional: the extra "browser"
+ignore_missing_imports = true

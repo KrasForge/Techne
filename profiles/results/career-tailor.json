@@ -1,0 +1,37 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "vacancy_id",
+  "status",
+  "bundle_sha256",
+  "violations",
+  "open_questions"
+ ],
+ "properties": {
+  "vacancy_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 128
+  },
+  "status": {
+   "enum": [
+    "approved",
+    "rejected",
+    "conflict"
+   ]
+  },
+  "bundle_sha256": {
+   "type": "string",
+   "pattern": "^([0-9a-f]{64})?$"
+  },
+  "violations": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "open_questions": {
+   "type": "integer",
+   "minimum": 0
+  }
+ }
+}

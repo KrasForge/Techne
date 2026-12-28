@@ -1,0 +1,9 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": ["run_id", "status"],
+ "properties": {
+  "run_id": {"type": "string", "minLength": 1, "maxLength": 128},
+  "status": {"enum": ["submitted", "unconfirmed", "not_sent", "drift_aborted", "needs_human_input"]}
+ }
+}

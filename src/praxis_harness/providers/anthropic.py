@@ -1,6 +1,7 @@
 """Anthropic Messages API over raw SSE, with cache breakpoints on the frozen head and the newest message."""
 
 import json
+from dataclasses import replace
 from typing import Any
 
 from praxis_harness.model import ModelTurn
@@ -8,6 +9,17 @@ from praxis_harness.prefix import canonical
 from praxis_harness.providers.base import ProviderError, StreamingModel, parse_calls, sse_events, turn
 
 EPHEMERAL = {"type": "ephemeral"}
+THINKING = ("thinking", "redacted_thinking")
+
+
+def thoughts(calls: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The thinking blocks of a turn. They travel in the signature of its first call, as in a tool loop they have to go back
+    unchanged. The signature of another provider is none of ours."""
+    try:
+        blocks = json.loads(calls[0]["signature"])
+    except (LookupError, ValueError):
+        return []
+    return [b for b in blocks if isinstance(b, dict) and b.get("type") in THINKING] if isinstance(blocks, list) else []
 
 
 class AnthropicModel(StreamingModel):
@@ -25,7 +37,8 @@ class AnthropicModel(StreamingModel):
         for message in messages:
             role = message["role"]
             if role == "assistant":
-                blocks: list[dict[str, Any]] = [{"type": "text", "text": message["content"]}] if message["content"] else []
+                blocks: list[dict[str, Any]] = thoughts(message.get("tool_calls", []))
+                blocks += [{"type": "text", "text": message["content"]}] if message["content"] else []
                 blocks += [{"type": "tool_use", "id": c["call_id"], "name": c["name"], "input": c["arguments"]}
                            for c in message.get("tool_calls", [])]
                 encoded.append({"role": "assistant", "content": blocks or [{"type": "text", "text": "."}]})
@@ -60,10 +73,18 @@ class AnthropicModel(StreamingModel):
                     text.append(delta["text"])
                 elif delta["type"] == "input_json_delta":
                     blocks[payload["index"]]["json"].append(delta["partial_json"])
+                elif delta["type"] == "thinking_delta":
+                    blocks[payload["index"]]["thinking"] += delta["thinking"]
+                elif delta["type"] == "signature_delta":
+                    blocks[payload["index"]]["signature"] = delta["signature"]
             elif kind == "message_delta":
                 cut_off = (payload.get("delta") or {}).get("stop_reason") == "max_tokens"
                 usage.update({k: v for k, v in payload.get("usage", {}).items() if isinstance(v, int)})
             elif kind == "error":
                 raise ProviderError("provider_stream_error:" + str(payload.get("error", {}).get("type")))
         raw = [(b["id"], b["name"], b["json"]) for _, b in sorted(blocks.items()) if b.get("type") == "tool_use"]
-        return turn(text, parse_calls(raw, cut_off), usage, cut_off)
+        calls = parse_calls(raw, cut_off)
+        thought = [{k: v for k, v in b.items() if k != "json"} for _, b in sorted(blocks.items()) if b.get("type") in THINKING]
+        if calls and thought:
+            calls[0] = replace(calls[0], signature=canonical(thought).decode())
+        return turn(text, calls, usage, cut_off)

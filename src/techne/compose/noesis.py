@@ -589,6 +589,17 @@ class LiveNoesis:
         except ValueError as exc:
             raise ContractError("invalid_evidence_bundle", f"spilled artifact {uri} is not valid JSON: {exc}") from None
 
+    async def call(self, name: str, arguments: dict[str, Any]) -> Any:
+        """One tool, once. A large answer comes back whole and checked against its digest."""
+        try:
+            async with self._http_client() as http_client:
+                async with streamable_http_client(self.url, http_client=http_client) as (read, write, _):
+                    async with ClientSession(read, write) as session:
+                        await session.initialize()
+                        return await self._call_tool(session, name, arguments)
+        except Exception as exc:
+            raise _translate_exception(exc, self.url) from None
+
     async def _resolve_async(self, claim_id: str) -> bytes | None:
         async with self._http_client() as http_client:
             async with streamable_http_client(self.url, http_client=http_client) as (read, write, _):

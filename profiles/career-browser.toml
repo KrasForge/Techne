@@ -1,0 +1,99 @@
+# Domain VI /job-stage (ADR-0023, CAREER-106..109). Logos checks this file (CAREER-ARCH-001): no shell, no sending.
+playbook_api = "v1"
+name = "career-browser"
+version = "1.0"
+command = "/job-stage"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Fills in one application form in the fenced browser and stages it for a signature (CAREER-106..109)."
+first_phase = "stage_browser_form"
+tools = ["discover_capabilities", "invoke_capability", "read_artifact_slice", "attach_evidence", "stage_effect"]
+scopes = [
+    "browser/observe_form",
+    "browser/fill_fields",
+    "browser/upload_artifact",
+    "browser/advance_wizard_step",
+    "browser/request_human_takeover",
+    "browser/fetch_ats_otp",
+    "browser/stage_submit",
+]
+
+[playbook]
+path = "playbooks/career-browser.md"
+sha256 = "b397ce2f48bccef624608c275431ef3acd16be070343c99ef658e754184013d7"
+
+[phases]
+stage_browser_form = [
+    "browser/observe_form",
+    "browser/fill_fields",
+    "browser/upload_artifact",
+    "browser/advance_wizard_step",
+    "browser/request_human_takeover",
+    "browser/fetch_ats_otp",
+    "browser/stage_submit",
+]
+
+[limits]
+input_tokens = 600000
+wall_seconds = 900
+unproductive_turns = 3
+
+[result]
+path = "results/career-browser.json"
+sha256 = "917f71a9bd2f1d9f6cd405f054ec08229936d7245d100fe4f197c4e7472df370"
+
+[inputs.run_id]
+type = "string"
+description = "Praxis run that the staged application belongs to"
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "The dossier and the vault never go to a cloud model (CAREER-INV, locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.local_only_parquet]
+type = "boolean"
+description = "Traces stay in local 0600 Parquet files, without content (OBS-INV-01/02, locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.forbid_workspace_exec_shell]
+type = "boolean"
+description = "No shell next to the browser (CAREER-ARCH-001, locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.on_captcha_detected]
+type = "string"
+description = "A captcha goes to a person"
+required = false
+default = "checkpoint_and_request_human_takeover"
+choices = ["checkpoint_and_request_human_takeover"]
+
+[inputs.max_wizard_step_retries]
+type = "integer"
+description = "Tries for one step of a wizard"
+required = false
+default = 3
+choices = [3]
+
+[depths.recon]
+input_tokens = 200000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 600000
+cost_usd = 2.0
+wall_seconds = 1800
+subagents = 0
+
+[depths.campaign]
+input_tokens = 1500000
+cost_usd = 5.0
+wall_seconds = 3600
+subagents = 0

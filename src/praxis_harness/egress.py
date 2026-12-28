@@ -37,6 +37,7 @@ from praxis.kernel.capabilities import Resource, scope_contains
 
 from praxis_harness.scrub import StreamScrubber
 
+Connect = Callable[[str, int], Awaitable[tuple[asyncio.StreamReader, asyncio.StreamWriter]]]
 HEAD_LIMIT = 8 * 1024
 CONNECT_TIMEOUT_S = 15.0
 MOUNT = "/run/praxis-egress"
@@ -152,14 +153,17 @@ class _Authority:
 
 class EgressProxy:
     """One proxy per attempt. ``allows`` decides by host name; the port must be in ``ports``. ``phantoms`` are
-    the attempt's secrets; ``verify`` is how the proxy checks the far end of a connection it puts one into."""
+    the attempt's secrets; ``verify`` is how the proxy checks the far end of a connection it puts one into.
+    ``connect`` opens the blind tunnels, for a caller that has rules about addresses too."""
 
     def __init__(self, allows: Callable[[str], bool], ports: frozenset[int] = frozenset({443}),
-                 phantoms: Iterable[Phantom] = (), verify: ssl.SSLContext | None = None):
+                 phantoms: Iterable[Phantom] = (), verify: ssl.SSLContext | None = None,
+                 connect: Connect | None = None):
         self.allows = allows
         self.ports = ports
         self.phantoms = tuple(phantoms)
         self.verify = verify
+        self.connect = connect or asyncio.open_connection
         self.authority = _Authority() if self.phantoms else None
         self._private: Path | None = None
         self._encoded: set[str] = set()
@@ -231,7 +235,7 @@ class EgressProxy:
             await self._carry(host, int(port), reader, writer)
             return
         try:
-            upstream, sink = await asyncio.wait_for(asyncio.open_connection(host, int(port)), CONNECT_TIMEOUT_S)
+            upstream, sink = await asyncio.wait_for(self.connect(host, int(port)), CONNECT_TIMEOUT_S)
         except (OSError, TimeoutError):
             await self._refuse(writer, "502 Bad Gateway", "upstream unreachable")
             return

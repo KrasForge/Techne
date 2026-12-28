@@ -1,0 +1,33 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "run_id",
+  "status",
+  "wizard_steps",
+  "unresolved_human_questions"
+ ],
+ "properties": {
+  "run_id": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 128
+  },
+  "status": {
+   "enum": [
+    "staged",
+    "captcha_hold",
+    "needs_human_input"
+   ]
+  },
+  "wizard_steps": {
+   "type": "integer",
+   "minimum": 0,
+   "maximum": 12
+  },
+  "unresolved_human_questions": {
+   "type": "integer",
+   "minimum": 0
+  }
+ }
+}

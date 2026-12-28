@@ -1,0 +1,71 @@
+# Domain VI /job-tailor (ADR-0023, CAREER-103). The owner decided on 2026-12-28 that the configured model may read the career
+# dossier, also when it runs in a cloud. That is the shareable half of the career notes. The vault and the contact data stay out.
+playbook_api = "v1"
+name = "career-tailor"
+version = "2.0"
+command = "/job-tailor"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Chooses and writes a CV and cover letter for one vacancy in which every claim has evidence in the dossier (CAREER-103)."
+first_phase = "tailor_bundle"
+tools = ["discover_capabilities", "invoke_capability", "read_artifact_slice", "attach_evidence", "stage_effect"]
+scopes = [
+    "tailor/read_vacancy",
+    "tailor/read_dossier",
+    "tailor/check_application",
+]
+
+[playbook]
+path = "playbooks/career-tailor.md"
+sha256 = "467bfc40f2f4427fb2d4f793937bd66d2817ebd5bdd25a3d8ecf7d2e7e72b9bf"
+
+[phases]
+tailor_bundle = [
+    "tailor/read_vacancy",
+    "tailor/read_dossier",
+    "tailor/check_application",
+]
+
+[limits]
+input_tokens = 600000
+wall_seconds = 900
+unproductive_turns = 3
+
+[result]
+path = "results/career-tailor.json"
+sha256 = "b0275593c874810564cdbde174a8114990e9284d1a7dcd20b6e7b5c62351f904"
+
+[inputs.vacancy_id]
+type = "string"
+description = "Identifier of the vacancy"
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "The personal vault never goes to a cloud model (CAREER-INV-01, locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.local_only_parquet]
+type = "boolean"
+description = "Traces stay in local 0600 Parquet files, without content (OBS-INV-01/02, locked true)"
+required = false
+default = true
+choices = [true]
+
+[depths.recon]
+input_tokens = 200000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 600000
+cost_usd = 2.0
+wall_seconds = 1800
+subagents = 0
+
+[depths.campaign]
+input_tokens = 1500000
+cost_usd = 5.0
+wall_seconds = 3600
+subagents = 0

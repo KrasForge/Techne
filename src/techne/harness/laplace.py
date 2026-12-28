@@ -45,10 +45,9 @@ import time
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, TypeGuard
+from typing import TYPE_CHECKING, Any, TypeGuard
 
 import httpx
-from mcp.server.fastmcp import FastMCP
 
 from praxis_harness.spill import (
     SPILL_BYTES,
@@ -69,6 +68,9 @@ from techne.harness.telemetry import (
     inject_mcp_meta,
     sha256_hex,
 )
+
+if TYPE_CHECKING:
+    from mcp.server.fastmcp import FastMCP
 
 DEFAULT_LAPLACE_ENDPOINT = "http://127.0.0.1:8350"
 LAPLACE_SCHEDULE_SCHEMA = "laplace.schedule-v1"
@@ -1738,6 +1740,9 @@ class LaplaceMcpAdapter:
 
 def build_laplace_mcp_server(adapter: LaplaceMcpAdapter, *, stateless_http: bool = True) -> FastMCP:
     """Build a Streamable-HTTP / stdio ``FastMCP`` server exposing the four schema-locked Laplace tools."""
+    # Here, because others take only the text functions of this module, also where MCP is not installed.
+    from mcp.server.fastmcp import FastMCP
+
     server = FastMCP("laplace", stateless_http=stateless_http)
 
     def _safe(fn: Callable[[], dict[str, Any]]) -> dict[str, Any]:

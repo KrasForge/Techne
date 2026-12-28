@@ -34,6 +34,37 @@ def test_anthropic_parses_text_tool_calls_and_cache_usage():
     assert body["messages"][-1]["content"][-1]["cache_control"] == {"type": "ephemeral"}
 
 
+def test_anthropic_gets_its_thinking_back_in_a_tool_loop():
+    """Current Claude models always think, and want the blocks of a turn back, unchanged, with the results of its tools."""
+    def block(index, start, *deltas):
+        return [("content_block_start", {"type": "content_block_start", "index": index, "content_block": start}),
+                *(("content_block_delta", {"type": "content_block_delta", "index": index, "delta": d}) for d in deltas)]
+    stream = [("message_start", {"type": "message_start", "message": {"usage": {"input_tokens": 1}}}),
+              *block(0, {"type": "thinking", "thinking": "", "signature": ""}, {"type": "thinking_delta", "thinking": ""},
+                     {"type": "signature_delta", "signature": "EqQB"}),
+              *block(1, {"type": "redacted_thinking", "data": "xyz"}),
+              *block(2, {"type": "text", "text": ""}, {"type": "text_delta", "text": "Looking."}),
+              *block(3, {"type": "tool_use", "id": "t1", "name": "workspace_fs", "input": {}},
+                     {"type": "input_json_delta", "partial_json": '{"op": "list"}'}),
+              ("message_delta", {"type": "message_delta", "delta": {"stop_reason": "tool_use"}, "usage": {"output_tokens": 3}})]
+
+    async def go():
+        async with SSEServer([stream, anthropic_stream("done", None, {}), anthropic_stream("done", None, {})]) as server:
+            model = AnthropicModel("claude-sonnet-5-6", "k", base_url=server.url)
+            turn = await model.complete("SYS", TOOL_SCHEMAS, USER)
+            for signature in (turn.tool_calls[0].signature, "of-another-provider"):
+                call = {"call_id": "t1", "name": "workspace_fs", "arguments": {"op": "list"}, "signature": signature}
+                model = AnthropicModel("claude-sonnet-5-6", "k", base_url=server.url)
+                await model.complete("SYS", TOOL_SCHEMAS, [*USER, {"role": "assistant", "content": turn.text, "tool_calls": [call]},
+                                                           {"role": "tool", "call_id": "t1", "name": "workspace_fs", "content": "a"}])
+            return server.bodies
+    bodies = run(go())
+    assert bodies[1]["messages"][1]["content"] == [
+        {"type": "thinking", "thinking": "", "signature": "EqQB"}, {"type": "redacted_thinking", "data": "xyz"},
+        {"type": "text", "text": "Looking."}, {"type": "tool_use", "id": "t1", "name": "workspace_fs", "input": {"op": "list"}}]
+    assert [b["type"] for b in bodies[2]["messages"][1]["content"]] == ["text", "tool_use"]
+
+
 def test_openai_chat_parses_tool_call_deltas_and_both_cache_dialects():
     def chunk(**delta):
         return ("message", {"choices": [{"index": 0, "delta": delta}]})

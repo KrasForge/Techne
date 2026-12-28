@@ -11,7 +11,11 @@ NAME, LOG = sys.argv[1], sys.argv[2]
 TOOLS = {
     "noesis": "route_intake_mode preflight_intake_mode start_intake_mode command_intake_mode "
               "search documents claims coverage inspect_source ask add watch verify export "
-              "datasheet_pin_errata_crosswalk lookup_pinned_api",
+              "datasheet_pin_errata_crosswalk lookup_pinned_api "
+              "check_employer_conflict rank_vacancies verify_career_bundle",
+    "tailor": "read_vacancy read_dossier check_application",
+    "browser": "observe_form fill_fields upload_artifact advance_wizard_step request_human_takeover "
+               "fetch_ats_otp stage_submit",
     "metron": "list_assets_and_lineage get_contract_and_schema query_published_vintage promote_staged_snapshot "
               "execute_backfill plan_backfill validate_packs run_wap_sabotage poll_sensors run_ledger_audit",
     "laplace": "where watch_last_write reverse_step resume open_program verify_replay load_bundle run_dst_scenario "

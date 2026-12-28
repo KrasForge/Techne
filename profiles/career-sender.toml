@@ -1,0 +1,76 @@
+# Domain VI /job-submit (ADR-0023, CAREER-110). Logos checks this file (CAREER-ARCH-001): no shell. The browser sends only what a person has signed.
+playbook_api = "v1"
+name = "career-sender"
+version = "1.0"
+command = "/job-submit"
+task_class = "domain_v_vi_sovereign_ops_life"
+description = "Sends one signed application in the fenced browser, once (CAREER-110)."
+first_phase = "send_signed_form"
+tools = ["discover_capabilities", "invoke_capability", "read_artifact_slice", "attach_evidence", "stage_effect"]
+scopes = ["browser/observe_form", "browser/send_signed"]
+
+[playbook]
+path = "playbooks/career-sender.md"
+sha256 = "dc9b03d60f590303942a9891bf73015c1d04fef2f2ced519d5057df2e83a2616"
+
+[phases]
+send_signed_form = ["browser/observe_form", "browser/send_signed"]
+
+[limits]
+input_tokens = 600000
+wall_seconds = 9000
+unproductive_turns = 3
+
+[result]
+path = "results/career-sender.json"
+sha256 = "fb8b89e3e4c8c343c6c6c8db6a9630042a7d6098816ec174d0bd787d8d95fc21"
+
+[inputs.run_id]
+type = "string"
+description = "Praxis run that the signed application belongs to"
+
+[inputs.personal_vault_allow_cloud_llm]
+type = "boolean"
+description = "The dossier and the vault never go to a cloud model (CAREER-INV, locked false)"
+required = false
+default = false
+choices = [false]
+
+[inputs.local_only_parquet]
+type = "boolean"
+description = "Traces stay in local 0600 Parquet files, without content (OBS-INV-01/02, locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.forbid_workspace_exec_shell]
+type = "boolean"
+description = "No shell next to the browser (CAREER-ARCH-001, locked true)"
+required = false
+default = true
+choices = [true]
+
+[inputs.on_captcha_detected]
+type = "string"
+description = "A captcha goes to a person"
+required = false
+default = "checkpoint_and_request_human_takeover"
+choices = ["checkpoint_and_request_human_takeover"]
+
+[depths.recon]
+input_tokens = 200000
+cost_usd = 0.5
+wall_seconds = 600
+subagents = 0
+
+[depths.deep]
+input_tokens = 600000
+cost_usd = 2.0
+wall_seconds = 1800
+subagents = 0
+
+[depths.campaign]
+input_tokens = 1500000
+cost_usd = 5.0
+wall_seconds = 3600
+subagents = 0

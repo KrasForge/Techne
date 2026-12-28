@@ -153,3 +153,12 @@ discovery = "none"
 # url = "http://127.0.0.1:8600/mcp"
 # bearer_env = "BASANOS_MCP_TOKEN"
 # discovery = "live"
+
+# The browser cell for /job-stage (ADR-0023). It needs the extra "browser", a Chromium and Bubblewrap. What it gets
+# through its environment (techne.browser_cell.config) no model sees.
+# [mcp.browser]
+# transport = "stdio"
+# command = ["python", "-m", "techne.browser_cell.mcp", "--workspace", "{workspace}"]
+# With "--send" at the end the same server is the one of /job-submit: it can look and send what was signed, no more.
+# Neither has to be written here for the career worker of Praxis: with TECHNE_CAREER_AGENT=<this file> in its environment
+# techne.browser_cell.agent starts the agent and the right server for each step.
