@@ -16,7 +16,7 @@ scopes = [
 
 [playbook]
 path = "playbooks/career-tailor.md"
-sha256 = "61b331ba029b293ecf6db677931fbf0d73c7d2c02bf7c796debfd38f0161e4a1"
+sha256 = "467bfc40f2f4427fb2d4f793937bd66d2817ebd5bdd25a3d8ecf7d2e7e72b9bf"
 
 [phases]
 tailor_bundle = [

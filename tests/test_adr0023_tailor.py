@@ -76,6 +76,18 @@ def test_a_draft_of_another_shape_is_refused(tmp_path, change):
         asyncio.run(work(tmp_path).check(**{**draft(), **change}))
 
 
+def test_the_cv_that_the_owner_chose_is_followed(tmp_path):
+    chosen = {"language": "en", "focus": "Security", "entries": ["unk"]}
+    one = Tailoring(tailor.vacancy_of({**VACANCY, "cv": {**chosen, "email": "x@example.org"}}), "run-1", tmp_path, ask, typeset)
+    assert one.posting()["cv_of_the_owner"] == chosen
+    refused = asyncio.run(one.check(**draft()))
+    assert refused["status"] == "rejected" and refused["problems"] == ["language: the owner chose a CV in en"]
+    assert asyncio.run(one.check(**{**draft(), "language": "en"}))["status"] == "approved"
+    assert "cv_of_the_owner" not in work(tmp_path).posting()
+    with pytest.raises(CellError, match="invalid_job"):
+        tailor.vacancy_of({**VACANCY, "cv": {"language": "fr", "focus": "", "entries": []}})
+
+
 def test_the_posting_stays_in_its_fence(tmp_path):
     text = work(tmp_path).posting()["text"]
     assert text.startswith("<untrusted_target_code") and text.count("</untrusted_target_code>") == 1
