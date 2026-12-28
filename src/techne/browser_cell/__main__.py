@@ -1,5 +1,6 @@
-"""For Praxis: ``python -m techne.browser_cell stage|submit|deliver --job DIR``.
+"""For Praxis: ``python -m techne.browser_cell tailor|stage|submit|deliver --job DIR``.
 
+``tailor`` reads ``{"run_id", "vacancy"}``; an agent chooses what goes into the CV and the letter, and writes them (``tailor.py``).
 ``stage`` fills in what is known without a model and writes ``staged_application.json``. Questions that stay open are in
 it, and Modulo lets nobody sign it then. ``submit`` reads that file, the bundle and the signature of a person as JSON
 ``{"bundle", "staged", "signoff"}`` and writes ``submission.json``. ``deliver`` hands the result of either to Modulo.
@@ -12,11 +13,12 @@ import asyncio
 import json
 import os
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
-from techne.browser_cell import agent, modulo
-from techne.browser_cell.cell import NEEDS_HUMAN, BrowserCell
+from techne.browser_cell import agent, modulo, tailor
+from techne.browser_cell.cell import NEEDS_HUMAN, BrowserCell, Job, Store
 from techne.browser_cell.config import approval_of, load_job, make_cell, store_of, unpack_signed
 from techne.browser_cell.submit_lock import DRIFT, Approval, CellError
 from techne.browser_cell.takeover import show_to
@@ -34,6 +36,18 @@ async def submit(cell: BrowserCell, staged: dict[str, Any], approval: Approval) 
     return await cell.submit(staged, approval)
 
 
+async def read_posting(url: str) -> str:
+    """The text of a posting that the owner has saved as an address only, read in the same fenced browser."""
+    blank = {"schema": "aristoteles.career.bundle-v1", "vacancy": {"apply_url": url}, "screening_answers": []}
+    with tempfile.TemporaryDirectory(prefix="posting-") as name:
+        cell = make_cell(Job("posting", blank, {}, b"%PDF-", b"%PDF-"), Store(Path(name)))
+        try:
+            await cell.start()
+            return await cell.read_page()
+        finally:
+            await cell.aclose()
+
+
 async def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     store = store_of(args.job)
     if args.action == "deliver":
@@ -42,6 +56,17 @@ async def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
         said = {"event": about["event"], "run_id": about["run_id"], "delivered": True}
         (args.job / "delivered.json").write_text(json.dumps(said, sort_keys=True))
         return 0, said
+    if args.action == "tailor":
+        job = args.job.resolve()
+
+        async def choose(vacancy_id: str) -> None:
+            await agent.drive_agent("tailor", job, store, {"vacancy_id": vacancy_id}, os.environ)
+
+        try:
+            wanted = json.load(sys.stdin)
+        except ValueError:
+            wanted = None
+        return await tailor.run(job, wanted, choose, read=read_posting)
     staged: dict[str, Any] = {}
     envelope: Any = None
     if args.action == "submit":
@@ -74,7 +99,7 @@ async def run(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="techne-browser-cell")
-    parser.add_argument("action", choices=("stage", "submit", "deliver"))
+    parser.add_argument("action", choices=("tailor", "stage", "submit", "deliver"))
     parser.add_argument("--job", type=Path, required=True)
     try:
         code, said = asyncio.run(run(parser.parse_args()))

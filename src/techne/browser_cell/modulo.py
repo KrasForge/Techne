@@ -65,6 +65,9 @@ def message(directory: Path, store: Store) -> dict[str, Any]:
             raise CellError("invalid_job", name) from None
         if about.get("schema") == STAGED_SCHEMA:
             files = {key: base64.b64encode(store.get(str(about[field]))).decode() for key, field in FILES.items()}
-            return {"event": "staged", "run_id": about["run_id"], "staged": about, "files": files}
+            said = {"event": "staged", "run_id": about["run_id"], "staged": about, "files": files}
+            # An agent has made it on this side, so Modulo does not know it yet.
+            made = directory / "career.bundle-v1.json"
+            return {**said, "bundle": json.loads(made.read_text())} if made.is_file() else said
         return {"event": "submitted", "run_id": about["run_id"], "receipt": about}
     raise CellError("invalid_job", "nothing to deliver")

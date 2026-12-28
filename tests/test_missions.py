@@ -446,7 +446,7 @@ TOOL = {
     "/publish-release": ("compose", "audit_citations"),
     "/job-stage": ("browser", "observe_form"),
     "/job-submit": ("browser", "observe_form"),
-    "/job-tailor": ("noesis", "check_employer_conflict"),
+    "/job-tailor": ("tailor", "check_application"),
     "/reconcile-claim": ("metron", "query_published_vintage"),
     "/research": ("noesis", "route_intake_mode"),
     "/resolve": ("capture", "search_captures"),

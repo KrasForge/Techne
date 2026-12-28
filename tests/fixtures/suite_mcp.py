@@ -13,6 +13,7 @@ TOOLS = {
               "search documents claims coverage inspect_source ask add watch verify export "
               "datasheet_pin_errata_crosswalk lookup_pinned_api "
               "check_employer_conflict rank_vacancies verify_career_bundle",
+    "tailor": "read_vacancy read_dossier check_application",
     "browser": "observe_form fill_fields upload_artifact advance_wizard_step request_human_takeover "
                "fetch_ats_otp stage_submit",
     "metron": "list_assets_and_lineage get_contract_and_schema query_published_vintage promote_staged_snapshot "

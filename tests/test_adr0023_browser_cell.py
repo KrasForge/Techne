@@ -777,3 +777,37 @@ def test_a_takeover_ends_by_itself():
         await view.aclose()
 
     asyncio.run(run())
+
+
+@requires_bwrap
+@needs_browser
+def test_a_posting_is_read_and_nothing_is_done_on_its_page(tmp_path, monkeypatch):
+    async def test(ats):
+        ats.serve("careers.acme.example", "/job", HEAD + "<h1>Engineer</h1><p>We look for Kubernetes.</p>"
+                  "<script>document.body.append('drawn by the page')</script><p hidden>not for people</p>")
+
+        def made(given, store):
+            return BrowserCell(given, store=store, state_key=b"k" * 32, connect=ats.connect, chromium=Path(CHROMIUM), trust=(ats.trust,))
+
+        monkeypatch.setattr(commands, "make_cell", made)
+        text = await commands.read_posting(OWN + "/job")
+        assert "We look for Kubernetes." in text and "drawn by the page" in text and "not for people" not in text
+        assert ats.writes == []
+        with pytest.raises(CellError, match="page_unreachable"):
+            await commands.read_posting(OWN + "/missing")
+
+    with_ats(test)
+
+
+@requires_bwrap
+@needs_browser
+def test_modulo_gets_the_bundle_that_an_agent_has_made(tmp_path):
+    async def test(ats):
+        staged = await staged_by(ats, tmp_path, GREEN)
+        (tmp_path / "staged_application.json").write_text(json.dumps(staged))
+        assert "bundle" not in reports.message(tmp_path, Store(tmp_path / "artifacts"))
+        (tmp_path / "career.bundle-v1.json").write_text(json.dumps(job(GREEN).bundle, ensure_ascii=False))
+        said = reports.message(tmp_path, Store(tmp_path / "artifacts"))
+        assert hashlib.sha256(canonical(said["bundle"])).hexdigest() == staged["bundle_sha256"]
+
+    with_ats(test)

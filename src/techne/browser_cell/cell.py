@@ -240,6 +240,22 @@ class BrowserCell:
         with suppress(Exception):
             await self.page.wait_for_load_state("networkidle", timeout=SETTLE_MS)
 
+    async def read_page(self) -> str:
+        """What a visitor reads at the address, without filling in or clicking anything."""
+        self.lock.open_page(True)
+        try:
+            answer = await self.page.goto(self.job.apply_url, wait_until="domcontentloaded", timeout=SUBMIT_MS)
+            await self._settle()
+            if answer is None or not answer.ok:
+                raise CellError("page_unreachable", str(answer.status if answer else ""))
+            return str(await self.page.evaluate("document.body.innerText"))
+        except CellError:
+            raise
+        except Exception as error:
+            raise CellError("page_unreachable", type(error).__name__) from None
+        finally:
+            self.lock.open_page(False)
+
     async def open(self) -> None:
         self.lock.open_page(True)
         try:
