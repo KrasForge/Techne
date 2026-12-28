@@ -49,7 +49,8 @@ packages = ["src/praxis_harness", "src/techne"]
 testpaths = ["tests"]
 markers = ["live: calls a real model provider (opt-in)",
            "laplace: records programs in QEMU; needs LAPLACE_DIR (CI: phase4-gate)",
-           "browser: drives a real Chromium; needs the extra 'browser' and TECHNE_CHROMIUM (CI: career-gate)"]
+           "browser: drives a real Chromium; needs the extra 'browser' and TECHNE_CHROMIUM (CI: career-gate)",
+           "chain: needs checkouts of Praxis and Noesis, CAREER_PRAXIS and CAREER_NOESIS (CI: career-gate)"]
 
 [tool.ruff]
 target-version = "py312"

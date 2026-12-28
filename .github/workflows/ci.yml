@@ -28,7 +28,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail   # without it the pipe into tee hides a failing pytest exit code
-          uv run pytest -q -rs -m "not live and not laplace and not browser" | tee pytest.log
+          uv run pytest -q -rs -m "not live and not laplace and not browser and not chain" | tee pytest.log
           ! grep -q "SKIPPED" pytest.log
 
   # ADR-0023: SAB-CAREER-01..06 against forms on this machine. No test reaches a real employer.
@@ -37,19 +37,28 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      # A change of both repositories has a branch of the same name in both.
-      - name: Which Praxis
-        id: praxis
+      # A change of several repositories has a branch of the same name in each.
+      - name: Which Praxis and Noesis
+        id: siblings
         env:
           BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          found=$(git ls-remote https://github.com/KrasForge/Praxis.git "refs/heads/$BRANCH") || true
-          if [ -n "$found" ]; then echo "ref=refs/heads/$BRANCH" >> "$GITHUB_OUTPUT"; else echo "ref=main" >> "$GITHUB_OUTPUT"; fi
+          for repository in Praxis Noesis; do
+            found=$(git ls-remote "https://github.com/KrasForge/$repository.git" "refs/heads/$BRANCH") || true
+            if [ -n "$found" ]; then ref="refs/heads/$BRANCH"; else ref=main; fi
+            echo "$repository=$ref" >> "$GITHUB_OUTPUT"
+          done
       - uses: actions/checkout@v4
         with:
           repository: KrasForge/Praxis
-          ref: ${{ steps.praxis.outputs.ref }}
+          ref: ${{ steps.siblings.outputs.Praxis }}
           path: praxis
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: KrasForge/Noesis
+          ref: ${{ steps.siblings.outputs.Noesis }}
+          path: noesis
           persist-credentials: false
       - name: Bubblewrap and Poppler
         run: |
@@ -65,6 +74,7 @@ jobs:
       - run: uv sync --locked --extra browser
       - run: uv run --no-sync playwright install --with-deps chromium
       - run: uv sync --locked --project praxis
+      - run: uv venv noesis/.venv && uv pip install --python noesis/.venv/bin/python -e ./noesis
       - name: Bundles without evidence and documents that are too long (01, 06)
         working-directory: praxis
         run: |
@@ -76,10 +86,12 @@ jobs:
         env:
           CAREER_PRAXIS: ${{ github.workspace }}/praxis
           CAREER_PRAXIS_PYTHON: ${{ github.workspace }}/praxis/.venv/bin/python
+          CAREER_NOESIS: ${{ github.workspace }}/noesis
+          CAREER_NOESIS_PYTHON: ${{ github.workspace }}/noesis/.venv/bin/python
         run: |
           set -o pipefail   # without it the pipe into tee hides a failing pytest exit code
           export TECHNE_CHROMIUM="$(uv run --no-sync python -c 'from playwright.sync_api import sync_playwright as p; b = p().start(); print(b.chromium.executable_path); b.stop()')"
-          uv run --no-sync pytest -q -rs -m browser | tee pytest.log
+          uv run --no-sync pytest -q -rs -m "browser or chain" | tee pytest.log
           ! grep -q "SKIPPED" pytest.log
 
   # Laplace records programs in QEMU; the runner's KVM makes that take seconds instead of minutes.

@@ -148,6 +148,7 @@ def test_the_server_gets_the_way_to_noesis_and_no_contact_data(tmp_path):
     assert "noesis.token" in command and not any(word in command for word in ("sk-secret", "contact.json", "modulo.token"))
 
 
+@pytest.mark.chain
 @pytest.mark.skipif(PRAXIS is None, reason="CAREER_PRAXIS names no checkout of Praxis")
 def test_praxis_sets_the_draft(tmp_path):
     def real(directory):
@@ -170,6 +171,7 @@ tlp: TLP:AMBER
 """
 
 
+@pytest.mark.chain
 @pytest.mark.skipif(PRAXIS is None or not os.environ.get("CAREER_NOESIS"), reason="CAREER_NOESIS and CAREER_PRAXIS name no checkouts")
 def test_the_whole_chain_with_noesis_and_praxis(tmp_path):
     """Everything but the model is real: the dossier, the gate and its token over HTTP, the server with its environment, the PDFs."""
