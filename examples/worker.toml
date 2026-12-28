@@ -153,3 +153,9 @@ discovery = "none"
 # url = "http://127.0.0.1:8600/mcp"
 # bearer_env = "BASANOS_MCP_TOKEN"
 # discovery = "live"
+
+# The browser cell for /job-stage (ADR-0023). It needs the extra "browser", a Chromium and Bubblewrap. What it gets
+# through its environment (techne.browser_cell.config) no model sees.
+# [mcp.browser]
+# transport = "stdio"
+# command = ["python", "-m", "techne.browser_cell.mcp", "--workspace", "{workspace}"]
