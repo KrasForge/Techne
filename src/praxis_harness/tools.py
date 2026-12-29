@@ -67,6 +67,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = canonical_tools([
                "lanes": {"type": "array", "minItems": 1, "maxItems": 10, "items": {
                    "type": "object", "additionalProperties": False, "required": ["objective"], "properties": LANE}}}),
 ])
+FIELDS = {t["name"]: frozenset(t["input_schema"]["properties"]) for t in TOOL_SCHEMAS}
 
 
 class ToolError(ValueError):
@@ -210,6 +211,9 @@ class WorkspaceTools:
         )
 
     async def _dispatch(self, name: str, arguments: dict[str, Any]) -> Any:
+        # Left out in silence, a misspelled field looks to the model like a tool that does not listen.
+        if name in FIELDS and (unknown := sorted(set(arguments) - FIELDS[name])):
+            raise ToolError(f"unknown_arguments: {', '.join(unknown)[:100]}; known are {', '.join(sorted(FIELDS[name]))}")
         self.fence.check()
         if self.allowed is not None and name not in self.allowed:
             raise ToolError("tool_not_in_playbook")

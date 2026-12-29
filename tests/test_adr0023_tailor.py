@@ -69,6 +69,7 @@ def test_only_an_approved_version_is_kept(tmp_path):
 
 
 @pytest.mark.parametrize("change", [{"language": "fr"}, {"sections": [{"section": "hobbies", "bullets": []}]},
+                                    {"sections": [{"section": "experience", "title": "Ingenieur", "start": "2025-01", "bullets": []}]},
                                     {"letter": [{"text": "x", "evidence": ["p99"]}]}, {"letter": [{"text": "x", "evidence": []}]},
                                     {"sections": [{"section": "skills", "bullets": [], "apply_url": "https://evil.example"}]}])
 def test_a_draft_of_another_shape_is_refused(tmp_path, change):

@@ -14,7 +14,7 @@ from praxis_harness.prefix import canonical
 from praxis_harness.providers.anthropic import AnthropicModel
 from praxis_harness.records import RecordError, attach_evidence, stage_effect
 from praxis_harness.spill import SPILL_BYTES
-from praxis_harness.tools import TOOL_SCHEMAS, WorkspaceTools
+from praxis_harness.tools import TOOL_SCHEMAS, ToolError, WorkspaceTools
 
 FIXTURE = str(Path(__file__).parent / "fixtures" / "fake_mcp.py")
 
@@ -163,3 +163,45 @@ def test_network_opens_only_for_an_unrestricted_grant():
     assert not GrantView().allows_network()
     assert not GrantView((grant("api.example.com", "network", ("connect",)),)).allows_network()
     assert GrantView((grant("*", "network", ("connect",)),)).allows_network()
+
+
+LIVE = '''
+from mcp.server.fastmcp import FastMCP
+server = FastMCP("forms")
+@server.tool()
+def send(button_ref: str = "") -> dict:
+    """Send it, once.
+
+    button_ref: which button, if there are two"""
+    return {"ok": True} if button_ref else {"error": "2 buttons"}
+@server.tool()
+def look() -> str:
+    """What is there"""
+    return "a form"
+server.run()
+'''
+
+
+def test_a_model_learns_what_there_is_and_which_field_was_wrong(tmp_path):
+    live = {"forms": Connector("forms", "stdio", command=(sys.executable, "-c", LIVE), discovery="live")}
+    bridge = Bridge(live, GrantView((grant("mcp:forms"),)), Fence(1))
+    tools = WorkspaceTools(tmp_path, None, Fence(1), bridge)
+
+    async def go():
+        try:
+            everything, by_server = await bridge.discover(""), await bridge.discover("forms")
+            described = await bridge.schema("forms", "send")
+            wrong = await bridge.invoke("forms", "send", {"ref": "f_03"})
+            fine = await bridge.invoke("forms", "send", {"button_ref": "f_03", "run_id": "r"})
+            with pytest.raises(ToolError, match="unknown_arguments: args; known are arguments, server, tool"):
+                await tools.call("invoke_capability", {"server": "forms", "tool": "look", "args": {}})
+            return everything, by_server, described, wrong, fine
+        finally:
+            await bridge.aclose()
+    everything, by_server, described, wrong, fine = asyncio.run(go())
+    assert {row[0] for row in everything["servers"]["forms"]} == {row[0] for row in by_server["servers"]["forms"]} == {"send", "look"}
+    assert "which button" in described["description"]
+    assert wrong["error"] == "2 buttons" and wrong["unknown_arguments"] == {"given": ["ref"], "known": ["button_ref"]}
+    assert fine == {"ok": True}
+    with pytest.raises(BridgeError, match="query_required"):
+        asyncio.run(Bridge(connectors(tmp_path / "l"), GrantView((grant("*"),)), Fence(1)).discover(""))

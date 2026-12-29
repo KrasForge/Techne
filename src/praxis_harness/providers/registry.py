@@ -9,10 +9,11 @@ from praxis.executors.protocol import ExecutionRequest
 from praxis_harness.model import Model
 from praxis_harness.providers.anthropic import AnthropicModel
 from praxis_harness.providers.gemini import GeminiModel
+from praxis_harness.providers.login import PROGRAMS, LoginModel
 from praxis_harness.providers.openai_chat import OpenAIChatModel
 from praxis_harness.routing import RouteTable
 
-KINDS = {"anthropic", "openai_chat", "gemini"}
+KINDS = {"anthropic", "openai_chat", "gemini", *PROGRAMS}
 
 
 @dataclass(frozen=True)
@@ -23,11 +24,18 @@ class ProviderConfig:
     base_url: str | None = None
     max_tokens: int = 4096
     max_tokens_field: str | None = None
+    login: str | None = None  # antigravity: the home directory in which it was signed in
+    program: str | None = None
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
             raise ValueError(f"unknown provider kind: {self.kind}")
-        if self.kind != "openai_chat" and not self.api_key:
+        if self.kind not in PROGRAMS and (self.login or self.program):
+            raise ValueError(f"provider {self.name}: login and program are for {' and '.join(PROGRAMS)}")
+        if self.kind == "antigravity":
+            if not self.login or self.api_key:
+                raise ValueError(f"provider {self.name} needs login, the directory in which Antigravity was signed in, and no key")
+        elif self.kind != "openai_chat" and not self.api_key:
             raise ValueError(f"provider {self.name} needs an API key")
 
     def build(self, model: str) -> Model:
@@ -36,6 +44,8 @@ class ProviderConfig:
         return built
 
     def _build(self, model: str) -> Model:
+        if self.kind in PROGRAMS:
+            return LoginModel(self.kind, model, token=self.api_key, login=self.login, program=self.program)
         extra: dict[str, Any] = {"max_tokens": self.max_tokens}
         if self.base_url:
             extra["base_url"] = self.base_url

@@ -31,6 +31,7 @@ from praxis_harness.model import Model, ModelTurn, ToolCall
 from praxis_harness.playbooks import Playbook, PlaybookError, PlaybookLibrary, compose
 from praxis_harness.prefix import PrefixMutationError, canonical, freeze_head
 from praxis_harness.profiles import Depth, Profile, ProfileError, ProfileLibrary
+from praxis_harness.providers.base import ProviderError
 from praxis_harness.records import evidence_records
 from praxis_harness.routing import Price, RoutingError, harness_options
 from praxis_harness.sandbox import Sandbox
@@ -534,6 +535,9 @@ class AgentExecutor:
                 outcome = Outcome(OutcomeStatus.PARTIAL, "harness_budget_exhausted", stderr="wall_seconds")
             else:
                 outcome = Outcome(OutcomeStatus.CANCELLED, "harness_cancelled")
+        except ProviderError as exc:
+            # Why, without the secrets that an answer may repeat: a login that ended, or a limit that was reached.
+            outcome = Outcome(OutcomeStatus.UNAVAILABLE, "harness_model_error", stderr=self.scrubber.text_with_count(str(exc))[0], retryable=True)
         except Exception:
             outcome = Outcome(OutcomeStatus.UNAVAILABLE, "harness_model_error", retryable=True)
         finally:
@@ -542,7 +546,7 @@ class AgentExecutor:
             self._pause_events.pop(request.attempt_id, None)
             tools.closed = True
             tools.sandbox.kill_all()
-            for close in (tools.bridge.aclose if tools.bridge is not None else None, tools.sandbox.aclose):
+            for close in (getattr(model, "aclose", None), tools.bridge.aclose if tools.bridge is not None else None, tools.sandbox.aclose):
                 try:
                     if close is not None:
                         await close()
