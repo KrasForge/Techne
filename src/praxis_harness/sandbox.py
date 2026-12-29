@@ -16,6 +16,9 @@ from praxis_harness.egress import MOUNT, PROXY_ENV, RELAY, EgressProxy
 # own environment (kernel/registry tokens, provider API keys) never crosses into the sandbox.
 BASE_ENV = {"PATH": "/usr/local/bin:/usr/bin:/bin", "HOME": "/tmp", "LANG": "C.UTF-8", "TMPDIR": "/tmp"}
 
+#: On NixOS every program is there, and /usr has nothing but links to it. It holds no secrets: anybody can read it.
+RUNTIME_ROOTS = (*LinuxIsolation.runtime_roots, Path("/nix/store"))
+
 
 @dataclass(frozen=True)
 class ExecResult:
@@ -44,7 +47,7 @@ class Sandbox:
         self.egress = egress
         self.workspace = workspace.resolve()
         self.network = network
-        self.isolation = isolation or LinuxIsolation()
+        self.isolation = isolation or LinuxIsolation(RUNTIME_ROOTS)
         self.output_limit = output_limit
         self.environment = {**BASE_ENV, **(environment or {})}
         self._running: set[asyncio.subprocess.Process] = set()
