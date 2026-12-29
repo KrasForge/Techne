@@ -34,6 +34,16 @@ port = 8710
 kind = "anthropic"
 api_key_env = "ANTHROPIC_API_KEY"
 
+# Claude Code or Antigravity with your login instead of an API key. The program only thinks: every tool call is a turn of
+# the harness, with its grants and limits. The model id "default" leaves the choice to the program.
+# [providers.claude]
+# kind = "claude_code"
+# api_key_env = "CLAUDE_CODE_OAUTH_TOKEN"   # from `claude setup-token`
+#
+# [providers.antigravity]
+# kind = "antigravity"
+# login = "/var/lib/praxis-harness/antigravity"   # the HOME in which `agy` was signed in, with AGY_CLI_FORCE_FILE_TOKEN_STORAGE=1
+#
 # [providers.gemini]
 # kind = "gemini"
 # api_key_env = "GEMINI_API_KEY"

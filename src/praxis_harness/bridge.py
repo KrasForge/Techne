@@ -616,7 +616,7 @@ class Bridge:
 
     async def invoke(self, server: Any, tool: Any, arguments: Any) -> Any:
         if not isinstance(server, str) or not isinstance(tool, str) or not isinstance(arguments, dict):
-            raise BridgeError("invalid_invocation")
+            raise BridgeError("invalid_invocation: server and tool are names, and arguments is an object")
         if not self.grants.allows_tool(server, tool):
             if self.telemetry is not None:
                 self.telemetry.record_mcp_call(
@@ -651,7 +651,17 @@ class Bridge:
                 )
             raise BridgeError("unknown_server")
         self.fence.check()
-        return await self._call(server, tool, arguments)
+        result = await self._call(server, tool, arguments)
+        if isinstance(result, dict) and "error" in result and (ignored := self._unknown(server, tool, arguments)):
+            return {**result, "unknown_arguments": ignored}
+        return result
+
+    def _unknown(self, server: str, tool: str, arguments: dict[str, Any]) -> dict[str, list[str]] | None:
+        """Many servers ignore a field they do not know. When a call failed, the model has to learn that it wrote one."""
+        for item in self.tool_lists.get(server, []):
+            if item.name == tool and (extra := sorted(set(arguments) - set(item.inputSchema.get("properties", {})))):
+                return {"given": extra, "known": sorted(item.inputSchema.get("properties", {}))}
+        return None
 
     async def _rows(self, connector: Connector, query: str) -> list[tuple[int, str, list[Any]]]:
         rows: list[tuple[int, str, list[Any]]] = []
@@ -665,18 +675,22 @@ class Bridge:
             return rows
         terms = _terms(query)
         for tool in await self.list_tools(connector.name):
-            text = f"{tool.name} {tool.description or ''}".lower()
+            text = f"{connector.name} {tool.name} {tool.description or ''}".lower()
             score = sum(5 * (t in tool.name.lower()) + (t in text) for t in terms)
-            if score:
+            if score or not terms:
                 rows.append((-score, connector.name, [tool.name, 1, (tool.description or "").split(". ")[0][:80]]))
         return rows
 
     async def discover(self, query: str) -> dict[str, Any]:
         """Search every connected server at once. One that does not answer is named, and hides nothing else."""
-        if not isinstance(query, str) or not _terms(query):
+        if not isinstance(query, str):
             raise BridgeError("query_required")
         asked = [c for c in self.connectors.values() if c.discovery == "catalog"
                  or (c.discovery == "live" and self.grants.allows_server(c.name))]
+        if not _terms(query):  # what is there: the servers of this run, but not a whole catalogue
+            asked = [c for c in asked if c.discovery == "live"]
+            if not asked:
+                raise BridgeError("query_required")
         answers = await asyncio.gather(*(self._rows(c, query) for c in asked), return_exceptions=True)
         rows: list[tuple[int, str, list[Any]]] = []
         unavailable = []
@@ -704,5 +718,6 @@ class Bridge:
         if server in self.connectors:
             for item in await self._tools(server):
                 if item.name == tool:
-                    return {"server": server, "tool": tool, "input_schema": item.inputSchema}
+                    said = (item.description or "").strip()[:4000]
+                    return {"server": server, "tool": tool, **({"description": said} if said else {}), "input_schema": item.inputSchema}
         return {"error": "not_found"}

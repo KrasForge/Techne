@@ -50,7 +50,7 @@ async def drive_agent(action: str, job: Path, store: Store, inputs: dict[str, An
     from praxis_harness.local import LocalError, default_state, drive, plan
 
     if not env.get("TECHNE_CAREER_AGENT"):
-        raise CellError("agent_unavailable", "TECHNE_CAREER_AGENT names no model: run oikos-career-setup with a key")
+        raise CellError("agent_unavailable", "no agent is set up: run oikos-career-setup")
     state = Path(env.get("TECHNE_CAREER_AGENT_STATE") or default_state())
     profile, objective = TASKS[action]
     path = Path(env["TECHNE_CAREER_AGENT"])
@@ -61,7 +61,8 @@ async def drive_agent(action: str, job: Path, store: Store, inputs: dict[str, An
         limits = {"wall_seconds": 1500 if action == "tailor" else WALL_SECONDS}
         planned = plan(config, path, state, job, objective, inputs=inputs, harness={"profile": profile, "limits": limits})
         planned.save(state)
-        return str((await drive(config, state, planned, models=models)).reason)
+        ended = await drive(config, state, planned, models=models)
+        return f"{ended.reason}: {ended.stderr}" if ended.reason == "harness_model_error" and ended.stderr else str(ended.reason)
     except (LocalError, OSError, ValueError, KeyError) as error:
         raise CellError("agent_unavailable", type(error).__name__) from None
 

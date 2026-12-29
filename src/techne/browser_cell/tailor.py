@@ -138,6 +138,8 @@ class Tailoring:
                 raise CellError("invalid_draft", f"section {n}: " + (f"unknown: {extra[0]}" if extra else f"section is one of {', '.join(SECTIONS)}, and it has bullets"))
             row: dict[str, Any] = {"section": one["section"], "bullets": [self._claim(f"cv-{n}-{m}", b) for m, b in enumerate(one["bullets"], 1)]}
             row |= {key: str(one[key]).strip() for key in ("title", "organization") if one.get(key)}
+            if one["section"] == "experience" and not (one.get("start") and one.get("end")):
+                raise CellError("invalid_draft", f"section {n}: a job has start and end, and end is Present if it goes on")
             if one.get("start"):
                 row["date_range"] = {"start": str(one["start"]), **({"end": str(one["end"])} if one.get("end") else {})}
             made.append(row)
@@ -190,7 +192,8 @@ def build(work: Tailoring) -> FastMCP:
         If the owner chose one of their CVs for this application, cv_of_the_owner says its language, its focus and what is on it."""
         return work.posting()
 
-    @server.tool()
+    # Claude Code would put a long answer into a file, which it has no tool to read here.
+    @server.tool(meta={"anthropic/maxResultSizeChars": 500000})
     async def read_dossier() -> dict[str, Any]:
         """All that may be said about the applicant, in numbered passages: {"notes": [{note, kind, passages: {"p1": text}}]}."""
         return await said(work.dossier())
@@ -200,7 +203,7 @@ def build(work: Tailoring) -> FastMCP:
         """Check a CV and letter, and set them as PDF. When the status is approved, it is finished and stored.
 
         language: de or en. sections, in the order of the page: {section: summary|skills|experience|projects|publications|
-        education|languages|open_source, title?, organization?, start?: YYYY-MM or YYYY, end?: the same or Present,
+        education|languages|open_source, title?, organization?, start?: YYYY-MM or YYYY, end?: the same or Present (a job has both),
         bullets: [{text, evidence: ["p12"]}]}. For skills, title is the group and its one bullet lists what belongs to it.
         letter: its paragraphs, as [{text, evidence}]. Greeting line in salutation; the closing line is added."""
         return await said(work.check(language, sections, salutation, letter))
