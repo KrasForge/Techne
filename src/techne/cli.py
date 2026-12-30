@@ -561,7 +561,7 @@ def _add_harness(commands: Any, handlers: dict[tuple[str, str], Handler]) -> Non
     run.add_argument("--grant", action="append", default=[], metavar="RESOURCE:ACTION:SCOPE",
                      help="e.g. executor:execute:mcp:noesis/search or network:connect:api.example.org")
     run.add_argument("--limit", action="append", default=[], metavar="NAME=VALUE",
-                     help="input_tokens, cost_usd, wall_seconds or unproductive_turns")
+                     help="input_tokens, output_tokens, cost_usd, wall_seconds or unproductive_turns")
     run.add_argument("--input", action="append", default=[], metavar="NAME=VALUE")
     state(run)
     resume = add("resume", _resume, "continue a run where it stopped; no finished tool call runs again")

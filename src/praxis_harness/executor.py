@@ -868,10 +868,11 @@ class AgentExecutor:
         """A child's share of a mission's limits. It counts as spent, so that all processes together stay within them."""
         run, share = self.runs[attempt_id], {}
         for name, limit, spent in (("input_tokens", run.limits.input_tokens, run.spent.input_tokens),
+                                   ("output_tokens", run.limits.output_tokens, run.spent.output_tokens),
                                    ("cost_usd", run.limits.cost_usd, run.spent.cost_usd)):
             if limit is not None:
                 part = (limit - spent) * fraction
-                share[name] = int(part) if name == "input_tokens" else round(part, 6)
+                share[name] = round(part, 6) if name == "cost_usd" else int(part)
                 if share[name] <= 0:
                     raise CeilingReached(name)
         if run.limits.wall_seconds is not None:
@@ -880,6 +881,7 @@ class AgentExecutor:
                 raise CeilingReached("wall_seconds")
             share["wall_seconds"] = remaining
         run.spent.input_tokens += int(share.get("input_tokens", 0))
+        run.spent.output_tokens += int(share.get("output_tokens", 0))
         run.spent.cost_usd += share.get("cost_usd", 0.0)
         run.subagents += role == "lane"
         self._journal(self.requests[attempt_id].process_id, run.done, "reserve", {"role": role, **share})

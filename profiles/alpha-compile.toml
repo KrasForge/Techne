@@ -74,18 +74,18 @@ choices = [true]
 
 [depths.recon]
 input_tokens = 400000
-cost_usd = 0.75
+output_tokens = 30000
 wall_seconds = 600
 subagents = 0
 
 [depths.deep]
 input_tokens = 1500000
-cost_usd = 4.5
+output_tokens = 180000
 wall_seconds = 1800
 subagents = 2
 
 [depths.campaign]
 input_tokens = 3000000
-cost_usd = 10.0
+output_tokens = 400000
 wall_seconds = 3600
 subagents = 4

@@ -55,18 +55,18 @@ choices = ["pdf", "html", "deck", "av", "garden"]
 
 [depths.recon]
 input_tokens = 250000
-cost_usd = 0.75
+output_tokens = 30000
 wall_seconds = 900
 subagents = 0
 
 [depths.deep]
 input_tokens = 600000
-cost_usd = 2.5
+output_tokens = 100000
 wall_seconds = 2400
 subagents = 2
 
 [depths.campaign]
 input_tokens = 900000
-cost_usd = 4.5
+output_tokens = 180000
 wall_seconds = 3600
 subagents = 4

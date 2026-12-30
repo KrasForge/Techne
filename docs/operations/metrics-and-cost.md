@@ -29,6 +29,7 @@ Four limits can stop a run:
 | Limit | Meaning |
 | --- | --- |
 | `input_tokens` | All input tokens, cached ones included |
+| `output_tokens` | All tokens the model writes |
 | `cost_usd` | Spending at the configured prices |
 | `wall_seconds` | Working time of the run, without pauses |
 | `unproductive_turns` | Turns in a row in which every call failed, or that repeated the last turn |
@@ -38,8 +39,10 @@ They can be set in the worker configuration, in a profile and in the process (`m
 Spending is added up from the [ledger](../state/checkpoints-and-ledger.md), so ceilings hold across pauses and crashes. A run that reaches one ends as `partial` with `harness_budget_exhausted` and the name of the limit in `stderr`. How closely a limit holds differs:
 
 - `input_tokens` looks ahead. The run stops when another request as large as the last one would exceed the limit.
-- `cost_usd` is checked after the fact, so the last turn can go over it.
+- `output_tokens` and `cost_usd` are checked after the fact, so the last turn can go over them.
 - `wall_seconds` is also a timer and cuts into a running turn.
+
+The playbooks here limit tokens and not dollars, so they need no prices.
 
 Prices are in `[prices."<provider>/<model>"]`, in USD per million tokens, with separate values for cache reads and writes. A cost ceiling without a price for the model is refused before the run starts. Without a ceiling, a missing price counts as zero, and the reported cost is then too low.
 

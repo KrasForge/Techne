@@ -99,6 +99,7 @@ def test_the_session_document_is_valid_after_every_step(tmp_path):
 
 @requires_bwrap
 @pytest.mark.parametrize("limits,which,turns", [({"input_tokens": 3500}, "input_tokens", 3), ({"cost_usd": 0.0005}, "cost_usd", 2),
+                                                ({"output_tokens": 20}, "output_tokens", 2),
                                                 ({"unproductive_turns": 2}, "unproductive_turns", 3)])
 def test_a_ceiling_stops_the_run_at_a_boundary_and_holds_over_a_resume(tmp_path, limits, which, turns):
     same = ModelTurn(tool_calls=(ToolCall("c", "workspace_exec", {"argv": ["true"]}),), usage=USAGE)

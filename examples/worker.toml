@@ -19,6 +19,10 @@ default_model = "anthropic/claude-sonnet-5-5"
 # A token that opens GET /v1/playbooks, the catalogue of these profiles, and nothing else:
 # catalogue_token_env = "TECHNE_CATALOGUE_TOKEN"
 
+# What the host allows a run at most ([authority] in host.toml). It grants nothing; the catalogue then says which playbooks
+# need more.
+# granted_scopes = ["noesis/search"]
+
 # Public repositories that a run may ask for with metadata.harness.repository. Needs git in PATH.
 # [repositories]
 # allow = ["KrasForge/*"]
@@ -141,6 +145,7 @@ discovery = "none"
 # Hard ceilings for every run; a profile or metadata.harness.limits can only lower them.
 # [limits]
 # input_tokens = 20_000_000
+# output_tokens = 1_000_000
 # cost_usd = 25.0                  # needs [prices] for every model in use
 # wall_seconds = 14400
 # unproductive_turns = 10

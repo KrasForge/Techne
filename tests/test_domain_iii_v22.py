@@ -102,7 +102,7 @@ def test_epistemic_researcher_v22_spec_and_playbook_sha256(tmp_path):
 
     # Hard limits match §5.1.
     assert profile.limits.wall_seconds == 5400
-    assert profile.limits.cost_usd == 6.00
+    assert profile.limits.output_tokens == 240000
     assert profile.limits.input_tokens == 900000
     assert profile.limits.unproductive_turns == 4
 

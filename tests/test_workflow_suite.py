@@ -88,7 +88,7 @@ def test_canonical_20_commands_and_4_profiles_expose_all_three_depth_tiers():
             assert set(depths) == {"recon", "deep", "campaign"}
             assert depths["recon"]["subagents"] == 0
             assert depths["recon"]["wall_seconds"] <= depths["deep"]["wall_seconds"] <= depths["campaign"]["wall_seconds"]
-            assert depths["recon"]["cost_usd"] <= depths["deep"]["cost_usd"] <= depths["campaign"]["cost_usd"]
+            assert depths["recon"]["output_tokens"] <= depths["deep"]["output_tokens"] <= depths["campaign"]["output_tokens"]
 
 
 @requires_bwrap
@@ -116,7 +116,7 @@ def test_depth_tier_ceilings_enforce_wall_cost_tokens_and_subagents_strictly(tmp
     # Try to widen recon limits via metadata.harness.limits; depth ceiling must win (strictest).
     spec = ProcessSpec("work", "harness", inputs={"spec": "spec.tla"}, metadata={"harness": {
         "profile": "formal-verifier", "depth": "recon",
-        "limits": {"wall_seconds": 99999, "input_tokens": 99999999, "cost_usd": 999.0},
+        "limits": {"wall_seconds": 99999, "input_tokens": 99999999, "output_tokens": 99999999},
     }})
     req = ExecutionRequest("p-recon", "a1", spec, handle.workspace_id, path)
 
@@ -132,7 +132,7 @@ def test_depth_tier_ceilings_enforce_wall_cost_tokens_and_subagents_strictly(tmp
     recon_depth = PROFILES.profiles["formal-verifier"].depths["recon"]
     assert first_payload["limits"]["wall_seconds"] == recon_depth.limits.wall_seconds
     assert first_payload["limits"]["input_tokens"] == recon_depth.limits.input_tokens
-    assert first_payload["limits"]["cost_usd"] == recon_depth.limits.cost_usd
+    assert first_payload["limits"]["output_tokens"] == recon_depth.limits.output_tokens
     assert first_payload["limits"]["subagents"] == 0
     tool_reply = json.loads(model.calls[1][-1]["content"])
     assert tool_reply == {"error": "tool_not_in_playbook"}

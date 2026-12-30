@@ -38,18 +38,18 @@ description = "Partition range (e.g. 2026-01-01..2026-01-31)"
 
 [depths.recon]
 input_tokens = 400000
-cost_usd = 0.5
+output_tokens = 20000
 wall_seconds = 600
 subagents = 0
 
 [depths.deep]
 input_tokens = 2000000
-cost_usd = 6.0
+output_tokens = 240000
 wall_seconds = 5400
 subagents = 2
 
 [depths.campaign]
 input_tokens = 4000000
-cost_usd = 15.0
+output_tokens = 600000
 wall_seconds = 28800
 subagents = 6

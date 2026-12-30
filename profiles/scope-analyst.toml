@@ -54,18 +54,18 @@ choices = ["formal", "bounty", "internal_dogfood"]
 
 [depths.recon]
 input_tokens = 400000
-cost_usd = 1.0
+output_tokens = 40000
 wall_seconds = 900
 subagents = 0
 
 [depths.deep]
 input_tokens = 1000000
-cost_usd = 3.0
+output_tokens = 120000
 wall_seconds = 1800
 subagents = 2
 
 [depths.campaign]
 input_tokens = 2000000
-cost_usd = 6.0
+output_tokens = 240000
 wall_seconds = 3600
 subagents = 4
