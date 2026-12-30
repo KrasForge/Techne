@@ -37,6 +37,7 @@ from praxis_harness.routing import Price, RoutingError, harness_options
 from praxis_harness.sandbox import Sandbox
 from praxis_harness.scrub import SecretScrubber
 from praxis_harness.spill import prune
+from praxis_harness.repositories import DIRECTORY, Repositories, Repository, RepositoryError
 from praxis_harness.telemetry import TELEMETRY_DIR, TurnTelemetry, cache_hit_ratio
 from praxis_harness.tools import TOOL_SCHEMAS, ToolError, WorkspaceTools
 from techne.harness.telemetry import RESTRICTED_CUSTODY_CLASSES, TelemetryRecorder, sha256_hex, trace_context_scope
@@ -154,6 +155,7 @@ class _RunState:
     subagents: int = 0
     answer: str | None = None
     pending_redactions: int = 0
+    repository: Repository | None = None  # still to be fetched
     _lap: float = field(default_factory=time.monotonic)
     _seen: float = field(default_factory=time.monotonic)
 
@@ -199,7 +201,8 @@ class AgentExecutor:
                  profiles: ProfileLibrary | None = None, keep_artifacts: int | None = KEEP_ARTIFACTS,
                  on_step: Callable[[str], None] | None = None, unreviewed: bool = False,
                  telemetry_factory: Callable[[ExecutionRequest, Path], TelemetryRecorder] | None = None,
-                 custody_class: str = "public_reference"):
+                 custody_class: str = "public_reference", repositories: Repositories | None = None):
+        self.repositories = repositories
         self.workspaces = workspaces
         self.fence = fence
         self.model_for = model_for
@@ -369,6 +372,7 @@ class AgentExecutor:
                 if part.mission and profile.critic is not None and self.requester is None and not self.unreviewed:
                     return ControlResult(True, False, "critic_unavailable")
             prefix = freeze_head(self.system_prompt(request), self.tool_schemas(request))
+            repository = self._repository(request, part)
             model = self.model_for(request)
         except (PlaybookError, ProfileError, LimitError, RoutingError) as exc:
             return ControlResult(True, False, exc.code)
@@ -393,6 +397,8 @@ class AgentExecutor:
                     tail = self.ledger.tail(request.process_id, snapshot.turn)
                 elif request.parent_id is None and not woken:  # a child inherits the option from a resumed parent
                     return ControlResult(True, False, "checkpoint_not_found")
+            if snapshot is not None and self.repositories is not None:
+                self.repositories.bring_back(request.process_id, path)
             if snapshot is not None:
                 if snapshot.process_id != request.process_id:
                     raise CheckpointError("checkpoint_integrity_failed", "process")
@@ -446,6 +452,9 @@ class AgentExecutor:
             if part.mission:
                 first["inputs"] = part.inputs
                 first["limits"] = limits.to_dict() | ({"subagents": part.depth.subagents} if part.depth else {})
+            if repository is not None:
+                run.repository = repository
+                first["repository"] = {"name": repository.name, "ref": repository.ref, "path": DIRECTORY}
             scrubbed_first, init_redactions = self.scrubber.scrub_with_count(first)
             run.pending_redactions += init_redactions
             run.messages = [{"role": "user", "content": json.dumps(scrubbed_first, sort_keys=True)}]
@@ -461,6 +470,13 @@ class AgentExecutor:
             self._continue_turn(request.process_id, run, tail, WorkspaceHasher(path).digest())
         self.tasks[request.attempt_id] = asyncio.create_task(self._run(request, model, tools, run))
         return ControlResult(True, True, "restored" if snapshot is not None else "started")
+
+    def _repository(self, request: ExecutionRequest, part: _Part) -> Repository | None:
+        if part.role == "critic" or harness_options(request).get("repository") is None:
+            return None
+        if self.repositories is None:
+            raise RoutingError("repository_not_allowed")
+        return self.repositories.wanted(request)
 
     def _recover_workspace(self, path: Path, snapshot: RunSnapshot, tail: Tail | None) -> None:
         """Get the workspace to where the run stopped, or raise.
@@ -527,7 +543,11 @@ class AgentExecutor:
         recorder = self.telemetry[request.attempt_id]
         try:
             with trace_context_scope(recorder.root_context):
+                if run.repository is not None and self.repositories is not None:
+                    await self.repositories.fetch(run.repository, tools.workspace)
                 outcome = await self._turns(request, model, tools, run)
+        except RepositoryError as exc:
+            outcome = Outcome(OutcomeStatus.FAILED, "harness_repository_unavailable", stderr=str(exc))
         except PrefixMutationError as exc:
             outcome = Outcome(OutcomeStatus.FAILED, "prompt_prefix_mutated", stderr=exc.where)
         except CeilingReached as exc:
@@ -575,6 +595,9 @@ class AgentExecutor:
                                         if outcome.reason == "harness_paused" else "")
             self._journal(request.process_id, run.done, "outcome", {
                 "workspace_sha256": WorkspaceHasher(tools.workspace).digest(), "status": outcome.status.value, "reason": outcome.reason, "detail": detail, "seconds": run.lap()})
+            if self.repositories is not None:  # after the digest, which a resumed run has to match
+                self.repositories.put_aside(request.process_id, tools.workspace, again=outcome.status in (
+                    OutcomeStatus.PARTIAL, OutcomeStatus.UNAVAILABLE))
         return outcome
 
     def _pause_outcome(self, attempt_id: str, process_id: str, run: "_RunState", workspace: Path,

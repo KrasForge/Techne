@@ -19,6 +19,12 @@ default_model = "anthropic/claude-sonnet-5-5"
 # A token that opens GET /v1/playbooks, the catalogue of these profiles, and nothing else:
 # catalogue_token_env = "TECHNE_CATALOGUE_TOKEN"
 
+# Public repositories that a run may ask for with metadata.harness.repository. Needs git in PATH.
+# [repositories]
+# allow = ["KrasForge/*"]
+# url = "https://github.com"
+# max_mb = 300                 # of one clone, with its history of one commit
+
 [server]
 host = "127.0.0.1"
 port = 8710

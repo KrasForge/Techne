@@ -34,6 +34,7 @@ from praxis_harness.metrics import HarnessMetrics
 from praxis_harness.model import Model
 from praxis_harness.playbooks import PlaybookLibrary
 from praxis_harness.profiles import ProfileLibrary
+from praxis_harness.repositories import Repositories
 from praxis_harness.routing import Price
 from praxis_harness.scrub import SecretScrubber
 
@@ -160,7 +161,8 @@ class HarnessWorker:
                  playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
                  secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None,
                  limits: Limits = Limits(), profiles: ProfileLibrary | None = None,
-                 catalogue_token: str | None = None, quota: QuotaReporter | None = None):
+                 catalogue_token: str | None = None, quota: QuotaReporter | None = None,
+                 repositories: Repositories | None = None):
         if not kernel_token:
             raise ValueError("kernel_token_required")
         if not 0 < heartbeat_seconds < lease_seconds:
@@ -189,6 +191,7 @@ class HarnessWorker:
         self.limits = limits
         self.profiles = profiles
         self.catalogue_token = catalogue_token
+        self.repositories = repositories
         self.scrubber.register(catalogue_token)
         self.quota = quota
         self.metrics = HarnessMetrics()
@@ -248,10 +251,13 @@ class HarnessWorker:
 
     def build_executor(self, workspaces: LocalWorkspaces, checkpoints: CheckpointStore) -> AgentExecutor:
         assert self.fence is not None
+        if self.repositories is not None:
+            self.repositories.sweep()
         return AgentExecutor(workspaces, self.fence, self.model_for, connectors=self.connectors,
                              secret_bindings=self.secret_bindings, redaction=self.redaction, checkpoints=checkpoints,
                              playbooks=self.playbooks, prices=self.prices, secret_hosts=self.secret_hosts,
-                             scrubber=self.scrubber, metrics=self.metrics, limits=self.limits, profiles=self.profiles)
+                             scrubber=self.scrubber, metrics=self.metrics, limits=self.limits, profiles=self.profiles,
+                             repositories=self.repositories)
 
     def render_metrics(self) -> str:
         self.metrics.gauges = {"techne_runs_open": len(self.node.open) if self.node else 0,
@@ -267,7 +273,8 @@ class HarnessWorker:
         known = [f"Bearer {t}".encode() for t in (self.kernel_token, self.catalogue_token) if t]
         if not any([hmac.compare_digest(credential, k) for k in known]):
             return 403, {"error": {"code": "not_authorized"}}
-        return 200, (self.profiles or ProfileLibrary()).catalogue()
+        return 200, (self.profiles or ProfileLibrary()).catalogue(
+            self.connectors, self.repositories.allow if self.repositories else ())
 
     def pause_request(self, data: dict[str, Any], credential: str) -> tuple[int, dict[str, Any]]:
         """``POST /v1/worker/pause``: ``{process_id, generation, reason?, immediate?}`` for ``/park`` and
