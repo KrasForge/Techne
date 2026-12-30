@@ -17,9 +17,11 @@ import base64
 import binascii
 import contextlib
 import datetime
+import ipaddress
 import json
 import secrets
 import shutil
+import socket
 import ssl
 import tempfile
 from collections.abc import Awaitable, Callable, Iterable
@@ -35,6 +37,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 from praxis.kernel.capabilities import Resource, scope_contains
 
+from praxis_harness.github import HOSTS, GitHub, Refused
 from praxis_harness.scrub import StreamScrubber
 
 Connect = Callable[[str, int], Awaitable[tuple[asyncio.StreamReader, asyncio.StreamWriter]]]
@@ -46,7 +49,9 @@ PROXY_URL = f"http://127.0.0.1:{RELAY_PORT}"
 # The sandbox has no /etc, so it also gets the certificates to check the far end with.
 PROXY_ENV = {**{name: PROXY_URL for name in ("HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy")},
              **{name: f"{MOUNT}/ca.pem" for name in ("SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE",
-                                                     "GIT_SSL_CAINFO", "NODE_EXTRA_CA_CERTS")}}
+                                                     "GIT_SSL_CAINFO", "NODE_EXTRA_CA_CERTS")},
+             # A workspace may hold no links, so a clone gets plain files in their place.
+             "GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "core.symlinks", "GIT_CONFIG_VALUE_0": "false"}
 CREDENTIAL_HEADERS = frozenset({"authorization", "x-api-key"})
 HOP_HEADERS = frozenset({"connection", "keep-alive", "proxy-connection", "proxy-authorization", "te", "trailer",
                          "transfer-encoding", "upgrade", "content-length", "content-encoding", "host",
@@ -108,6 +113,41 @@ class EgressForbidden(ValueError):
     pass
 
 
+NAT64 = ipaddress.ip_network("64:ff9b::/96")
+
+
+def is_public(address: str) -> bool:
+    """Neither this machine nor its networks, also not behind an IPv6 address that stands for an IPv4 one."""
+    ip = ipaddress.ip_address(address.partition("%")[0])
+    if isinstance(ip, ipaddress.IPv6Address):
+        inner = ip.ipv4_mapped or ip.sixtofour or (ip.teredo[1] if ip.teredo else None) \
+            or (ipaddress.IPv4Address(int(ip) & 0xFFFFFFFF) if ip in NAT64 else None)
+        if inner is not None:
+            ip = inner
+    return ip.is_global and not ip.is_multicast
+
+
+async def connect_public(host: str, port: int) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
+    """Opens a connection to a public address of ``host``. It connects to the address that it checked, so a second answer
+    of the name server changes nothing."""
+    found = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
+    addresses = list(dict.fromkeys(str(entry[4][0]) for entry in found))
+    if not addresses or not all(is_public(a) for a in addresses):
+        raise EgressForbidden("address_not_public")
+    for n, address in enumerate(addresses):
+        try:
+            reader, writer = await asyncio.wait_for(asyncio.open_connection(address, port), CONNECT_TIMEOUT_S / len(addresses))
+        except (OSError, TimeoutError):
+            if n == len(addresses) - 1:
+                raise
+            continue
+        if writer.get_extra_info("sockname")[0] == writer.get_extra_info("peername")[0]:  # a public address of this machine
+            writer.close()
+            raise EgressForbidden("address_not_public")
+        return reader, writer
+    raise OSError("unreachable")
+
+
 class _Authority:
     """A certificate authority for one attempt. Its key never leaves this process."""
 
@@ -158,7 +198,8 @@ class EgressProxy:
 
     def __init__(self, allows: Callable[[str], bool], ports: frozenset[int] = frozenset({443}),
                  phantoms: Iterable[Phantom] = (), verify: ssl.SSLContext | None = None,
-                 connect: Connect | None = None):
+                 connect: Connect | None = None, policy: GitHub | None = None):
+        self.policy = policy  # what a secret may do on GitHub
         self.allows = allows
         self.ports = ports
         self.phantoms = tuple(phantoms)
@@ -172,6 +213,14 @@ class EgressProxy:
         self._server: asyncio.Server | None = None
         self._lock = asyncio.Lock()
         self._tunnels: set[asyncio.Task[None]] = set()
+
+    @property
+    def environment(self) -> dict[str, str]:
+        if self.policy is None or not self.phantoms:
+            return PROXY_ENV
+        settings = {"core.symlinks": "false", **self.policy.git_config()}
+        numbered = {f"GIT_CONFIG_{part}_{n}": text for n, pair in enumerate(settings.items()) for part, text in zip(("KEY", "VALUE"), pair)}
+        return {**PROXY_ENV, **self.policy.environment(), "GIT_CONFIG_COUNT": str(len(settings)), **numbered}
 
     async def start(self) -> Path:
         """Listen, and return the directory that holds the socket."""
@@ -236,6 +285,10 @@ class EgressProxy:
             return
         try:
             upstream, sink = await asyncio.wait_for(self.connect(host, int(port)), CONNECT_TIMEOUT_S)
+        except EgressForbidden as exc:
+            self.refused.append(target)
+            await self._refuse(writer, "403 EgressForbidden", str(exc))
+            return
         except (OSError, TimeoutError):
             await self._refuse(writer, "502 Bad Gateway", "upstream unreachable")
             return
@@ -317,9 +370,22 @@ class EgressProxy:
                 if not target.startswith("/"):
                     await refuse(400, "origin_form_required")
                     return
+                content = bytes(body)
+                if self.policy is not None and host.lower() in HOSTS and any(
+                        k in CREDENTIAL_HEADERS and (k, v) not in headers for k, v in outgoing):
+                    # The far end has to read the body as the policy did.
+                    outgoing += [(k, v) for k, v in headers if k == "content-encoding"]
+                    try:
+                        sent = await self.policy.check(client, host.lower(), request.method.decode(), target, outgoing, content)
+                    except (Refused, KeyError, TypeError, httpx.HTTPError) as exc:
+                        reason = str(exc) if isinstance(exc, Refused) else "github_unreadable_answer"
+                        self.refused.append(f"{request.method.decode()} {authority}{target}"[:200])
+                        await refuse(403, reason)
+                        return
+                    target, outgoing, content = sent.target, sent.headers, sent.body
                 try:
                     async with client.stream(request.method.decode(), f"https://{authority}{target}", headers=outgoing,
-                                             content=bytes(body) or None) as answer:
+                                             content=content or None) as answer:
                         await self._answer(answer, send, request.method == b"HEAD")
                 except (httpx.HTTPError, httpx.InvalidURL):
                     if connection.our_state is h11.SEND_RESPONSE:

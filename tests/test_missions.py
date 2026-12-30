@@ -656,6 +656,47 @@ def test_a_rejected_result_goes_back_and_is_never_a_success(tmp_path):
 
 
 @requires_bwrap
+def test_a_contract_gets_the_accepted_result_as_a_file(tmp_path):
+    """A node of a graph has to leave a file; the harness writes it, not the model."""
+    own = call("workspace_exec", {"argv": ["cp", "/dev/null", "result.json"]})
+    good = RESULTS["/capacity-tune"]
+    for name, contract in (("with", {"required_outputs": ["result.json"]}), ("without", {})):
+        workspaces = LocalWorkspaces(tmp_path / name)
+        handle = workspaces.create("p")
+        path = workspaces.path_for(handle, "p")
+        model = ScriptedModel([own, turn(good)])
+        executor = AgentExecutor(workspaces, Fence(1), lambda request, m=model: m, profiles=SHIPPED)
+        spec = ProcessSpec("work", "harness", inputs=INPUTS["/capacity-tune"], contract=contract,
+                           metadata={"harness": {"profile": "capacity-tune", "depth": "recon"}})
+
+        async def go(run=executor, request=ExecutionRequest("p", "a", spec, handle.workspace_id, path)):
+            assert (await run.start(request)).applied
+            return await run.collect_result("a")
+        outcome = asyncio.run(go())
+        assert outcome.status == OutcomeStatus.COMPLETED, outcome
+        left = (path / "result.json").read_text()
+        assert (json.loads(left) == good == json.loads(outcome.stdout)) if name == "with" else left == ""
+
+
+@requires_bwrap
+def test_the_answer_of_a_run_without_a_playbook_as_a_file_and_the_public_network_through_the_proxy(tmp_path):
+    workspaces = LocalWorkspaces(tmp_path)
+    handle = workspaces.create("p")
+    path = workspaces.path_for(handle, "p")
+    executor = AgentExecutor(workspaces, Fence(1), lambda request: ScriptedModel([turn("It is green.")]), public_network=True)
+    request = ExecutionRequest("p", "a", ProcessSpec("work", "harness", contract={"required_outputs": ["result.json"]}), handle.workspace_id, path,
+                               authority_json=json.dumps([{"resource": "network", "actions": ["connect"], "scope": "*"}]))
+    sandbox = executor._sandbox(request, path)
+    assert sandbox.egress is not None and not sandbox.network
+
+    async def go():
+        assert (await executor.start(request)).applied
+        return await executor.collect_result("a")
+    assert asyncio.run(go()).stdout == "It is green."
+    assert json.loads((path / "result.json").read_text()) == {"answer": "It is green."}
+
+
+@requires_bwrap
 def test_a_depth_limits_the_whole_tree_and_a_run_says_which_limit_ended_it(tmp_path):
     entry = CATALOGUE["root-cause-debugger"]
     lane = {"objective": "look", "output_schema": {"type": "object"}}

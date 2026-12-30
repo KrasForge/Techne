@@ -17,6 +17,7 @@ from praxis.observability import spans
 from praxis.transport.http import TransportError
 
 from praxis_harness.bridge import Connector
+from praxis_harness.github import GitHub, parse_github
 from praxis_harness.limits import Limits
 from praxis_harness.metrics import OTLPExporter
 from praxis_harness.playbooks import PlaybookEntry, PlaybookError, PlaybookLibrary
@@ -70,6 +71,8 @@ class WorkerConfig:
     quota: "QuotaConfig | None" = None
     repositories: Repositories | None = None
     granted_scopes: tuple[str, ...] | None = None
+    public_network: bool = False
+    github: GitHub | None = None
 
     def scrubber(self) -> SecretScrubber:
         """Knows every credential of this worker, so none of them can reach a transcript or a log."""
@@ -141,8 +144,14 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
     sources = dict(secrets_section.get("sources", {}))
     hosts = {name: tuple(found) if isinstance(found, list) else () for name, found in
              dict(secrets_section.get("hosts", {})).items()}
-    if set(secrets_section) - {"bindings", "sources", "hosts"}:
-        raise ValueError("secrets supports only bindings, sources and hosts")
+    if set(secrets_section) - {"bindings", "sources", "hosts", "optional"}:
+        raise ValueError("secrets supports only bindings, sources, hosts and optional")
+    missing_secrets = {name for name in secrets_section.get("optional", []) if name in sources and not env.get(sources[name])}
+    github_section = raw.pop("github", None)
+    if isinstance(github_section, dict) and github_section.get("secret") in missing_secrets:
+        github_section = None  # not set up yet: runs go without it
+    bindings = {variable: name for variable, name in bindings.items() if name not in missing_secrets}
+    github = parse_github(github_section, bindings)
     for name in bindings.values():
         if name not in sources or not env.get(sources[name]):
             raise ValueError(f"secret {name} has no set source variable")
@@ -157,6 +166,9 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
         if not isinstance(granted, list) or not all(isinstance(s, str) and s.count("/") == 1 for s in granted):
             raise ValueError('granted_scopes is a list such as ["noesis/search"]')
         granted = tuple(granted)
+    network = raw.pop("network", None)
+    if network not in (None, "public"):
+        raise ValueError('network supports only "public"')
     repositories = parse_repositories(raw.pop("repositories", None), Path(raw.get("data_dir", ".")))
     if standalone:
         raw = {"worker_id": "local", "data_dir": ".", "registry_url": "", **raw}
@@ -174,7 +186,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
                         secret_bindings=tuple(sorted(bindings.items())), secret_sources=tuple(sorted(sources.items())),
                         playbooks=playbooks, routes=routes, prices=prices, secret_hosts=tuple(sorted(hosts.items())),
                         limits=limits, profiles_dir=Path(profiles_dir) if profiles_dir else None,
-                        catalogue_token=catalogue_token, quota=quota, repositories=repositories, granted_scopes=granted,
+                        catalogue_token=catalogue_token, quota=quota, repositories=repositories, granted_scopes=granted, public_network=network == "public", github=github,
                         **{k: server[k] for k in ("host", "port", "tls_certfile", "tls_keyfile", "tls_client_ca")
                            if k in server})
 
@@ -241,7 +253,8 @@ async def serve(config: WorkerConfig) -> int:
                            secret_hosts=dict(config.secret_hosts), scrubber=config.scrubber(), limits=config.limits,
                            profiles=ProfileLibrary.load(config.profiles_dir), catalogue_token=config.catalogue_token,
                            quota=pools, repositories=config.repositories,
-                           granted_scopes=config.granted_scopes)
+                           granted_scopes=config.granted_scopes, public_network=config.public_network,
+                           github=config.github)
     try:
         registered = await worker.register()
     except TransportError as exc:

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from praxis.executors.isolation import LinuxIsolation
 
-from praxis_harness.egress import MOUNT, PROXY_ENV, RELAY, EgressProxy
+from praxis_harness.egress import MOUNT, RELAY, EgressProxy
 
 # The only variables a sandboxed command sees, plus explicitly granted secret bindings. The worker's
 # own environment (kernel/registry tokens, provider API keys) never crosses into the sandbox.
@@ -79,7 +79,7 @@ class Sandbox:
         process = await asyncio.create_subprocess_exec(
             *await self._spawn_command(argv), stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE, start_new_session=True,
-            env={**self.environment, **(PROXY_ENV if self.egress is not None else {})})
+            env={**self.environment, **(self.egress.environment if self.egress is not None else {})})
         self._running.add(process)
         try:
             try:
