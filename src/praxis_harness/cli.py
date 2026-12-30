@@ -3,6 +3,7 @@
 import argparse
 import asyncio
 import os
+import shutil
 import signal
 import ssl
 import sys
@@ -21,6 +22,8 @@ from praxis_harness.metrics import OTLPExporter
 from praxis_harness.playbooks import PlaybookEntry, PlaybookError, PlaybookLibrary
 from praxis_harness.profiles import ProfileError, ProfileLibrary
 from praxis_harness.providers.registry import ProviderConfig, model_factory
+from praxis_harness.repositories import Repositories
+from praxis_harness.repositories import parse as parse_repositories
 from praxis_harness.routing import Price, Route, RouteTable
 from praxis_harness.sandbox import Sandbox
 from praxis_harness.scrub import SecretScrubber
@@ -65,6 +68,7 @@ class WorkerConfig:
     profiles_dir: Path | None = None
     catalogue_token: str | None = None
     quota: "QuotaConfig | None" = None
+    repositories: Repositories | None = None
 
     def scrubber(self) -> SecretScrubber:
         """Knows every credential of this worker, so none of them can reach a transcript or a log."""
@@ -147,6 +151,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
     limits = Limits.parse(raw.pop("limits", None))
     profiles_dir = raw.pop("profiles_dir", None)
     quota = quota_config(raw.pop("quota", None), env)
+    repositories = parse_repositories(raw.pop("repositories", None), Path(raw.get("data_dir", ".")))
     if standalone:
         raw = {"worker_id": "local", "data_dir": ".", "registry_url": "", **raw}
     id_env = raw.pop("worker_id_env", None)
@@ -163,7 +168,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
                         secret_bindings=tuple(sorted(bindings.items())), secret_sources=tuple(sorted(sources.items())),
                         playbooks=playbooks, routes=routes, prices=prices, secret_hosts=tuple(sorted(hosts.items())),
                         limits=limits, profiles_dir=Path(profiles_dir) if profiles_dir else None,
-                        catalogue_token=catalogue_token, quota=quota,
+                        catalogue_token=catalogue_token, quota=quota, repositories=repositories,
                         **{k: server[k] for k in ("host", "port", "tls_certfile", "tls_keyfile", "tls_client_ca")
                            if k in server})
 
@@ -187,6 +192,8 @@ def check(config: WorkerConfig) -> list[str]:
     files = (*(f for c in config.connectors for f in c.tls_files), config.tls_certfile, config.tls_keyfile, config.tls_client_ca, config.registry_ca_file,
              config.registry_client_certfile, config.registry_client_keyfile)
     problems += [f"missing file: {f}" for f in dict.fromkeys(files) if f and not Path(f).is_file()]
+    if config.repositories is not None and shutil.which(config.repositories.git) is None:
+        problems.append("repositories: no git in PATH")
     if config.quota is not None:
         from praxis_harness import quota
         try:
@@ -227,7 +234,7 @@ async def serve(config: WorkerConfig) -> int:
                            playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices),
                            secret_hosts=dict(config.secret_hosts), scrubber=config.scrubber(), limits=config.limits,
                            profiles=ProfileLibrary.load(config.profiles_dir), catalogue_token=config.catalogue_token,
-                           quota=pools)
+                           quota=pools, repositories=config.repositories)
     try:
         registered = await worker.register()
     except TransportError as exc:

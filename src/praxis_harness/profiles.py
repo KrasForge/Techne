@@ -16,7 +16,7 @@ import json
 import math
 import re
 import tomllib
-from collections.abc import Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -329,9 +329,19 @@ class ProfileLibrary:
             raise ProfileError("profile_not_found", str(name)[:80])
         return self.profiles[name]
 
-    def catalogue(self) -> dict[str, Any]:
-        return {"schema": CATALOGUE_SCHEMA,
-                "playbooks": [p.describe() for _, p in sorted(self.profiles.items()) if p.api is not None]}
+    def catalogue(self, servers: Collection[str] | None = None, repositories: Sequence[str] = ()) -> dict[str, Any]:
+        """With ``servers``, the tool servers of a worker, each entry says which it lacks there. ``repositories``: the names
+        that a playbook with the files of a workspace may ask for."""
+        entries = []
+        for _, profile in sorted(self.profiles.items()):
+            if profile.api is None:
+                continue
+            entry = profile.describe()
+            if servers is not None:
+                entry["missing"] = sorted({scope.split("/", 1)[0] for scope in profile.scopes} - set(servers))
+                entry["repositories"] = list(repositories) if "workspace_fs" in profile.tools else []
+            entries.append(entry)
+        return {"schema": CATALOGUE_SCHEMA, "playbooks": entries}
 
 
 def lint(paths: Iterable[Path]) -> list[dict[str, Any]]:

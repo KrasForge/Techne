@@ -771,6 +771,6 @@ def test_the_catalogue_is_served_to_its_own_token_and_shows_no_more_than_the_pla
             (b"authorization", f"Bearer {token}".encode())]}, None, send)
         return sent[0]["status"], json.loads(sent[1]["body"])
     for token in ("reader", "kernel"):
-        assert asyncio.run(get(token)) == (200, json.loads(json.dumps(SHIPPED.catalogue())))
+        assert asyncio.run(get(token)) == (200, json.loads(json.dumps(SHIPPED.catalogue(worker.connectors))))
     assert asyncio.run(get("wrong"))[0] == asyncio.run(get(""))[0] == 403
     assert worker.steer({"process_id": "p"}, "Bearer reader")[0] == 403  # it opens nothing else
