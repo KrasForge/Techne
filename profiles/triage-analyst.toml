@@ -57,18 +57,18 @@ default = ""
 
 [depths.recon]
 input_tokens = 500000
-cost_usd = 1.5
+output_tokens = 60000
 wall_seconds = 900
 subagents = 0
 
 [depths.deep]
 input_tokens = 1500000
-cost_usd = 4.5
+output_tokens = 180000
 wall_seconds = 2700
 subagents = 2
 
 [depths.campaign]
 input_tokens = 3000000
-cost_usd = 9.0
+output_tokens = 360000
 wall_seconds = 5400
 subagents = 4

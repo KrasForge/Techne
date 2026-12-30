@@ -109,9 +109,9 @@
      "type": "integer",
      "minimum": 1
     },
-    "cost_usd": {
-     "type": "number",
-     "exclusiveMinimum": 0
+    "output_tokens": {
+     "type": "integer",
+     "minimum": 1
     },
     "wall_seconds": {
      "type": "number",
@@ -237,9 +237,9 @@
        "type": "integer",
        "minimum": 1
       },
-      "cost_usd": {
-       "type": "number",
-       "exclusiveMinimum": 0
+      "output_tokens": {
+       "type": "integer",
+       "minimum": 1
       },
       "wall_seconds": {
        "type": "number",
@@ -269,9 +269,9 @@
        "type": "integer",
        "minimum": 1
       },
-      "cost_usd": {
-       "type": "number",
-       "exclusiveMinimum": 0
+      "output_tokens": {
+       "type": "integer",
+       "minimum": 1
       },
       "wall_seconds": {
        "type": "number",
@@ -301,9 +301,9 @@
        "type": "integer",
        "minimum": 1
       },
-      "cost_usd": {
-       "type": "number",
-       "exclusiveMinimum": 0
+      "output_tokens": {
+       "type": "integer",
+       "minimum": 1
       },
       "wall_seconds": {
        "type": "number",

@@ -155,6 +155,7 @@ class TurnLedger:
                 spent.add(body["usage"], body["cost_usd"])
             elif kind == "reserve":  # handed to a child process, which cannot spend more
                 spent.input_tokens += body.get("input_tokens", 0)
+                spent.output_tokens += body.get("output_tokens", 0)
                 spent.cost_usd += body.get("cost_usd", 0.0)
             elif kind == "progress":
                 spent.unproductive_turns = body["unproductive_turns"]

@@ -152,4 +152,6 @@ def test_the_catalogue_says_what_a_playbook_lacks_on_this_worker():
     entries = {p["command"]: p for p in profiles.catalogue({"noesis"}, ("Kras/*",))["playbooks"]}
     assert entries["/implement"]["missing"] == [] and entries["/implement"]["repositories"] == ["Kras/*"]
     assert entries["/plan-cycle"]["missing"] == ["chora", "logos", "modulo"] and entries["/doc-repo"]["missing"] == []
+    entries = {p["command"]: p for p in profiles.catalogue({"noesis"}, (), ["noesis/claims", "noesis/coverage"])["playbooks"]}
+    assert entries["/doc-repo"]["missing"] == ["noesis"] and entries["/implement"]["missing"] == []
     assert "missing" not in profiles.catalogue()["playbooks"][0]

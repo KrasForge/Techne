@@ -69,6 +69,7 @@ class WorkerConfig:
     catalogue_token: str | None = None
     quota: "QuotaConfig | None" = None
     repositories: Repositories | None = None
+    granted_scopes: tuple[str, ...] | None = None
 
     def scrubber(self) -> SecretScrubber:
         """Knows every credential of this worker, so none of them can reach a transcript or a log."""
@@ -151,6 +152,11 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
     limits = Limits.parse(raw.pop("limits", None))
     profiles_dir = raw.pop("profiles_dir", None)
     quota = quota_config(raw.pop("quota", None), env)
+    granted = raw.pop("granted_scopes", None)
+    if granted is not None:
+        if not isinstance(granted, list) or not all(isinstance(s, str) and s.count("/") == 1 for s in granted):
+            raise ValueError('granted_scopes is a list such as ["noesis/search"]')
+        granted = tuple(granted)
     repositories = parse_repositories(raw.pop("repositories", None), Path(raw.get("data_dir", ".")))
     if standalone:
         raw = {"worker_id": "local", "data_dir": ".", "registry_url": "", **raw}
@@ -168,7 +174,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
                         secret_bindings=tuple(sorted(bindings.items())), secret_sources=tuple(sorted(sources.items())),
                         playbooks=playbooks, routes=routes, prices=prices, secret_hosts=tuple(sorted(hosts.items())),
                         limits=limits, profiles_dir=Path(profiles_dir) if profiles_dir else None,
-                        catalogue_token=catalogue_token, quota=quota, repositories=repositories,
+                        catalogue_token=catalogue_token, quota=quota, repositories=repositories, granted_scopes=granted,
                         **{k: server[k] for k in ("host", "port", "tls_certfile", "tls_keyfile", "tls_client_ca")
                            if k in server})
 
@@ -234,7 +240,8 @@ async def serve(config: WorkerConfig) -> int:
                            playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices),
                            secret_hosts=dict(config.secret_hosts), scrubber=config.scrubber(), limits=config.limits,
                            profiles=ProfileLibrary.load(config.profiles_dir), catalogue_token=config.catalogue_token,
-                           quota=pools, repositories=config.repositories)
+                           quota=pools, repositories=config.repositories,
+                           granted_scopes=config.granted_scopes)
     try:
         registered = await worker.register()
     except TransportError as exc:

@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import time
+from pathlib import Path
 
 import pytest
 
@@ -16,7 +17,11 @@ from praxis.host.auth import token_digest
 from praxis.host.config import parse_host_config
 from praxis.kernel.lifecycle import State
 from praxis.kernel.process import ProcessSpec
+from praxis.workspaces.local import LocalWorkspaces
 from praxis_harness.cli import load_config
+from praxis_harness.executor import AgentExecutor
+from praxis_harness.fence import Fence
+from praxis_harness.profiles import ProfileLibrary
 from praxis_harness.providers.base import ProviderError, QuotaParked
 from praxis_harness.quota import QuotaConfig, SubscriptionPools, check, google_host, used_up
 from praxis_harness.routing import RoutingError
@@ -406,3 +411,24 @@ def test_a_worker_without_pools_refuses_a_red_enclave(tmp_path):
     for enclave in ("pdk_nda_airgap", "nobody_knows"):
         with pytest.raises(RoutingError, match="CUSTODY_EGRESS_DENIED"):
             choose(ExecutionRequest("p", "a", ProcessSpec("x", "harness", metadata={"harness": {"enclave": enclave}}), "w", tmp_path))
+
+
+@requires_bwrap
+def test_a_shipped_playbook_starts_on_a_subscription_without_prices(tmp_path):
+    bench = Bench(tmp_path)
+    profiles = ProfileLibrary.load(Path(__file__).parent.parent / "profiles")
+    for profile in profiles.profiles.values():
+        assert all(limits.cost_usd is None for limits in (profile.limits, *(d.limits for d in profile.depths.values()))), profile.name
+    workspaces = LocalWorkspaces(tmp_path / "ws")
+    handle = workspaces.create("p")
+    spec = ProcessSpec("work", "harness", inputs={"goal": "add f", "verify": "true"}, metadata={"harness": {
+        "profile": "implementer", "depth": "recon", "task_class": "swe_plan_spec", "enclave": "internal_eng"}})
+    request = ExecutionRequest("p", "a", spec, handle.workspace_id, workspaces.path_for(handle, "p"))
+
+    async def go():
+        executor = AgentExecutor(workspaces, Fence(1), bench.pools.governed(lambda request: None), profiles=profiles, unreviewed=True)
+        control = await executor.start(request)
+        return control, await executor.collect_result("a") if control.applied else None
+    control, outcome = asyncio.run(go())
+    assert control.applied, control
+    assert bench.runs("claude", usage=False), outcome  # its answer is no result of the playbook, but it ran

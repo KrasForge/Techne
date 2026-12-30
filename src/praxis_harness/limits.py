@@ -1,4 +1,4 @@
-"""Hard ceilings for a run (TECHNE-208): input tokens, USD, wall-clock time and turns without progress.
+"""Hard ceilings for a run (TECHNE-208): input and output tokens, USD, wall-clock time and turns without progress.
 
 The worker's ``[limits]``, a profile's and the process's ``metadata.harness.limits`` combine to the strictest.
 Token and cost ceilings are checked before a model request. The transcript only grows, so the next request
@@ -22,6 +22,7 @@ class Limits:
     cost_usd: float | None = None
     wall_seconds: float | None = None
     unproductive_turns: int | None = None
+    output_tokens: int | None = None
 
     @classmethod
     def parse(cls, raw: Any) -> "Limits":
@@ -66,6 +67,8 @@ class Spent:
         """The ceiling that forbids another model request, if one does."""
         if limits.input_tokens is not None and self.input_tokens + self.last_input > limits.input_tokens:
             return "input_tokens"
+        if limits.output_tokens is not None and self.output_tokens >= limits.output_tokens:
+            return "output_tokens"
         if limits.cost_usd is not None and self.cost_usd >= limits.cost_usd:
             return "cost_usd"
         if limits.wall_seconds is not None and self.wall_seconds >= limits.wall_seconds:

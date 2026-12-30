@@ -35,18 +35,18 @@ description = "The command that proves it, such as pytest -q"
 
 [depths.recon]
 input_tokens = 600000
-cost_usd = 2.0
+output_tokens = 80000
 wall_seconds = 900
 subagents = 0
 
 [depths.deep]
 input_tokens = 3000000
-cost_usd = 9.0
+output_tokens = 360000
 wall_seconds = 3600
 subagents = 2
 
 [depths.campaign]
 input_tokens = 8000000
-cost_usd = 25.0
+output_tokens = 1000000
 wall_seconds = 7200
 subagents = 6

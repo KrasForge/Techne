@@ -329,8 +329,10 @@ class ProfileLibrary:
             raise ProfileError("profile_not_found", str(name)[:80])
         return self.profiles[name]
 
-    def catalogue(self, servers: Collection[str] | None = None, repositories: Sequence[str] = ()) -> dict[str, Any]:
-        """With ``servers``, the tool servers of a worker, each entry says which it lacks there. ``repositories``: the names
+    def catalogue(self, servers: Collection[str] | None = None, repositories: Sequence[str] = (),
+                  granted: Collection[str] | None = None) -> dict[str, Any]:
+        """With ``servers``, the tool servers of a worker, each entry says which it lacks there: one that is
+        not connected, or whose tools are not all in ``granted``, what the host allows a run at most. ``repositories``: the names
         that a playbook with the files of a workspace may ask for."""
         entries = []
         for _, profile in sorted(self.profiles.items()):
@@ -338,7 +340,8 @@ class ProfileLibrary:
                 continue
             entry = profile.describe()
             if servers is not None:
-                entry["missing"] = sorted({scope.split("/", 1)[0] for scope in profile.scopes} - set(servers))
+                entry["missing"] = sorted({scope.split("/", 1)[0] for scope in profile.scopes
+                                           if scope.split("/", 1)[0] not in servers or granted is not None and scope not in granted})
                 entry["repositories"] = list(repositories) if "workspace_fs" in profile.tools else []
             entries.append(entry)
         return {"schema": CATALOGUE_SCHEMA, "playbooks": entries}

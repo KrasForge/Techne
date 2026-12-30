@@ -6,7 +6,7 @@ import hmac
 import json
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Collection, Callable
 from pathlib import Path
 from typing import Any, Protocol
 
@@ -162,7 +162,7 @@ class HarnessWorker:
                  secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None,
                  limits: Limits = Limits(), profiles: ProfileLibrary | None = None,
                  catalogue_token: str | None = None, quota: QuotaReporter | None = None,
-                 repositories: Repositories | None = None):
+                 repositories: Repositories | None = None, granted_scopes: Collection[str] | None = None):
         if not kernel_token:
             raise ValueError("kernel_token_required")
         if not 0 < heartbeat_seconds < lease_seconds:
@@ -192,6 +192,7 @@ class HarnessWorker:
         self.profiles = profiles
         self.catalogue_token = catalogue_token
         self.repositories = repositories
+        self.granted_scopes = granted_scopes
         self.scrubber.register(catalogue_token)
         self.quota = quota
         self.metrics = HarnessMetrics()
@@ -274,7 +275,7 @@ class HarnessWorker:
         if not any([hmac.compare_digest(credential, k) for k in known]):
             return 403, {"error": {"code": "not_authorized"}}
         return 200, (self.profiles or ProfileLibrary()).catalogue(
-            self.connectors, self.repositories.allow if self.repositories else ())
+            self.connectors, self.repositories.allow if self.repositories else (), self.granted_scopes)
 
     def pause_request(self, data: dict[str, Any], credential: str) -> tuple[int, dict[str, Any]]:
         """``POST /v1/worker/pause``: ``{process_id, generation, reason?, immediate?}`` for ``/park`` and

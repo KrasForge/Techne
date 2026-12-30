@@ -17,7 +17,6 @@ from praxis_harness.executor import AgentExecutor
 from praxis_harness.fence import Fence
 from praxis_harness.model import ModelTurn, ScriptedModel, ToolCall
 from praxis_harness.profiles import ProfileError, ProfileLibrary, load_profile
-from praxis_harness.routing import Price
 
 from conftest import requires_bwrap
 
@@ -197,16 +196,15 @@ def test_every_profile_does_its_work_with_exactly_its_minimal_grant(tmp_path, na
     profile = PROFILES.profiles[name]
     steps, forbidden = RUNS[name]
     work = [s for s in steps if not isinstance(s, str)]
-    prices = {"Model": Price(input=1.0, output=1.0)} if profile.limits.cost_usd is not None else None
-    control, results, calls, model = execute(tmp_path / "work", profile, steps, profile.capabilities(), prices=prices)
+    control, results, calls, model = execute(tmp_path / "work", profile, steps, profile.capabilities())
     assert control.applied and calls == work and results == [{"ok": tool} for _, tool in work]
     assert len(model.heads) == 1 and profile.playbook.text in model.heads.pop()  # pinned, and frozen across phases
     # Even a grant of everything does not open a tool the profile leaves out.
     everything = [{"resource": "executor", "actions": ["execute"], "scope": "*"}]
-    _, results, calls, _ = execute(tmp_path / "wide", profile, forbidden, everything, prices=prices)
+    _, results, calls, _ = execute(tmp_path / "wide", profile, forbidden, everything)
     assert calls == [] and results == [{"error": "capability_not_granted"}] * len(forbidden)
     # And the profile alone grants nothing.
-    _, results, calls, _ = execute(tmp_path / "none", profile, work[:1], [], prices=prices)
+    _, results, calls, _ = execute(tmp_path / "none", profile, work[:1], [])
     assert calls == [] and results == [{"error": "capability_not_granted"}]
 
 

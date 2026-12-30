@@ -666,7 +666,10 @@ def test_a_depth_limits_the_whole_tree_and_a_run_says_which_limit_ended_it(tmp_p
     assert (outcome.status, outcome.reason, outcome.stderr) == (OutcomeStatus.PARTIAL, "harness_budget_exhausted", "subagents")
     shares = [m.request.spec.inputs["harness_run"]["limits"]["input_tokens"] for m in models["lane"]]
     assert len(shares) == 2 and models["spent"].input_tokens == 2 * USAGE["input_tokens"] + sum(shares)
-    for limits, name in (({"input_tokens": 1500}, "input_tokens"), ({"cost_usd": 0.001}, "cost_usd")):
+    kept = [m.request.spec.inputs["harness_run"]["limits"]["output_tokens"] for m in models["lane"]]
+    assert models["spent"].output_tokens == 2 * USAGE["output_tokens"] + sum(kept)
+    for limits, name in (({"input_tokens": 1500}, "input_tokens"), ({"cost_usd": 0.001}, "cost_usd"),
+                         ({"output_tokens": 1}, "output_tokens")):
         outcome, _ = under_kernel(tmp_path / name, entry, INPUTS["/autopsy"],
                                   [call("workspace_fs", {"op": "list", "path": "."}, str(n)) for n in range(9)],
                                   harness={"limits": limits})
