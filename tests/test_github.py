@@ -104,6 +104,9 @@ def test_only_public_repositories_of_the_owners():
 
 def test_the_api_reads_and_makes_only_the_changes_on_the_list():
     hub = Hub()
+    hub.ask("GET", "/users/Ours/repos?per_page=100")
+    for other in ("/users/Other/repos", "/orgs/Ours/repos", "/users/Ours/repos/x"):
+        assert hub.refuses("GET", other) == "github_path_not_allowed"
     assert hub.ask("GET", R + "/actions/runs/5/logs?x=1").target == R + "/actions/runs/5/logs?x=1"
     made = hub.ask("POST", R + "/pulls", {"title": "T", "head": "agent/fix", "base": "main", "maintainer_can_modify": True})
     assert json.loads(made.body) == {"title": "T", "head": "agent/fix", "base": "main"}

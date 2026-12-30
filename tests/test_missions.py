@@ -22,8 +22,9 @@ from praxis.remote.workers import WorkerRegistry
 from praxis.storage.sqlite import SQLiteStore
 from praxis.workspaces.local import LocalWorkspaces
 
-from praxis_harness.executor import AgentExecutor
+from praxis_harness.executor import CLOSING, AgentExecutor
 from praxis_harness.fence import Fence
+from praxis_harness.limits import Limits
 from praxis_harness.model import ModelTurn, ScriptedModel, ToolCall
 from praxis_harness.profiles import ProfileError, ProfileLibrary, lint, load_profile
 from praxis_harness.providers.anthropic import AnthropicModel
@@ -694,6 +695,31 @@ def test_the_answer_of_a_run_without_a_playbook_as_a_file_and_the_public_network
         return await executor.collect_result("a")
     assert asyncio.run(go()).stdout == "It is green."
     assert json.loads((path / "result.json").read_text()) == {"answer": "It is green."}
+
+
+@requires_bwrap
+@pytest.mark.parametrize("max_turns, limits, asked", [(20, None, 18), (100, {"input_tokens": 20000}, None)])
+def test_a_run_close_to_its_limit_is_told_once_to_answer(tmp_path, max_turns, limits, asked):
+    seen = []
+
+    class Busy:
+        async def complete(self, system, tools, messages, **_):
+            closing = [m for m in messages if m == CLOSING]
+            seen.append(len(closing))
+            if closing and len(seen) > 1 and seen[-2] == 1:
+                return turn("Half is done.")
+            return call("workspace_exec", {"argv": ["true", str(len(seen))]}, str(len(seen)))
+    workspaces = LocalWorkspaces(tmp_path)
+    handle = workspaces.create("p")
+    executor = AgentExecutor(workspaces, Fence(1), lambda request: Busy(), max_turns=max_turns, limits=Limits.parse(limits))
+    request = ExecutionRequest("p", "a", ProcessSpec("work", "harness"), handle.workspace_id, workspaces.path_for(handle, "p"))
+
+    async def go():
+        assert (await executor.start(request)).applied
+        return await executor.collect_result("a")
+    done = asyncio.run(go())
+    assert done.stdout == "Half is done." and max(seen) == 1
+    assert asked is None or seen.index(1) == asked
 
 
 @requires_bwrap

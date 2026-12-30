@@ -5,7 +5,7 @@ import json
 
 import pytest
 from praxis_harness.providers.base import ProviderError
-from praxis_harness.providers.login import LoginModel, transcript
+from praxis_harness.providers.login import LEFT_OUT, RECORD_CHARS, LoginModel, transcript
 from praxis_harness.providers.registry import ProviderConfig
 from praxis_harness.tools import TOOL_SCHEMAS
 
@@ -150,3 +150,15 @@ def test_the_harness_stops_the_program_when_its_limit_ends_the_run(tmp_path):
     executor, outcome, _ = run_executor(tmp_path, one)
     assert outcome.reason == "harness_turn_limit" and one.process is None
     assert executor.cache_summary("a")["input_tokens"] >= 10
+
+
+def test_the_record_for_a_new_program_leaves_out_the_oldest_results():
+    past = [m for n in range(400) for m in (
+        {"role": "assistant", "content": "", "tool_calls": [{"call_id": str(n), "name": "workspace_exec", "arguments": {"argv": [f"step-{n}"]}}]},
+        {"role": "tool", "call_id": str(n), "name": "workspace_exec", "content": f"result-{n} " + "x" * 2000})]
+    messages = [{"role": "user", "content": "do it"}, *past]
+    before = json.dumps(messages)
+    said = transcript(messages)
+    assert len(said) < RECORD_CHARS + 1000 and json.dumps(messages) == before
+    assert "result-0 " not in said and "step-0" in said and "result-399 " in said and said.count(LEFT_OUT) > 100
+    assert LEFT_OUT not in transcript(messages[:21])

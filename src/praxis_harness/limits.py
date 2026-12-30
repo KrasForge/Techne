@@ -77,6 +77,12 @@ class Spent:
             return "unproductive_turns"
         return None
 
+    def nearly(self, limits: Limits, share: float) -> bool:
+        """Whether this share of a ceiling that grows with each turn is gone."""
+        return any(limit is not None and used >= share * limit for used, limit in (
+            (self.input_tokens, limits.input_tokens), (self.output_tokens, limits.output_tokens), (self.cost_usd, limits.cost_usd),
+            (self.wall_seconds, limits.wall_seconds)))
+
     def to_dict(self) -> dict[str, Any]:
         return {"input_tokens": self.input_tokens, "output_tokens": self.output_tokens,
                 "cost_usd": round(self.cost_usd, 6), "wall_seconds": round(self.wall_seconds, 3),
