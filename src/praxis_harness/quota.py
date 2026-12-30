@@ -13,7 +13,9 @@ import asyncio
 import contextlib
 import fcntl
 import os
+import re
 import tempfile
+import time
 from collections.abc import AsyncIterator, Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
@@ -40,6 +42,7 @@ from techne.harness.telemetry import RESTRICTED_CUSTODY_CLASSES
 HOST_METADATA = "praxis.quota"  # written by the kernel, which removes it from what a client submits
 PROBE_TIMEOUT_S = 30.0
 LOCK_POLL_S = 0.5
+SIGNED_OUT_S = 600.0  # then the login is tried again: somebody may have renewed it
 KINDS = {"claude_cli": "claude_code", "agy_cli": "antigravity"}
 CLAUDE_USAGE = ("-p", "/usage", "--output-format", "json", "--no-session-persistence", "--setting-sources", "", "--tools", "",
                 "--strict-mcp-config")
@@ -78,9 +81,22 @@ class SubscriptionPools:
         if config.default_task_class is not None and config.default_task_class not in self.governor.policy.waterfalls:
             raise ValueError(f"quota.default_task_class: {config.default_task_class} has no waterfall")
         self.changed = asyncio.Event()
+        self.signed_out: dict[str, float] = {}  # by login directory, until when it is not tried
 
     async def usage(self, pool: Pool) -> str:
-        """What the program itself says about its limits. It takes no turn."""
+        """What the program itself says about its limits. It takes no turn. Raises if nobody is signed in."""
+        if time.monotonic() < self.signed_out.get(pool.cred_dir, 0.0):
+            raise ProviderError("provider_not_signed_in")
+        claude = pool.adapter == "claude_cli"
+        code, said = await self._ask(pool, CLAUDE_USAGE if claude else ("usage", "--json"))
+        if not said.strip():
+            raise ProviderError(f"provider_program_ended:{code}")
+        # Without a login Claude Code answers all the same, only without the limits.
+        if claude and not self.config.claude_token and "Current session" not in said and (await self._ask(pool, ("auth", "status")))[0]:
+            raise ProviderError("provider_not_signed_in")
+        return said
+
+    async def _ask(self, pool: Pool, arguments: tuple[str, ...]) -> tuple[int | None, str]:
         claude = pool.adapter == "claude_cli"
         token = self.config.claude_token if claude else None
         proxy = EgressProxy(HOSTS[pool.adapter])
@@ -89,8 +105,7 @@ class SubscriptionPools:
             extra = {"CLAUDE_CODE_OAUTH_TOKEN": token} if token else {} if claude else {
                 "AGY_CLI_DISABLE_AUTO_UPDATE": "1", "AGY_CLI_FORCE_FILE_TOKEN_STORAGE": "1"}
             try:
-                command = isolated(pool.binary, CLAUDE_USAGE if claude else ("usage", "--json"), ["--bind", str(home), HOME],
-                                   await proxy.start())
+                command = isolated(pool.binary, arguments, ["--bind", str(home), HOME], await proxy.start())
                 process = await asyncio.create_subprocess_exec(
                     *command, env=environment(extra, True), stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE,
                     stderr=asyncio.subprocess.DEVNULL)
@@ -103,9 +118,14 @@ class SubscriptionPools:
                         await process.wait()
             finally:
                 await proxy.aclose()
-        if not said.strip():
-            raise ProviderError(f"provider_program_ended:{process.returncode}")
-        return said.decode(errors="replace")
+        return process.returncode, said.decode(errors="replace")
+
+    def lost_login(self, pool: Pool) -> None:
+        """The program says that nobody is signed in: no pool of this login gets work for a while."""
+        self.signed_out[pool.cred_dir] = time.monotonic() + SIGNED_OUT_S
+        for sibling in self.governor.policy.pools.values():
+            if sibling.cred_dir == pool.cred_dir:
+                self.governor.forget(sibling.id)
 
     def build(self, grant: Grant) -> Any:
         pool = grant.pool
@@ -233,15 +253,18 @@ class PoolModel:
     async def complete(self, system: str, tools: list[dict[str, Any]], messages: list[dict[str, Any]]) -> ModelTurn:
         self.guard.check({"system": system, "tools": tools}, list(messages))
         governor = self.pools.governor
-        while True:  # each round without an answer marks one pool as used up, so this ends
+        while True:  # each round without an answer takes a pool out, so this ends
             grant = await self._choose()
             try:
                 async with self.pools.slot(grant.pool):
                     turn: ModelTurn = await self.inner.complete(system, tools, messages)
             except ProviderError as exc:
-                if not grant.pool.cloud or not used_up(grant.pool, exc):
+                if grant.pool.cloud and needs_login(exc):
+                    self.pools.lost_login(grant.pool)
+                elif grant.pool.cloud and used_up(grant.pool, exc):
+                    governor.exhausted(grant.pool, str(exc), self.inner.reset_at)
+                else:
                     raise
-                governor.exhausted(grant.pool, str(exc), self.inner.reset_at)
                 await self._leave()
                 self.pools.changed.set()
                 continue
@@ -266,18 +289,29 @@ class PoolModel:
             self.pools.changed.set()
 
 
+_SIGNED_OUT = re.compile(r"not (?:logged|signed) in|run /login|please (?:sign|log) in|failed to authenticate", re.IGNORECASE)
+
+
 def used_up(pool: Pool, exc: ProviderError) -> bool:
     """Whether a program ended because of a limit of its subscription. Antigravity also ends with 3 for that."""
     return exc.code == OVERAGE or limit_reached(str(exc)) or (pool.adapter == "agy_cli" and exc.code == "provider_program_ended:3")
+
+
+def needs_login(exc: ProviderError) -> bool:
+    """Whether a program ended because nobody is signed in, or because the login has expired."""
+    return exc.code == "provider_not_signed_in" or (exc.code.startswith("provider_program_error") and _SIGNED_OUT.search(str(exc)) is not None)
 
 
 def check(config: QuotaConfig, providers: Collection[str] = ()) -> list[str]:
     """What is missing on this host, for ``praxis-harness check``."""
     policy = RouterPolicy.load(config.policy)
     problems = [f"quota pool {name} has the name of a provider" for name in sorted(set(policy.pools) & set(providers))]
-    for pool in policy.pools.values():
-        if pool.cloud and not Path(pool.binary).is_file():
+    missing = []
+    cloud = [pool for pool in policy.pools.values() if pool.cloud]
+    for pool in cloud:
+        if not Path(pool.binary).is_file():
             problems.append(f"quota pool {pool.id}: no program at {pool.binary}")
-        if pool.cloud and not (pool.adapter == "claude_cli" and config.claude_token) and not Path(pool.cred_dir).is_dir():
-            problems.append(f"quota pool {pool.id}: nobody has signed in at {pool.cred_dir}")
-    return problems
+        if not (pool.adapter == "claude_cli" and config.claude_token) and not Path(pool.cred_dir).is_dir():
+            missing.append(f"quota pool {pool.id}: nobody has signed in at {pool.cred_dir}")
+    # One login is enough to work with: a worker must not stop because another is missing.
+    return problems + (missing if len(missing) == len(cloud) else [])
