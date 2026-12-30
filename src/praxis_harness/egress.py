@@ -37,6 +37,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 from praxis.kernel.capabilities import Resource, scope_contains
 
+from praxis_harness.github import HOSTS, GitHub, Refused
 from praxis_harness.scrub import StreamScrubber
 
 Connect = Callable[[str, int], Awaitable[tuple[asyncio.StreamReader, asyncio.StreamWriter]]]
@@ -197,7 +198,8 @@ class EgressProxy:
 
     def __init__(self, allows: Callable[[str], bool], ports: frozenset[int] = frozenset({443}),
                  phantoms: Iterable[Phantom] = (), verify: ssl.SSLContext | None = None,
-                 connect: Connect | None = None):
+                 connect: Connect | None = None, policy: GitHub | None = None):
+        self.policy = policy  # what a secret may do on GitHub
         self.allows = allows
         self.ports = ports
         self.phantoms = tuple(phantoms)
@@ -211,6 +213,14 @@ class EgressProxy:
         self._server: asyncio.Server | None = None
         self._lock = asyncio.Lock()
         self._tunnels: set[asyncio.Task[None]] = set()
+
+    @property
+    def environment(self) -> dict[str, str]:
+        if self.policy is None or not self.phantoms:
+            return PROXY_ENV
+        settings = {"core.symlinks": "false", **self.policy.git_config()}
+        numbered = {f"GIT_CONFIG_{part}_{n}": text for n, pair in enumerate(settings.items()) for part, text in zip(("KEY", "VALUE"), pair)}
+        return {**PROXY_ENV, **self.policy.environment(), "GIT_CONFIG_COUNT": str(len(settings)), **numbered}
 
     async def start(self) -> Path:
         """Listen, and return the directory that holds the socket."""
@@ -360,9 +370,22 @@ class EgressProxy:
                 if not target.startswith("/"):
                     await refuse(400, "origin_form_required")
                     return
+                content = bytes(body)
+                if self.policy is not None and host.lower() in HOSTS and any(
+                        k in CREDENTIAL_HEADERS and (k, v) not in headers for k, v in outgoing):
+                    # The far end has to read the body as the policy did.
+                    outgoing += [(k, v) for k, v in headers if k == "content-encoding"]
+                    try:
+                        sent = await self.policy.check(client, host.lower(), request.method.decode(), target, outgoing, content)
+                    except (Refused, KeyError, TypeError, httpx.HTTPError) as exc:
+                        reason = str(exc) if isinstance(exc, Refused) else "github_unreadable_answer"
+                        self.refused.append(f"{request.method.decode()} {authority}{target}"[:200])
+                        await refuse(403, reason)
+                        return
+                    target, outgoing, content = sent.target, sent.headers, sent.body
                 try:
                     async with client.stream(request.method.decode(), f"https://{authority}{target}", headers=outgoing,
-                                             content=bytes(body) or None) as answer:
+                                             content=content or None) as answer:
                         await self._answer(answer, send, request.method == b"HEAD")
                 except (httpx.HTTPError, httpx.InvalidURL):
                     if connection.our_state is h11.SEND_RESPONSE:

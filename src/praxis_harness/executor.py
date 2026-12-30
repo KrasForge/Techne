@@ -25,6 +25,7 @@ from praxis_harness.checkpoint import CheckpointError, CheckpointStore, RunSnaps
 from praxis_harness.egress import EgressProxy, Phantom, connect_public
 from praxis_harness.fanout import INSTRUCTION, MAX_LANES, OutputError, parse_output, reduce_lanes, validator
 from praxis_harness.fence import Fence, FenceRevoked
+from praxis_harness.github import GitHub
 from praxis_harness.ledger import INTERRUPTED, Tail, TurnLedger, WorkspaceHasher
 from praxis_harness.limits import LimitError, Limits, Spent
 from praxis_harness.metrics import HarnessMetrics
@@ -204,7 +205,8 @@ class AgentExecutor:
                  on_step: Callable[[str], None] | None = None, unreviewed: bool = False,
                  telemetry_factory: Callable[[ExecutionRequest, Path], TelemetryRecorder] | None = None,
                  custody_class: str = "public_reference", repositories: Repositories | None = None,
-                 public_network: bool = False):
+                 public_network: bool = False, github: GitHub | None = None):
+        self.github = github
         self.public_network = public_network  # a grant for the whole network means the public one, through the proxy
         self.repositories = repositories
         self.workspaces = workspaces
@@ -258,7 +260,8 @@ class AgentExecutor:
         return Sandbox(path, network=grants.allows_network() and not proxied,
                        environment={variable: phantom.handle for variable, phantom in phantoms.items()},
                        egress=EgressProxy(grants.allows_host, phantoms=phantoms.values(),
-                                          connect=connect_public if self.public_network else None) if proxied else None)
+                                          connect=connect_public if self.public_network else None,
+                                          policy=self.github) if proxied else None)
 
     @property
     def descriptor(self) -> ExecutorFeatures:
