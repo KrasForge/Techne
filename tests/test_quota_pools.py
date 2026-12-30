@@ -34,12 +34,15 @@ import json, os, pathlib, subprocess, sys, time
 home = pathlib.Path(os.environ["HOME"])
 claude = "--strict-mcp-config" in sys.argv
 usage = "/usage" in sys.argv or "usage" in sys.argv
+if sys.argv[1:] == ["auth", "status"]: sys.exit((home / "signed-out").exists())
 def note(**what):
     with open(home / "runs.jsonl", "a") as log: log.write(json.dumps(what) + "\\n")
 note(usage=usage, argv=sys.argv[1:], environ=open("/proc/self/environ").read().split("\\0"), net=sorted(os.listdir("/sys/class/net")) if os.path.isdir("/sys/class/net") else open("/proc/net/dev").read().count(":"))
 left = json.loads((home / "left").read_text())
 now = time.time()
 stamp = lambda t: time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(t))
+if usage and claude and (home / "signed-out").exists():
+    print(json.dumps({"type": "result", "result": "Estimated cost: $0.0000"})); sys.exit()
 if usage and claude:
     print(json.dumps({"type": "result", "result": f"Current session: {100 - left['claude']}% used · resets in 2h\\nCurrent week (all models): 10% used · resets in 3d"})); sys.exit()
 if usage:
@@ -55,6 +58,9 @@ if mode == "refuse" and left.get("until", now + 1) > now:
         print(json.dumps({"type": "rate_limit_event", "rate_limit_info": {"status": "rejected", "resetsAt": now + 600}}))
         print(json.dumps({"type": "result", "is_error": True, "result": "Claude AI usage limit reached"})); sys.exit(1)
     sys.exit(3)
+if mode == "login":
+    print(json.dumps({"type": "result", "is_error": True, "result": "OAuth token revoked · Please run /login"} if claude else
+                     {"event": "result", "result": {"status": "ERROR", "error": "Please sign in"}})); sys.exit(1)
 if mode == "overage":
     print(json.dumps({"type": "rate_limit_event", "rate_limit_info": {"status": "allowed", "isUsingOverage": True, "resetsAt": now + 600}}), flush=True)
     time.sleep(30)
@@ -119,6 +125,7 @@ allowed_enclaves = ["personal_vault", "internal_eng", "engagement_airgap", "pdk_
 [waterfalls]
 swe_plan_spec = ["claude_max:deep", "ultra_gemini:deep", "ultra_partner:deep"]
 gemini_only = ["ultra_gemini:fast", "ultra_partner:fast"]
+agy_first = ["ultra_gemini:fast", "ultra_partner:fast", "claude_max:fast"]
 red_airgap_any = ["local_llama:local"]
 ''')
         self.pools = SubscriptionPools(QuotaConfig(self.policy, heavy_lock=tmp_path / "heavy.flock"), tmp_path / "data", local_ready=local)
@@ -224,6 +231,32 @@ def test_a_limit_met_in_a_turn_moves_the_same_turn_elsewhere(tmp_path, mode):
 
 
 @requires_bwrap
+def test_a_pool_that_nobody_is_signed_in_to_is_passed_over(tmp_path):
+    bench = Bench(tmp_path)
+    (bench.logins["claude"] / "signed-out").touch()
+    model = bench.model()
+    assert one_turn(model).text == "done" and model.quota_attributes["aristoteles.quota.pool_id"] == "ultra_gemini"
+    assert bench.runs("claude", usage=False) == []  # it answers /usage without a login too, which must not look like room
+    states = {p["id"]: p["state"] for p in asyncio.run(bench.pools.governor.status())["pools"]}
+    assert states["claude_max"] == "unknown" and states["ultra_gemini"] == "ready"
+
+
+@requires_bwrap
+@pytest.mark.parametrize("name, task_class, served", [("claude", "swe_plan_spec", "ultra_gemini"), ("agy", "agy_first", "claude_max")])
+def test_a_login_that_ends_in_a_turn_moves_the_turn_elsewhere(tmp_path, name, task_class, served):
+    bench = Bench(tmp_path)
+    bench.mode(name, "login")
+    model = bench.model(task_class=task_class)
+    assert one_turn(model).text == "done" and model.quota_attributes["aristoteles.quota.pool_id"] == served
+    assert len(bench.runs(name, usage=False)) == 1  # the other pool of the same login is not tried
+    bench.pools.signed_out.clear()  # as after ten minutes
+    for pool in bench.pools.governor.policy.pools:
+        bench.pools.governor.forget(pool)
+    (bench.logins[name] / "mode").unlink()
+    assert one_turn(bench.model(task_class=task_class)).text == "done" and len(bench.runs(name, usage=False)) == 2
+
+
+@requires_bwrap
 def test_when_every_pool_refuses_the_run_is_parked(tmp_path):
     bench = Bench(tmp_path)
     bench.mode("agy", "refuse")
@@ -282,6 +315,10 @@ def test_the_configuration(tmp_path):
     config = load_config(file, env)
     assert config.quota.claude_token == "claude-token" and "claude-token" not in config.scrubber().text("x claude-token y")
     assert check(config.quota) == []
+    bench.logins["agy"].rename(tmp_path / "gone")
+    assert check(config.quota) == []  # the other login is enough to work with
+    bench.logins["claude"].rename(tmp_path / "gone too")
+    assert len(check(QuotaConfig(bench.policy))) == 3
     assert check(config.quota, {"claude_max"}) == ["quota pool claude_max has the name of a provider"]
     file.write_text(head + "[quota]\n")
     with pytest.raises(ValueError, match="quota supports only"):
