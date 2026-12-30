@@ -31,7 +31,7 @@ from praxis_harness.model import Model, ModelTurn, ToolCall
 from praxis_harness.playbooks import Playbook, PlaybookError, PlaybookLibrary, compose
 from praxis_harness.prefix import PrefixMutationError, canonical, freeze_head
 from praxis_harness.profiles import Depth, Profile, ProfileError, ProfileLibrary
-from praxis_harness.providers.base import ProviderError
+from praxis_harness.providers.base import ProviderError, QuotaParked
 from praxis_harness.records import evidence_records
 from praxis_harness.routing import Price, RoutingError, harness_options
 from praxis_harness.sandbox import Sandbox
@@ -39,7 +39,7 @@ from praxis_harness.scrub import SecretScrubber
 from praxis_harness.spill import prune
 from praxis_harness.telemetry import TELEMETRY_DIR, TurnTelemetry, cache_hit_ratio
 from praxis_harness.tools import TOOL_SCHEMAS, ToolError, WorkspaceTools
-from techne.harness.telemetry import TelemetryRecorder, sha256_hex, trace_context_scope
+from techne.harness.telemetry import RESTRICTED_CUSTODY_CLASSES, TelemetryRecorder, sha256_hex, trace_context_scope
 
 SYSTEM_PROMPT = ("You are a Praxis worker. Complete the objective using the workspace tools. "
                  "Work only inside the staging workspace; your result is verified independently before it is committed.")
@@ -345,7 +345,11 @@ class AgentExecutor:
         try:
             # Everything that can be wrong with the request fails closed before turn 1.
             self.parts.pop(request.attempt_id, None)
-            part = self._part(request, resumed=snapshot is not None or options.get("resume") is True)
+            # The kernel's word for work that waited for quota. Unlike a client's, it starts afresh without a checkpoint.
+            woken = request.spec.metadata.get("praxis.quota")
+            woken = isinstance(woken, dict) and woken.get("resume") is True
+            resume = options.get("resume") is True or woken
+            part = self._part(request, resumed=snapshot is not None or resume)
             self.parts[request.attempt_id] = part
             profile, critic = part.profile, part.role == "critic"
             phase = options.get("phase", profile.first_phase if profile else None)
@@ -383,11 +387,11 @@ class AgentExecutor:
         run = _RunState(prefix, limits, profile, phase)
         try:
             tail = None
-            if snapshot is None and options.get("resume") is True:
+            if snapshot is None and resume:
                 snapshot = self.checkpoints.load(request.process_id)
                 if snapshot is not None:
                     tail = self.ledger.tail(request.process_id, snapshot.turn)
-                elif request.parent_id is None:  # a child inherits the option from a resumed parent
+                elif request.parent_id is None and not woken:  # a child inherits the option from a resumed parent
                     return ControlResult(True, False, "checkpoint_not_found")
             if snapshot is not None:
                 if snapshot.process_id != request.process_id:
@@ -408,6 +412,8 @@ class AgentExecutor:
         self.runs[request.attempt_id] = run
         self.sandboxes[request.attempt_id] = sandbox
         raw_custody = options.get("custody_class") or self.custody_class
+        if options.get("enclave") in RESTRICTED_CUSTODY_CLASSES and raw_custody not in RESTRICTED_CUSTODY_CLASSES:
+            raw_custody = options["enclave"]  # its spans stay on this host, like its work
         raw_node_id = options.get("node_id") or request.spec.inputs.get("node_id") or ""
         recorder = (
             self.telemetry_factory(request, path)
@@ -535,6 +541,13 @@ class AgentExecutor:
                 outcome = Outcome(OutcomeStatus.PARTIAL, "harness_budget_exhausted", stderr="wall_seconds")
             else:
                 outcome = Outcome(OutcomeStatus.CANCELLED, "harness_cancelled")
+        except QuotaParked as exc:
+            until = int(exc.wake_at)
+            with recorder.span("aristoteles.quota.parked", attributes={
+                    "aristoteles.quota.pool_id": exc.pool, "aristoteles.quota.parked_until_epoch_sec": until}):
+                pass
+            outcome = Outcome(OutcomeStatus.PARTIAL, "quota_parked", retryable=True, stdout=json.dumps(
+                {"wake_at": exc.wake_at, "pool": exc.pool, "window": exc.window}))
         except ProviderError as exc:
             # Why, without the secrets that an answer may repeat: a login that ended, or a limit that was reached.
             outcome = Outcome(OutcomeStatus.UNAVAILABLE, "harness_model_error", stderr=self.scrubber.text_with_count(str(exc))[0], retryable=True)
@@ -760,6 +773,7 @@ class AgentExecutor:
                 input_bytes=len(canonical(messages)),
                 output_bytes=len(canonical(message)),
                 start_time_unix_nano=turn_start_ns,
+                extra=getattr(model, "quota_attributes", None),
             )
             self._journal(process_id, run.done, "model", {
                 "message": message, "model": label, "usage": dict(turn.usage), "cost_usd": cost, "seconds": run.lap(),

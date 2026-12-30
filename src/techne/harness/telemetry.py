@@ -296,6 +296,12 @@ CANONICAL_ATTRIBUTE_KEYS: frozenset[str] = frozenset({
     "aristoteles.techne.circuit_breaker_tripped",
     "aristoteles.techne.circuit_breaker_reason_code",
     "aristoteles.techne.circuit_breaker_streak_count",
+    "aristoteles.quota.pool_id",
+    "aristoteles.quota.model_id",
+    "aristoteles.quota.remaining_5h_pct",
+    "aristoteles.quota.remaining_weekly_pct",
+    "aristoteles.quota.spillover_triggered",
+    "aristoteles.quota.parked_until_epoch_sec",
     "aristoteles.oikos.flock_wait_ms",
     "aristoteles.oikos.heavy_solver_flock_wait_ms",
     "aristoteles.oikos.slice_name",
@@ -493,7 +499,8 @@ def validate_attribute(key: str, value: Any) -> Any:
         if not isinstance(value, str) or value not in VALID_CIRCUIT_BREAKER_REASONS:
             raise TelemetryInvariantError("invalid_circuit_breaker_reason_code", repr(value))
         return value
-    if key in ("aristoteles.techne.prefix_cache_hit", "aristoteles.techne.circuit_breaker_tripped"):
+    if key in ("aristoteles.techne.prefix_cache_hit", "aristoteles.techne.circuit_breaker_tripped",
+               "aristoteles.quota.spillover_triggered"):
         if not isinstance(value, bool):
             raise TelemetryInvariantError("invalid_bool_attribute", repr(value))
         return value
@@ -519,12 +526,17 @@ def validate_attribute(key: str, value: Any) -> Any:
         "aristoteles.chora.trajectories",
         "aristoteles.laplace.epochs_diverged",
         "aristoteles.laplace.heavy_flock_wait_ms",
+        "aristoteles.quota.parked_until_epoch_sec",
     ):
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise TelemetryInvariantError("invalid_int_attribute", key)
         return value
     if key == "aristoteles.morphe.slack_ns":
         if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(float(value)):
+            raise TelemetryInvariantError("invalid_float_attribute", key)
+        return float(value)
+    if key in ("aristoteles.quota.remaining_5h_pct", "aristoteles.quota.remaining_weekly_pct"):
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0.0 <= float(value) <= 100.0:
             raise TelemetryInvariantError("invalid_float_attribute", key)
         return float(value)
     if key == "aristoteles.oikos.psi_some_avg10":
@@ -1494,8 +1506,10 @@ class TelemetryRecorder:
         parent: W3CTraceContext | None = None,
         start_time_unix_nano: int | None = None,
         end_time_unix_nano: int | None = None,
+        extra: Mapping[str, Any] | None = None,
     ) -> TelemetrySpan:
         attrs: dict[str, Any] = {
+            **(extra or {}),
             "gen_ai.system": system,
             "gen_ai.request.model": model,
             "gen_ai.usage.input_tokens": int(input_tokens),

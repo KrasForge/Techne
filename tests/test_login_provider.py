@@ -19,7 +19,7 @@ import json, os, pathlib, subprocess, sys, time
 home = pathlib.Path(os.environ["HOME"])
 claude = "--strict-mcp-config" in sys.argv
 task = sys.stdin.read() if claude else json.loads(sys.stdin.read())["message"]["content"]
-config = json.loads((home / ("tools.json" if claude else ".gemini/config/mcp_config.json")).read_text())["mcpServers"]
+config = json.loads((pathlib.Path(sys.argv[sys.argv.index("--mcp-config") + 1]) if claude else home / ".gemini/config/mcp_config.json").read_text())["mcpServers"]
 (name, server), = config.items()
 link = subprocess.Popen([server["command"], *server["args"]], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
 def tell(**said): link.stdin.write(json.dumps({"jsonrpc": "2.0", **said}) + "\\n"); link.stdin.flush()

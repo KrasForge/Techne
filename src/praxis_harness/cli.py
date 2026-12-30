@@ -10,7 +10,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 from types import FrameType
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from praxis.observability import spans
 from praxis.transport.http import TransportError
@@ -27,6 +27,9 @@ from praxis_harness.scrub import SecretScrubber
 from praxis_harness.secrets import EnvironmentSecrets
 from praxis_harness.tls import ClientTLS, RegistryTransport, follow_server_certificate
 from praxis_harness.worker import MOVED, HarnessWorker
+
+if TYPE_CHECKING:
+    from praxis_harness.quota import QuotaConfig
 
 
 @dataclass(frozen=True)
@@ -61,11 +64,28 @@ class WorkerConfig:
     limits: Limits = Limits()
     profiles_dir: Path | None = None
     catalogue_token: str | None = None
+    quota: "QuotaConfig | None" = None
 
     def scrubber(self) -> SecretScrubber:
         """Knows every credential of this worker, so none of them can reach a transcript or a log."""
-        return SecretScrubber(s for s in (self.registry_token, self.kernel_token, self.catalogue_token, *(p.api_key for p in self.providers),
+        return SecretScrubber(s for s in (self.registry_token, self.kernel_token, self.catalogue_token,
+                                          self.quota.claude_token if self.quota else None, *(p.api_key for p in self.providers),
                                           *(c.bearer for c in self.connectors)) if s)
+
+
+def quota_config(raw: Any, env: dict[str, str]) -> "QuotaConfig | None":
+    if raw is None:
+        return None
+    from praxis_harness.quota import QuotaConfig  # needs a Praxis with praxis.quota, which only this section asks for
+
+    if not isinstance(raw, dict) or set(raw) - {"policy", "default_task_class", "claude_token_env", "heavy_lock"} \
+            or not all(isinstance(v, str) for v in raw.values()) or "policy" not in raw:
+        raise ValueError("quota supports only policy (required), default_task_class, claude_token_env and heavy_lock")
+    token_env = raw.get("claude_token_env")
+    if token_env is not None and not env.get(token_env):
+        raise ValueError("quota.claude_token_env names an unset variable")
+    return QuotaConfig(Path(raw["policy"]), raw.get("default_task_class"), env[token_env] if token_env else None,
+                       **({"heavy_lock": Path(raw["heavy_lock"])} if "heavy_lock" in raw else {}))
 
 
 def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone: bool = False) -> WorkerConfig:
@@ -126,6 +146,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
                              "get a handle, and only the egress proxy puts the value into requests to these hosts")
     limits = Limits.parse(raw.pop("limits", None))
     profiles_dir = raw.pop("profiles_dir", None)
+    quota = quota_config(raw.pop("quota", None), env)
     if standalone:
         raw = {"worker_id": "local", "data_dir": ".", "registry_url": "", **raw}
     id_env = raw.pop("worker_id_env", None)
@@ -142,7 +163,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
                         secret_bindings=tuple(sorted(bindings.items())), secret_sources=tuple(sorted(sources.items())),
                         playbooks=playbooks, routes=routes, prices=prices, secret_hosts=tuple(sorted(hosts.items())),
                         limits=limits, profiles_dir=Path(profiles_dir) if profiles_dir else None,
-                        catalogue_token=catalogue_token,
+                        catalogue_token=catalogue_token, quota=quota,
                         **{k: server[k] for k in ("host", "port", "tls_certfile", "tls_keyfile", "tls_client_ca")
                            if k in server})
 
@@ -166,6 +187,12 @@ def check(config: WorkerConfig) -> list[str]:
     files = (*(f for c in config.connectors for f in c.tls_files), config.tls_certfile, config.tls_keyfile, config.tls_client_ca, config.registry_ca_file,
              config.registry_client_certfile, config.registry_client_keyfile)
     problems += [f"missing file: {f}" for f in dict.fromkeys(files) if f and not Path(f).is_file()]
+    if config.quota is not None:
+        from praxis_harness import quota
+        try:
+            problems += quota.check(config.quota, {p.name for p in config.providers})
+        except ValueError as exc:
+            problems.append(str(exc))
     try:
         PlaybookLibrary.load(config.playbooks)
         ProfileLibrary.load(config.profiles_dir)
@@ -186,6 +213,11 @@ async def serve(config: WorkerConfig) -> int:
     registry = RegistryTransport(config.registry_url, config.registry_token, registry_tls(config))
     models = model_factory({p.name: p for p in config.providers}, config.default_model,
                            RouteTable(dict(config.routes)) if config.routes else None)
+    pools = None
+    if config.quota is not None:
+        from praxis_harness.quota import SubscriptionPools
+        pools = SubscriptionPools(config.quota, config.data_dir)
+        models = pools.governed(models)
     worker = HarnessWorker(config.worker_id, config.data_dir, registry, config.kernel_token, models,
                            capacity=config.capacity, locality=config.locality,
                            heartbeat_seconds=config.heartbeat_seconds, lease_seconds=config.lease_seconds,
@@ -194,7 +226,8 @@ async def serve(config: WorkerConfig) -> int:
                            secret_bindings=dict(config.secret_bindings),
                            playbooks=PlaybookLibrary.load(config.playbooks), prices=dict(config.prices),
                            secret_hosts=dict(config.secret_hosts), scrubber=config.scrubber(), limits=config.limits,
-                           profiles=ProfileLibrary.load(config.profiles_dir), catalogue_token=config.catalogue_token)
+                           profiles=ProfileLibrary.load(config.profiles_dir), catalogue_token=config.catalogue_token,
+                           quota=pools)
     try:
         registered = await worker.register()
     except TransportError as exc:

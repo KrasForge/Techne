@@ -36,6 +36,9 @@ class GrantView:
         # Bubblewrap can only share the whole network, so only an unrestricted grant opens it.
         return "*" in self._scopes("network", "connect")
 
+    def reaches_network(self) -> bool:
+        return any(g.get("resource") == "network" for g in self.grants)
+
     def names_hosts(self) -> bool:
         """Grants for single hosts, and none for the whole network: reached through the egress proxy."""
         scopes = self._scopes("network", "connect")

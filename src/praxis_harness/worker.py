@@ -8,7 +8,7 @@ import time
 import uuid
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
 
 from praxis.api.asgi import Receive, Send
 from praxis.executors.protocol import ExecutionRequest
@@ -38,7 +38,8 @@ from praxis_harness.routing import Price
 from praxis_harness.scrub import SecretScrubber
 
 WORKER_FEATURES = frozenset({"dispatch", "events", "results", "cancel", "reconnect"})
-NEWER_FEATURES = frozenset({"verdict"})  # advertised only to a kernel that knows them: an older one refuses the heartbeat
+NEWER_FEATURES = frozenset({"verdict", "quota"})  # advertised only to a kernel that knows them: an older one refuses the heartbeat
+QUOTA_REPORT_S = 300.0  # the host counts a report as old after fifteen minutes; asking the programs is not free
 STEER_ROUTE = "/v1/worker/steer"
 PAUSE_ROUTE = "/v1/worker/pause"
 METRICS_ROUTE = "/metrics"
@@ -48,6 +49,13 @@ MOVED = 421  # a host with [worker_server] answers this on the port that workers
 VERDICT_WAIT_S = 60.0  # how long after a result was fetched its verdict is still expected
 ROUTE_WORDS = frozenset({"v1", "worker", "steer", "pause", "metrics", "playbooks"})
 QUIET_PATHS = frozenset({"/v1/worker", METRICS_ROUTE})
+
+
+class QuotaReporter(Protocol):
+    """``praxis_harness.quota.SubscriptionPools``, which needs a Praxis with ``praxis.quota``."""
+
+    changed: asyncio.Event
+    governor: Any
 
 
 class LedgerNode(WorkerNode):
@@ -152,7 +160,7 @@ class HarnessWorker:
                  playbooks: PlaybookLibrary | None = None, prices: dict[str, Price] | None = None,
                  secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None,
                  limits: Limits = Limits(), profiles: ProfileLibrary | None = None,
-                 catalogue_token: str | None = None):
+                 catalogue_token: str | None = None, quota: QuotaReporter | None = None):
         if not kernel_token:
             raise ValueError("kernel_token_required")
         if not 0 < heartbeat_seconds < lease_seconds:
@@ -182,6 +190,7 @@ class HarnessWorker:
         self.profiles = profiles
         self.catalogue_token = catalogue_token
         self.scrubber.register(catalogue_token)
+        self.quota = quota
         self.metrics = HarnessMetrics()
         self.incarnation = uuid.uuid4().hex
         self.sequence = 0
@@ -195,6 +204,7 @@ class HarnessWorker:
         self._beat = asyncio.Lock()
         self.store: SQLiteStore | None = None
         self._task: asyncio.Task[None] | None = None
+        self._quota_task: asyncio.Task[None] | None = None
 
     @property
     def state_file(self) -> Path:
@@ -213,6 +223,8 @@ class HarnessWorker:
             raise ValueError("registry_identity_mismatch")
         self.state_file.write_text(json.dumps({"worker_id": worker.worker_id, "generation": worker.generation}))
         self.features = WORKER_FEATURES | (NEWER_FEATURES & await self._kernel_features())
+        if self.quota is None:
+            self.features -= {"quota"}
         self.worker = worker
         self.fence = Fence(worker.generation)
         workspaces = LocalWorkspaces(self.data_dir / "workspaces")
@@ -367,6 +379,23 @@ class HarnessWorker:
         while await self.heartbeat():
             await asyncio.sleep(self.heartbeat_seconds)
 
+    async def report_quota(self) -> None:
+        """Tell the host what is left of the subscriptions. A report that is lost changes nothing here."""
+        assert self.quota is not None and self.worker is not None
+        self.quota.changed.clear()
+        status = await self.quota.governor.status()
+        with contextlib.suppress(TransportError):
+            await self.registry.request("POST", "/v1/worker", {
+                "operation": "quota", "worker_id": self.worker.worker_id, "generation": self.worker.generation, "status": status})
+
+    async def run_quota_reports(self) -> None:
+        assert self.quota is not None
+        while self.fence is not None and not self.fence.revoked:
+            await self.report_quota()
+            await asyncio.sleep(min(self.heartbeat_seconds, QUOTA_REPORT_S))  # several changes make one report
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(self.quota.changed.wait(), QUOTA_REPORT_S)
+
     def app(self) -> ServerSpans:
         if self.node is None:
             raise RuntimeError("worker_not_registered")
@@ -408,11 +437,14 @@ class HarnessWorker:
 
     def start_heartbeats(self) -> None:
         self._task = asyncio.create_task(self.run_heartbeats())
+        if "quota" in self.features:
+            self._quota_task = asyncio.create_task(self.run_quota_reports())
 
     async def stop(self) -> None:
-        if self._task is not None:
-            self._task.cancel()
-            with contextlib.suppress(asyncio.CancelledError):
-                await self._task
+        for task in (self._task, self._quota_task):
+            if task is not None:
+                task.cancel()
+                with contextlib.suppress(asyncio.CancelledError):
+                    await task
         if self.fence is not None:
             self.fence.revoke("worker_stopped")

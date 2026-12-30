@@ -21,6 +21,14 @@ class ProviderError(RuntimeError):
         super().__init__(code if status is None else f"{code} ({status})")
 
 
+class QuotaParked(Exception):
+    """No subscription has room before ``wake_at`` (epoch seconds). The run waits for it; it has not failed."""
+
+    def __init__(self, wake_at: float, pool: str, window: str):
+        self.wake_at, self.pool, self.window = wake_at, pool, window
+        super().__init__("quota_parked")
+
+
 @dataclass(frozen=True)
 class Limits:
     connect_s: float = 10.0
