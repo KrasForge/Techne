@@ -3,6 +3,7 @@
 import asyncio
 import contextlib
 import json
+import os
 import re
 import shutil
 import time
@@ -51,6 +52,7 @@ PAUSE_MODEL_GRACE_S = 1.0  # bounded wait on in-flight model call during non-imm
 HUMAN_GATE_SIGNALS = frozenset({"effect_release", "modulo_gate"})
 PAUSE_SIGNALS = frozenset({"pause", "park"}) | HUMAN_GATE_SIGNALS
 PHASE_INPUT = "harness_phase"
+RESULT_FILE = "result.json"  # a contract that requires this file gets the accepted result of a mission in it
 RUN_INPUT = "harness_run"  # what a child process is for, from the harness of its parent
 MAX_REJECTIONS = 2  # how often a mission may correct its result
 CRITIC_SHARE = 0.25  # of what is left, set aside for one review
@@ -837,6 +839,14 @@ class AgentExecutor:
             if not verdict["approved"]:
                 problems = verdict["problems"] or ["rejected without a reason"]
         if not problems:
+            if RESULT_FILE in request.spec.contract.get("required_outputs", ()):
+                file = tools.workspace / RESULT_FILE
+                try:
+                    file.unlink(missing_ok=True)  # the run may have put a link there, which this process would follow
+                    with os.fdopen(os.open(file, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644), "w", encoding="utf-8") as out:
+                        out.write(text)
+                except OSError:
+                    return Outcome(OutcomeStatus.FAILED, "harness_result_not_written")
             return Outcome(OutcomeStatus.COMPLETED, "harness_completed", stdout=text)
         if sum(m["role"] == "user" and m["content"].startswith(REJECTED) for m in run.messages) >= MAX_REJECTIONS:
             return Outcome(OutcomeStatus.FAILED, "harness_result_rejected", stderr="; ".join(problems)[:2000])
