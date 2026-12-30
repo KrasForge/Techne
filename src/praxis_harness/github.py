@@ -30,6 +30,7 @@ HEADERS = frozenset({"accept", "authorization", "user-agent", "content-type", "x
 _NAME = r"([A-Za-z0-9][A-Za-z0-9_.-]{0,99})"
 _GIT = re.compile(rf"/{_NAME}/{_NAME}/(info/refs\?service=git-(?:upload|receive)-pack|git-upload-pack|git-receive-pack)")
 _API = re.compile(rf"/repos/{_NAME}/{_NAME}(/[^?]*)?(\?.*)?")
+_LIST = re.compile(rf"/users/{_NAME}/repos(?:\?.*)?")  # public ones only, for any token
 _AUTHOR = re.compile(r"([^<>\n]+) <([^<>\s]+)>")
 _OID = re.compile(r"[0-9a-f]{40}|[0-9a-f]{64}")
 _REF = re.compile(r"[A-Za-z0-9][A-Za-z0-9_./-]{0,200}")
@@ -87,6 +88,8 @@ class GitHub:
         path = target.partition("?")[0]
         if "%" in path or "\\" in path or "//" in path or any(p in (".", "..") for p in path.split("/")):
             raise Refused("github_path_not_allowed")  # it could name something else at the far end
+        if method == "GET" and not body and (listed := _LIST.fullmatch(target)) and self._owner(listed[1]):
+            return Outgoing(target, kept, b"")
         found = _API.fullmatch(target)
         if found is None:
             raise Refused("github_path_not_allowed")
@@ -128,6 +131,9 @@ class GitHub:
             return {"sha": pull["head"]["sha"], "merge_method": how}  # GitHub refuses if the branch moved since
         raise Refused("github_action_not_allowed")
 
+    def _owner(self, name: str) -> bool:
+        return name.lower() in {o.lower() for o in self.owners}
+
     def _ours(self, branch: str) -> bool:
         return branch.startswith(self.prefix) and _REF.fullmatch(branch.removeprefix(self.prefix)) is not None and ".." not in branch
 
@@ -163,7 +169,7 @@ class GitHub:
         raise Refused("github_unreadable_answer")
 
     async def _repository(self, client: httpx.AsyncClient, owner: str, name: str, token: Mapping[str, str]) -> dict[str, Any]:
-        if owner.lower() not in {o.lower() for o in self.owners}:
+        if not self._owner(owner):
             raise Refused("github_repository_not_allowed")
         found = await self._get(client, f"/repos/{owner}/{name}", token)  # each time: it may have become private
         if found["private"] is not False or found["full_name"].lower() != f"{owner}/{name}".lower():

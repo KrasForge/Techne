@@ -17,6 +17,7 @@ from praxis.observability import spans
 from praxis.transport.http import TransportError
 
 from praxis_harness.bridge import Connector
+from praxis_harness.executor import MAX_TURNS
 from praxis_harness.github import GitHub, parse_github
 from praxis_harness.limits import Limits
 from praxis_harness.metrics import OTLPExporter
@@ -73,6 +74,7 @@ class WorkerConfig:
     granted_scopes: tuple[str, ...] | None = None
     public_network: bool = False
     github: GitHub | None = None
+    max_turns: int = MAX_TURNS
 
     def scrubber(self) -> SecretScrubber:
         """Knows every credential of this worker, so none of them can reach a transcript or a log."""
@@ -166,6 +168,9 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
         if not isinstance(granted, list) or not all(isinstance(s, str) and s.count("/") == 1 for s in granted):
             raise ValueError('granted_scopes is a list such as ["noesis/search"]')
         granted = tuple(granted)
+    max_turns = raw.pop("max_turns", MAX_TURNS)
+    if isinstance(max_turns, bool) or not isinstance(max_turns, int) or not 1 <= max_turns <= 1000:
+        raise ValueError("max_turns is a number from 1 to 1000")
     network = raw.pop("network", None)
     if network not in (None, "public"):
         raise ValueError('network supports only "public"')
@@ -186,7 +191,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
                         secret_bindings=tuple(sorted(bindings.items())), secret_sources=tuple(sorted(sources.items())),
                         playbooks=playbooks, routes=routes, prices=prices, secret_hosts=tuple(sorted(hosts.items())),
                         limits=limits, profiles_dir=Path(profiles_dir) if profiles_dir else None,
-                        catalogue_token=catalogue_token, quota=quota, repositories=repositories, granted_scopes=granted, public_network=network == "public", github=github,
+                        catalogue_token=catalogue_token, quota=quota, repositories=repositories, granted_scopes=granted, public_network=network == "public", github=github, max_turns=max_turns,
                         **{k: server[k] for k in ("host", "port", "tls_certfile", "tls_keyfile", "tls_client_ca")
                            if k in server})
 
@@ -254,7 +259,7 @@ async def serve(config: WorkerConfig) -> int:
                            profiles=ProfileLibrary.load(config.profiles_dir), catalogue_token=config.catalogue_token,
                            quota=pools, repositories=config.repositories,
                            granted_scopes=config.granted_scopes, public_network=config.public_network,
-                           github=config.github)
+                           github=config.github, max_turns=config.max_turns)
     try:
         registered = await worker.register()
     except TransportError as exc:

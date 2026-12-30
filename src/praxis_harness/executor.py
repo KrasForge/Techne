@@ -48,6 +48,10 @@ SYSTEM_PROMPT = ("You are a Praxis worker. Complete the objective using the work
                  "Work only inside the staging workspace; your result is verified independently before it is committed.")
 GO_ON = {"role": "user", "content": "Your last turn hit the output limit before a tool call or a final answer, so nothing of it "
                                     "counted. Go on with the next tool call, or give the final answer. Keep it short."}
+CLOSING = {"role": "user", "content": "You are close to the limit of this run. Start nothing new. Bring what you have begun to a safe "
+                                     "state, then give the final answer: what is done, what you found, and what is still open."}
+MAX_TURNS = 32
+CLOSING_SHARE = 0.85  # of the tokens, the cost or the time; of the turns, the last tenth
 CANCEL_GRACE_S = 0.2
 PAUSE_MODEL_GRACE_S = 1.0  # bounded wait on in-flight model call during non-immediate pause (< 2s exit budget)
 HUMAN_GATE_SIGNALS = frozenset({"effect_release", "modulo_gate"})
@@ -194,7 +198,7 @@ class AgentExecutor:
     name = "harness"
 
     def __init__(self, workspaces: Workspaces, fence: Fence, model_for: Callable[[ExecutionRequest], Model | None],
-                 *, max_turns: int = 32, max_output: int = 64 * 1024,
+                 *, max_turns: int = MAX_TURNS, max_output: int = 64 * 1024,
                  sandbox_for: Callable[[ExecutionRequest, Any], Sandbox] | None = None,
                  connectors: dict[str, Connector] | None = None, secret_bindings: dict[str, str] | None = None,
                  redaction: RedactionPolicy | None = None, checkpoints: CheckpointStore | None = None,
@@ -717,6 +721,9 @@ class AgentExecutor:
                 self._set_phase(process_id, tools, run, phase_of(messages[-1:], run.phase))
                 recorder.phase = run.phase or ""
             run.spent.wall_seconds += run.elapsed()
+            if CLOSING not in messages and (self.max_turns - self.max_turns // 10 <= run.done < self.max_turns
+                                            or run.spent.nearly(run.limits, CLOSING_SHARE)):
+                messages.append(dict(CLOSING))  # an answer about half of the work is worth more than none
             exceeded = run.spent.exceeded(run.limits)
             stopping = request.attempt_id in self.pausing or exceeded is not None or run.done >= self.max_turns
             if request.attempt_id in self.pausing and recorder.traces_path is not None and not self.fence.revoked:

@@ -55,6 +55,9 @@ LINE_LIMIT = 64 * 1024 * 1024
 OVERAGE = "provider_overage_billing"
 #: A tool may wait for a person, so nothing here gives up before the harness does.
 PATIENCE_MS = "86400000"
+#: A program shortens its own conversation when it gets long, but it cannot do that with a first message.
+RECORD_CHARS = 400_000
+LEFT_OUT = "(left out here, because it was long ago; look again if you need it)"
 
 
 def signed_in(login: str | None) -> Path:
@@ -71,6 +74,13 @@ def transcript(messages: list[dict[str, Any]]) -> str:
     lines = [{k: v for k, v in m.items() if k != "tool_calls"}
              | ({"tool_calls": [{"name": c["name"], "arguments": c["arguments"]} for c in m["tool_calls"]]} if m.get("tool_calls") else {})
              for m in past]
+    over = sum(len(canonical(line)) for line in lines) - RECORD_CHARS
+    for line in lines:  # the oldest results first
+        if over <= 0:
+            break
+        if line["role"] == "tool" and len(str(line["content"])) > len(LEFT_OUT):
+            over -= len(canonical(line["content"])) - len(canonical(LEFT_OUT))
+            line["content"] = LEFT_OUT
     return (f"{first['content']}\n\nThis run has already begun. Its record so far, one JSON object a line; do not repeat what is done, "
             "and go on from its end:\n" + "\n".join(canonical(line).decode() for line in lines))
 
