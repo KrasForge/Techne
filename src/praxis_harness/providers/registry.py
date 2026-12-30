@@ -11,7 +11,7 @@ from praxis_harness.providers.anthropic import AnthropicModel
 from praxis_harness.providers.gemini import GeminiModel
 from praxis_harness.providers.login import PROGRAMS, LoginModel
 from praxis_harness.providers.openai_chat import OpenAIChatModel
-from praxis_harness.routing import RouteTable
+from praxis_harness.routing import RouteTable, RoutingError
 
 KINDS = {"anthropic", "openai_chat", "gemini", *PROGRAMS}
 
@@ -68,6 +68,8 @@ def model_factory(providers: Mapping[str, ProviderConfig], default_model: str | 
 
     def model_for(request: ExecutionRequest) -> Model | None:
         options = request.spec.metadata.get("harness", {})
+        if isinstance(options, dict) and options.get("enclave") not in (None, "internal_eng"):
+            raise RoutingError("CUSTODY_EGRESS_DENIED")  # only a pool policy ([quota]) knows a model for it
         if routes is not None and routes.applies(request):
             provider, model = routes.select(request, providers.keys()).split("/", 1)
             return providers[provider].build(model)

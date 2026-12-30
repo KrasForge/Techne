@@ -60,6 +60,14 @@ api_key_env = "ANTHROPIC_API_KEY"
 # base_url = "http://127.0.0.1:8000/v1"
 # max_tokens_field = "max_tokens"
 
+# Subscriptions as pools: which one serves a turn, what stays for the operator, and when work waits for a reset.
+# Needs a Praxis with praxis.quota; its examples/praxis-subscription-router.toml is the policy file.
+# [quota]
+# policy = "/etc/praxis-harness/praxis-subscription-router.toml"
+# default_task_class = "swe_implement"          # for work whose class nothing else serves; without it, default_model does
+# claude_token_env = "CLAUDE_CODE_OAUTH_TOKEN"  # from `claude setup-token`; without it, the login in the pool's cred_dir
+# heavy_lock = "/run/oikos/locks/heavy_solver.flock"
+
 # Task-profile routing (HARNESS-06): with metadata.harness.task_class and no explicit model, the first
 # model whose provider is configured and granted (executor:execute:provider:<name> or *) is used.
 # Delegated child processes use subagent_models when given.

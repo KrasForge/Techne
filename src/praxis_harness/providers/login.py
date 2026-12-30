@@ -6,7 +6,8 @@ comes back as the tool call of one turn. The harness runs it, with its grants, l
 after an answer, a new one starts with the transcript.
 
 The program runs in a sandbox with its login, its settings and a socket: no workspace, no secrets of the worker, and no tool
-of its own. The network is open, because its model is there.
+of its own. The network is open, because its model is there; a pool of ``praxis_harness.quota`` gets a proxy to the hosts of its
+vendor instead, and no network.
 """
 
 import asyncio
@@ -15,9 +16,12 @@ import json
 import shutil
 import sys
 import tempfile
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
+from praxis_harness.egress import MOUNT, PROXY_ENV, EgressProxy
+from praxis_harness.egress import RELAY as EGRESS_RELAY
 from praxis_harness.model import ModelTurn, ToolCall
 from praxis_harness.prefix import canonical
 from praxis_harness.providers import relay
@@ -27,6 +31,19 @@ HOME = "/home/agent"
 SOCKET = "/run/harness/tools.sock"
 RELAY = "/run/harness/relay.py"
 SERVER = "harness"
+SETTINGS = "/run/harness/tools.json"
+PROMPT = "/run/harness/system.md"
+#: Antigravity runs as an agent without tools of its own. A rule cannot take its subagents away, only this can.
+AGENT = f"""---
+name: {SERVER}
+description: Works with the tools of the harness.
+mainAgent: true
+subagent: false
+tools: []
+inheritMcp: true
+---
+Your tools come from the MCP server `{SERVER}`. Follow the rules in the first message.
+"""
 PROGRAMS = {"claude_code": "claude", "antigravity": "agy"}
 #: What a program needs to start and to find its model. Nothing of the owner is there.
 SYSTEM = ("/nix/store", "/usr", "/bin", "/lib", "/lib64", "/etc/static", "/etc/ssl", "/etc/pki", "/etc/ca-certificates",
@@ -35,8 +52,15 @@ DENIED = [f"{action}(*)" for action in ("read_file", "write_file", "command", "r
 NOTE = (f"\n\nYour tools come from the MCP server `{SERVER}`; you have no others. Call one at a time. "
         "Your last message, without a tool call, is your answer.")
 LINE_LIMIT = 64 * 1024 * 1024
+OVERAGE = "provider_overage_billing"
 #: A tool may wait for a person, so nothing here gives up before the harness does.
 PATIENCE_MS = "86400000"
+
+
+def signed_in(login: str | None) -> Path:
+    if not login or not Path(login).is_dir():
+        raise ProviderError("provider_not_signed_in")
+    return Path(login).resolve()
 
 
 def transcript(messages: list[dict[str, Any]]) -> str:
@@ -51,10 +75,36 @@ def transcript(messages: list[dict[str, Any]]) -> str:
             "and go on from its end:\n" + "\n".join(canonical(line).decode() for line in lines))
 
 
+def isolated(program: str, arguments: Sequence[str], binds: Sequence[str], proxy: Path | None = None) -> list[str]:
+    """The program in its sandbox. With ``proxy``, the directory of an ``EgressProxy``, that is its only way out."""
+    bwrap, found = shutil.which("bwrap"), shutil.which(program)
+    if found is None or bwrap is None:
+        raise ProviderError("provider_program_missing")
+    binary, python = str(Path(found).resolve()), str(Path(sys.executable).resolve())
+    shown = [*SYSTEM, str(Path(sys.base_prefix).resolve()), binary]
+    network = ["--share-net"] if proxy is None else ["--ro-bind", str(proxy), MOUNT]
+    relayed = [] if proxy is None else [python, "-I", "-S", "-c", EGRESS_RELAY]
+    return [bwrap, "--unshare-all", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
+            "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
+            *(part for path in shown for part in ("--ro-bind-try", path, path)), *network, *binds,
+            "--chdir", HOME, "--", *relayed, binary, *arguments]
+
+
+def environment(extra: dict[str, str], proxied: bool) -> dict[str, str]:
+    """All that a program sees. It starts from nothing, so an API key in the environment of the worker cannot reach it."""
+    return {"PATH": "/usr/bin:/bin", "HOME": HOME, "LANG": "C.UTF-8", "TERM": "dumb", **(PROXY_ENV if proxied else {}), **extra}
+
+
 class LoginModel(StreamingModel):
+    """``hosts`` closes the network but for the hosts it accepts. ``subscription_only`` stops the program when it says that it
+    has begun to use what is billed on top of the subscription."""
+
     def __init__(self, kind: str, model: str, *, token: str | None = None, login: str | None = None, program: str | None = None,
-                 **kwargs: Any):
+                 hosts: Callable[[str], bool] | None = None, subscription_only: bool = False, **kwargs: Any):
         super().__init__(model, **kwargs)
+        self.hosts, self.subscription_only = hosts, subscription_only
+        self.proxy: EgressProxy | None = None
+        self.reset_at: float | None = None  # what the program last said about the end of a limit
         self.kind, self.token, self.login, self.program = kind, token, login, program or PROGRAMS[kind]
         self.process: asyncio.subprocess.Process | None = None
         self.server: asyncio.Server | None = None
@@ -110,24 +160,19 @@ class LoginModel(StreamingModel):
         return True
 
     async def _start(self, head: Any, prompt: str) -> None:
-        program, bwrap = shutil.which(self.program), shutil.which("bwrap")
-        if program is None or bwrap is None:
-            raise ProviderError("provider_program_missing")
         self.directory = tempfile.TemporaryDirectory(prefix="harness-login-")
         here = Path(self.directory.name)
         own = here / "home"
         own.mkdir()
         self.server = await asyncio.start_unix_server(
             lambda r, w: self._serve(r, w, head["tools"]), path=str(here / "tools.sock"), limit=LINE_LIMIT)
-        arguments, environment, stdin, binds = self._settings(here, own, head["system"] + NOTE, head["tools"], prompt)
-        shown = [*SYSTEM, str(Path(sys.base_prefix).resolve()), str(Path(program).resolve())]
-        command = [bwrap, "--unshare-all", "--share-net", "--die-with-parent", "--new-session", "--cap-drop", "ALL",
-                   "--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp",
-                   *(part for path in shown for part in ("--ro-bind-try", path, path)), *binds,
-                   "--bind", str(here / "tools.sock"), SOCKET, "--ro-bind", str(Path(relay.__file__).resolve()), RELAY,
-                   "--chdir", HOME, "--", str(Path(program).resolve()), *arguments]
+        arguments, extra, stdin, binds = self._settings(here, own, head["system"] + NOTE, head["tools"], prompt)
+        binds += ["--bind", str(here / "tools.sock"), SOCKET, "--ro-bind", str(Path(relay.__file__).resolve()), RELAY]
+        if self.hosts is not None:
+            self.proxy = EgressProxy(self.hosts)
+        command = isolated(self.program, arguments, binds, await self.proxy.start() if self.proxy is not None else None)
         self.process = await asyncio.create_subprocess_exec(
-            *command, env={"PATH": "/usr/bin:/bin", "HOME": HOME, "LANG": "C.UTF-8", **environment}, limit=LINE_LIMIT,
+            *command, env=environment(extra, self.proxy is not None), limit=LINE_LIMIT,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
         self.jobs = [asyncio.create_task(self._read(self.process, stdin.encode()))]
 
@@ -137,33 +182,33 @@ class LoginModel(StreamingModel):
         servers = json.dumps({"mcpServers": {SERVER: {"command": str(Path(sys.executable).resolve()), "args": ["-I", "-S", RELAY, SOCKET]}}})
         chosen = [] if self.model == "default" else ["--model", self.model]
         if self.kind == "claude_code":
-            if not self.token:
-                raise ProviderError("provider_not_signed_in")
-            (own / "tools.json").write_text(servers)
-            (own / "system.md").write_text(system)
+            home = own if self.token else signed_in(self.login)
+            (here / "tools.json").write_text(servers)
+            (here / "system.md").write_text(system)
             allowed = ",".join(f"mcp__{SERVER}__{t['name']}" for t in tools)
             return (["-p", "--output-format", "stream-json", "--verbose", "--no-session-persistence", "--setting-sources", "",
-                     "--tools", "", "--strict-mcp-config", "--mcp-config", f"{HOME}/tools.json", "--allowedTools", allowed,
-                     "--permission-mode", "dontAsk", "--disable-slash-commands", "--system-prompt-file", f"{HOME}/system.md", *chosen],
-                    {"CLAUDE_CODE_OAUTH_TOKEN": self.token, "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
+                     "--tools", "", "--strict-mcp-config", "--mcp-config", SETTINGS, "--allowedTools", allowed,
+                     "--permission-mode", "dontAsk", "--disable-slash-commands", "--system-prompt-file", PROMPT, *chosen],
+                    {**({"CLAUDE_CODE_OAUTH_TOKEN": self.token} if self.token else {}), "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
                      "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1", "ENABLE_TOOL_SEARCH": "false", "MAX_MCP_OUTPUT_TOKENS": "200000",
                      "CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT": PATIENCE_MS},
-                    prompt, ["--bind", str(own), HOME])
-        login = Path(self.login or "")
-        if not self.login or not login.is_dir():
-            raise ProviderError("provider_not_signed_in")
-        rules = {"permissions": {"allow": [f"mcp({SERVER}/{t['name']})" for t in tools], "deny": DENIED}}
-        binds = ["--bind", str(login.resolve()), HOME]
+                    prompt, ["--bind", str(home), HOME, "--ro-bind", str(here / "tools.json"), SETTINGS,
+                             "--ro-bind", str(here / "system.md"), PROMPT])
+        login = signed_in(self.login)
+        rules: dict[str, Any] = {"permissions": {"allow": [f"mcp({SERVER}/{t['name']})" for t in tools], "deny": DENIED}}
+        if self.subscription_only:
+            rules["useAiCredits"] = False
+        binds = ["--bind", str(login), HOME]
         # Over the files of the login, for this program only: runs side by side do not see each other's.
         for name, text in ((".gemini/config/mcp_config.json", servers), (".gemini/antigravity-cli/settings.json", json.dumps(rules)),
-                           (".gemini/config/AGENTS.md", "")):
+                           (".gemini/config/AGENTS.md", ""), (f".gemini/config/agents/{SERVER}.md", AGENT)):
             (login / name).parent.mkdir(parents=True, exist_ok=True)
             file = here / Path(name).name
             file.write_text(text)
             binds += ["--ro-bind", str(file), f"{HOME}/{name}"]
         # It has no system prompt of ours: the rules come first in its only message.
         said = {"event": "user", "message": {"content": f"{system}\n\n{prompt}"}}
-        return (["--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands", *chosen],
+        return (["--agent", SERVER, "--input-format", "stream-json", "--output-format", "stream-json", "--disable-slash-commands", *chosen],
                 {"AGY_CLI_DISABLE_AUTO_UPDATE": "1", "AGY_CLI_FORCE_FILE_TOKEN_STORAGE": "1"}, json.dumps(said) + "\n", binds)
 
     async def _serve(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter, tools: list[dict[str, Any]]) -> None:
@@ -215,8 +260,12 @@ class LoginModel(StreamingModel):
                 await process.stdin.drain()
                 process.stdin.close()
             while line := await process.stdout.readline():
-                with contextlib.suppress(ValueError, AttributeError, TypeError):
+                with contextlib.suppress(ValueError, AttributeError, TypeError, KeyError):
                     end = self._event(json.loads(line)) or end
+                if isinstance(end, ProviderError) and end.code == OVERAGE:
+                    with contextlib.suppress(ProcessLookupError):
+                        process.kill()
+                    break
         except (OSError, ValueError):
             end = ProviderError("provider_stream_error")
         await process.wait()
@@ -224,7 +273,14 @@ class LoginModel(StreamingModel):
 
     def _event(self, said: dict[str, Any]) -> str | ProviderError | None:
         if self.kind == "claude_code":
-            if said.get("type") == "assistant":
+            if said.get("type") == "rate_limit_event":
+                info = said["rate_limit_info"]
+                overage = info.get("isUsingOverage") is True
+                if isinstance(reset := info.get("resetsAt"), (int, float)) and (overage or info.get("status") == "rejected"):
+                    self.reset_at = float(reset)
+                if self.subscription_only and overage:
+                    return ProviderError(OVERAGE)
+            elif said.get("type") == "assistant":
                 self._count(said["message"]["id"], said["message"]["usage"])
             elif said.get("type") == "result":
                 self.used = {}
@@ -257,8 +313,8 @@ class LoginModel(StreamingModel):
 
     async def aclose(self) -> None:
         """Stop the program. The harness does this when a run ends, however it ends."""
-        process, server, directory, jobs = self.process, self.server, self.directory, self.jobs
-        self.process = self.server = self.directory = None
+        process, server, directory, jobs, proxy = self.process, self.server, self.directory, self.jobs, self.proxy
+        self.process = self.server = self.directory = self.proxy = None
         self.jobs = []
         if process is not None and process.returncode is None:
             with contextlib.suppress(ProcessLookupError):
@@ -273,6 +329,8 @@ class LoginModel(StreamingModel):
             waiting.cancel()
         if process is not None:
             await process.wait()
+        if proxy is not None:
+            await proxy.aclose()
         if directory is not None:
             directory.cleanup()
         self._forget()
