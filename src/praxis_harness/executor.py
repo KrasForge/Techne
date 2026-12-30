@@ -22,7 +22,7 @@ from praxis.workspaces.protocol import WorkspaceHandle
 from praxis_harness.authority import GrantView
 from praxis_harness.bridge import Bridge, Connector
 from praxis_harness.checkpoint import CheckpointError, CheckpointStore, RunSnapshot, workspace_digest
-from praxis_harness.egress import EgressProxy, Phantom
+from praxis_harness.egress import EgressProxy, Phantom, connect_public
 from praxis_harness.fanout import INSTRUCTION, MAX_LANES, OutputError, parse_output, reduce_lanes, validator
 from praxis_harness.fence import Fence, FenceRevoked
 from praxis_harness.ledger import INTERRUPTED, Tail, TurnLedger, WorkspaceHasher
@@ -52,7 +52,7 @@ PAUSE_MODEL_GRACE_S = 1.0  # bounded wait on in-flight model call during non-imm
 HUMAN_GATE_SIGNALS = frozenset({"effect_release", "modulo_gate"})
 PAUSE_SIGNALS = frozenset({"pause", "park"}) | HUMAN_GATE_SIGNALS
 PHASE_INPUT = "harness_phase"
-RESULT_FILE = "result.json"  # a contract that requires this file gets the accepted result of a mission in it
+RESULT_FILE = "result.json"  # a contract that requires this file gets the accepted result of a mission, or {"answer": ...}
 RUN_INPUT = "harness_run"  # what a child process is for, from the harness of its parent
 MAX_REJECTIONS = 2  # how often a mission may correct its result
 CRITIC_SHARE = 0.25  # of what is left, set aside for one review
@@ -203,7 +203,9 @@ class AgentExecutor:
                  profiles: ProfileLibrary | None = None, keep_artifacts: int | None = KEEP_ARTIFACTS,
                  on_step: Callable[[str], None] | None = None, unreviewed: bool = False,
                  telemetry_factory: Callable[[ExecutionRequest, Path], TelemetryRecorder] | None = None,
-                 custody_class: str = "public_reference", repositories: Repositories | None = None):
+                 custody_class: str = "public_reference", repositories: Repositories | None = None,
+                 public_network: bool = False):
+        self.public_network = public_network  # a grant for the whole network means the public one, through the proxy
         self.repositories = repositories
         self.workspaces = workspaces
         self.fence = fence
@@ -252,10 +254,11 @@ class AgentExecutor:
         grants = GrantView.from_json(request.authority_json)
         phantoms = self._phantoms(request)
         # A handle only works through the proxy, so a process with secrets gets the proxy for "*" as well.
-        proxied = grants.names_hosts() or (bool(phantoms) and grants.allows_network())
+        proxied = grants.names_hosts() or (grants.allows_network() and (bool(phantoms) or self.public_network))
         return Sandbox(path, network=grants.allows_network() and not proxied,
                        environment={variable: phantom.handle for variable, phantom in phantoms.items()},
-                       egress=EgressProxy(grants.allows_host, phantoms=phantoms.values()) if proxied else None)
+                       egress=EgressProxy(grants.allows_host, phantoms=phantoms.values(),
+                                          connect=connect_public if self.public_network else None) if proxied else None)
 
     @property
     def descriptor(self) -> ExecutorFeatures:
@@ -819,7 +822,8 @@ class AgentExecutor:
         """The end of a run, or ``None`` after its result went back to the author with what is wrong with it."""
         part = self._part(request)
         if not part.mission or part.profile is None or part.profile.result is None:
-            return Outcome(OutcomeStatus.COMPLETED, "harness_completed", stdout=answer[: self.max_output])
+            answer = answer[: self.max_output]
+            return self._completed(request, tools, answer, json.dumps({"answer": answer}, ensure_ascii=False))
         problems: list[str] = []
         try:
             value = parse_output(answer, validator(part.profile.result))
@@ -839,15 +843,7 @@ class AgentExecutor:
             if not verdict["approved"]:
                 problems = verdict["problems"] or ["rejected without a reason"]
         if not problems:
-            if RESULT_FILE in request.spec.contract.get("required_outputs", ()):
-                file = tools.workspace / RESULT_FILE
-                try:
-                    file.unlink(missing_ok=True)  # the run may have put a link there, which this process would follow
-                    with os.fdopen(os.open(file, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644), "w", encoding="utf-8") as out:
-                        out.write(text)
-                except OSError:
-                    return Outcome(OutcomeStatus.FAILED, "harness_result_not_written")
-            return Outcome(OutcomeStatus.COMPLETED, "harness_completed", stdout=text)
+            return self._completed(request, tools, text, text)
         if sum(m["role"] == "user" and m["content"].startswith(REJECTED) for m in run.messages) >= MAX_REJECTIONS:
             return Outcome(OutcomeStatus.FAILED, "harness_result_rejected", stderr="; ".join(problems)[:2000])
         scrubbed_rejection, rej_redactions = self.scrubber.scrub_with_count(
@@ -856,6 +852,19 @@ class AgentExecutor:
         run.pending_redactions += rej_redactions
         run.messages.append({"role": "user", "content": json.dumps(scrubbed_rejection)})
         return None
+
+    @staticmethod
+    def _completed(request: ExecutionRequest, tools: WorkspaceTools, text: str, content: str) -> Outcome:
+        """The end of a run that went well, with its result in the file if the contract asks for that."""
+        if RESULT_FILE in request.spec.contract.get("required_outputs", ()):
+            file = tools.workspace / RESULT_FILE
+            try:
+                file.unlink(missing_ok=True)  # the run may have put a link there, which this process would follow
+                with os.fdopen(os.open(file, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644), "w", encoding="utf-8") as out:
+                    out.write(content)
+            except OSError:
+                return Outcome(OutcomeStatus.FAILED, "harness_result_not_written")
+        return Outcome(OutcomeStatus.COMPLETED, "harness_completed", stdout=text)
 
     async def _review(self, request: ExecutionRequest, tools: WorkspaceTools, part: _Part, value: Any) -> dict[str, Any]:
         """A child process with its own playbook looks at the result and its evidence, not at how it came about."""

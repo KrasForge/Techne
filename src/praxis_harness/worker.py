@@ -162,7 +162,8 @@ class HarnessWorker:
                  secret_hosts: dict[str, tuple[str, ...]] | None = None, scrubber: SecretScrubber | None = None,
                  limits: Limits = Limits(), profiles: ProfileLibrary | None = None,
                  catalogue_token: str | None = None, quota: QuotaReporter | None = None,
-                 repositories: Repositories | None = None, granted_scopes: Collection[str] | None = None):
+                 repositories: Repositories | None = None, granted_scopes: Collection[str] | None = None,
+                 public_network: bool = False):
         if not kernel_token:
             raise ValueError("kernel_token_required")
         if not 0 < heartbeat_seconds < lease_seconds:
@@ -193,6 +194,7 @@ class HarnessWorker:
         self.catalogue_token = catalogue_token
         self.repositories = repositories
         self.granted_scopes = granted_scopes
+        self.public_network = public_network
         self.scrubber.register(catalogue_token)
         self.quota = quota
         self.metrics = HarnessMetrics()
@@ -258,7 +260,7 @@ class HarnessWorker:
                              secret_bindings=self.secret_bindings, redaction=self.redaction, checkpoints=checkpoints,
                              playbooks=self.playbooks, prices=self.prices, secret_hosts=self.secret_hosts,
                              scrubber=self.scrubber, metrics=self.metrics, limits=self.limits, profiles=self.profiles,
-                             repositories=self.repositories)
+                             repositories=self.repositories, public_network=self.public_network)
 
     def render_metrics(self) -> str:
         self.metrics.gauges = {"techne_runs_open": len(self.node.open) if self.node else 0,

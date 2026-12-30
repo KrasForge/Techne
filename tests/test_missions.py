@@ -679,6 +679,24 @@ def test_a_contract_gets_the_accepted_result_as_a_file(tmp_path):
 
 
 @requires_bwrap
+def test_the_answer_of_a_run_without_a_playbook_as_a_file_and_the_public_network_through_the_proxy(tmp_path):
+    workspaces = LocalWorkspaces(tmp_path)
+    handle = workspaces.create("p")
+    path = workspaces.path_for(handle, "p")
+    executor = AgentExecutor(workspaces, Fence(1), lambda request: ScriptedModel([turn("It is green.")]), public_network=True)
+    request = ExecutionRequest("p", "a", ProcessSpec("work", "harness", contract={"required_outputs": ["result.json"]}), handle.workspace_id, path,
+                               authority_json=json.dumps([{"resource": "network", "actions": ["connect"], "scope": "*"}]))
+    sandbox = executor._sandbox(request, path)
+    assert sandbox.egress is not None and not sandbox.network
+
+    async def go():
+        assert (await executor.start(request)).applied
+        return await executor.collect_result("a")
+    assert asyncio.run(go()).stdout == "It is green."
+    assert json.loads((path / "result.json").read_text()) == {"answer": "It is green."}
+
+
+@requires_bwrap
 def test_a_depth_limits_the_whole_tree_and_a_run_says_which_limit_ended_it(tmp_path):
     entry = CATALOGUE["root-cause-debugger"]
     lane = {"objective": "look", "output_schema": {"type": "object"}}
