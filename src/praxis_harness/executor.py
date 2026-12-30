@@ -7,7 +7,7 @@ import os
 import re
 import shutil
 import time
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -209,8 +209,9 @@ class AgentExecutor:
                  on_step: Callable[[str], None] | None = None, unreviewed: bool = False,
                  telemetry_factory: Callable[[ExecutionRequest, Path], TelemetryRecorder] | None = None,
                  custody_class: str = "public_reference", repositories: Repositories | None = None,
-                 public_network: bool = False, github: GitHub | None = None):
+                 public_network: bool = False, github: GitHub | None = None, isolated_tools: Collection[str] = ()):
         self.github = github
+        self.isolated_tools = frozenset(isolated_tools)  # servers whose tools a run gets only without any way out
         self.public_network = public_network  # a grant for the whole network means the public one, through the proxy
         self.repositories = repositories
         self.workspaces = workspaces
@@ -356,6 +357,8 @@ class AgentExecutor:
             grants = GrantView.from_json(request.authority_json)
         except ValueError:
             return ControlResult(True, False, "invalid_authority_view")
+        if grants.mixes(self.isolated_tools, list(self.connectors)):
+            return ControlResult(True, False, "isolated_tools_with_a_way_out")
         options = harness_options(request)
         try:
             # Everything that can be wrong with the request fails closed before turn 1.

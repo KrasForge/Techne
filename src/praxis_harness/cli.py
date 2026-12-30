@@ -75,6 +75,7 @@ class WorkerConfig:
     public_network: bool = False
     github: GitHub | None = None
     max_turns: int = MAX_TURNS
+    isolated_tools: tuple[str, ...] = ()
 
     def scrubber(self) -> SecretScrubber:
         """Knows every credential of this worker, so none of them can reach a transcript or a log."""
@@ -171,6 +172,9 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
     max_turns = raw.pop("max_turns", MAX_TURNS)
     if isinstance(max_turns, bool) or not isinstance(max_turns, int) or not 1 <= max_turns <= 1000:
         raise ValueError("max_turns is a number from 1 to 1000")
+    isolated = raw.pop("isolated_tools", [])
+    if not isinstance(isolated, list) or not all(isinstance(s, str) for s in isolated) or set(isolated) - {c.name for c in connectors}:
+        raise ValueError("isolated_tools is a list of names from [mcp]")
     network = raw.pop("network", None)
     if network not in (None, "public"):
         raise ValueError('network supports only "public"')
@@ -191,7 +195,7 @@ def load_config(path: Path, environ: dict[str, str] | None = None, *, standalone
                         secret_bindings=tuple(sorted(bindings.items())), secret_sources=tuple(sorted(sources.items())),
                         playbooks=playbooks, routes=routes, prices=prices, secret_hosts=tuple(sorted(hosts.items())),
                         limits=limits, profiles_dir=Path(profiles_dir) if profiles_dir else None,
-                        catalogue_token=catalogue_token, quota=quota, repositories=repositories, granted_scopes=granted, public_network=network == "public", github=github, max_turns=max_turns,
+                        catalogue_token=catalogue_token, quota=quota, repositories=repositories, granted_scopes=granted, public_network=network == "public", github=github, max_turns=max_turns, isolated_tools=tuple(isolated),
                         **{k: server[k] for k in ("host", "port", "tls_certfile", "tls_keyfile", "tls_client_ca")
                            if k in server})
 
@@ -259,7 +263,7 @@ async def serve(config: WorkerConfig) -> int:
                            profiles=ProfileLibrary.load(config.profiles_dir), catalogue_token=config.catalogue_token,
                            quota=pools, repositories=config.repositories,
                            granted_scopes=config.granted_scopes, public_network=config.public_network,
-                           github=config.github, max_turns=config.max_turns)
+                           github=config.github, max_turns=config.max_turns, isolated_tools=config.isolated_tools)
     try:
         registered = await worker.register()
     except TransportError as exc:

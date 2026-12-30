@@ -5,11 +5,16 @@ from pathlib import Path
 
 import pytest
 import tiktoken
+from praxis.executors.protocol import ExecutionRequest
+from praxis.kernel.spec import ProcessSpec
 from praxis.kernel.proposals import proposals_from_files
+from praxis.workspaces.local import LocalWorkspaces
 
 from praxis_harness.authority import GrantView
 from praxis_harness.bridge import Bridge, BridgeError, Connector
+from praxis_harness.executor import AgentExecutor
 from praxis_harness.fence import Fence
+from praxis_harness.model import ModelTurn, ScriptedModel
 from praxis_harness.prefix import canonical
 from praxis_harness.providers.anthropic import AnthropicModel
 from praxis_harness.records import RecordError, attach_evidence, stage_effect
@@ -205,3 +210,28 @@ def test_a_model_learns_what_there_is_and_which_field_was_wrong(tmp_path):
     assert fine == {"ok": True}
     with pytest.raises(BridgeError, match="query_required"):
         asyncio.run(Bridge(connectors(tmp_path / "l"), GrantView((grant("*"),)), Fence(1)).discover(""))
+
+
+@pytest.mark.parametrize("others, refused", [
+    ([], False), ([("network", ["connect"], "*")], True), ([("network", ["connect"], "example.org")], True),
+    ([("secret", ["read"], "github/agent")], True), ([("mcp", ["call"], "noesis/search")], True), ([("mcp", ["call"], "*")], True),
+    ([("executor", ["execute"], "*")], True), ([("mcp", ["call"], "device/other")], False), ([("filesystem", ["write"], ".")], False)])
+def test_isolated_tools_come_only_without_a_way_out(tmp_path, others, refused):
+    def start(*granted):
+        workspaces = LocalWorkspaces(tmp_path)
+        handle = workspaces.create("p")
+        connectors = {name: Connector(name, "http", url="http://127.0.0.1:9/mcp") for name in ("device", "noesis")}
+        executor = AgentExecutor(workspaces, Fence(1), lambda request: ScriptedModel([ModelTurn("done")]), connectors=connectors, isolated_tools=("device",))
+        authority = json.dumps([{"resource": r, "actions": a, "scope": s} for r, a, s in granted])
+        request = ExecutionRequest("p", "a", ProcessSpec("work", "harness"), handle.workspace_id, workspaces.path_for(handle, "p"), authority_json=authority)
+
+        async def go():
+            answer = await executor.start(request)
+            if answer.applied:
+                await executor.collect_result("a")
+            return answer
+        return asyncio.run(go())
+    answer = start(("mcp", ["call"], "device/device_status"), *others)
+    assert (answer.applied, answer.reason == "isolated_tools_with_a_way_out") == (not refused, refused), answer
+    if not any(scope == "*" and resource != "network" for resource, _, scope in others):  # that is every tool, these too
+        assert start(*others).applied
