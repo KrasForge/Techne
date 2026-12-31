@@ -7,7 +7,7 @@ with action ``execute`` and scope ``*`` (every tool), ``mcp:<server>`` (every to
 """
 
 import json
-from collections.abc import Iterable
+from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -70,6 +70,14 @@ class GrantView:
         def reaches(scopes: frozenset[str]) -> bool:
             return "*" in scopes or any(s == f"mcp:{server}" or s.startswith(f"mcp:{server}/") for s in scopes)
         return reaches(self.mcp_scopes) and (self.within is None or reaches(self.within))
+
+    def mixes(self, isolated: Collection[str], servers: Collection[str]) -> bool:
+        """Whether tools of an ``isolated`` server come with a way out: a network, a secret or a tool of another server.
+        This looks at what was granted, whatever a profile makes of it."""
+        granted = GrantView(self.grants)
+        return any(granted.allows_server(server) for server in isolated) and (
+            any(g.get("resource") in ("network", "secret") for g in self.grants)
+            or "*" in self.mcp_scopes or any(granted.allows_server(server) for server in servers if server not in isolated))
 
     def provider_scopes(self) -> list[str]:
         return sorted(s for s in self._scopes("executor", "execute") if s == "*" or s.startswith("provider:"))

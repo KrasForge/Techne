@@ -27,3 +27,14 @@ def test_non_loopback_listener_requires_mutual_tls():
     config = load_config(EXAMPLE, ENV)
     exposed = type(config)(**{**config.__dict__, "host": "0.0.0.0"})
     assert any("mutual TLS" in p for p in check(exposed))
+
+
+def test_isolated_tools_name_configured_servers(tmp_path):
+    for names, ok in (('["noesis"]', True), ('["nobody"]', False), ('"noesis"', False)):
+        file = tmp_path / "w.toml"
+        file.write_text(f"isolated_tools = {names}\n" + EXAMPLE.read_text())
+        if ok:
+            assert load_config(file, ENV).isolated_tools == ("noesis",)
+        else:
+            with pytest.raises(ValueError, match="isolated_tools"):
+                load_config(file, ENV)
