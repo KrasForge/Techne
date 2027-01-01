@@ -13,7 +13,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Protocol
 
-from praxis_harness.skeleton import language_of, skeletonize
+from praxis_harness.skeleton import SkeletonError, language_of, skeletonize
 
 SPILL_BYTES = 2048
 SPILL_DIR = ".praxis/artifacts"  # under .praxis/: kept out of canonical publication by Praxis
@@ -92,7 +92,10 @@ def spill(workspace: Path, fence: Writable, payload: Any, *, limit: int = SPILL_
     summary = text_summary(payload, hint) if text else schema_summary(payload)
     language = language_of(hint)
     if text and language is not None and len(raw) <= MAX_SKELETON:
-        preview = skeletonize(payload, language)
+        try:
+            preview = skeletonize(payload, language)
+        except SkeletonError:  # only the preview is poorer: the text itself is stored
+            pass
     handle = {"schema": "techne.spill-digest-v1", "uri": f"artifact://{digest}", "path": relative, "sha256": digest,
               "byte_size": len(raw), "lines": raw.count(b"\n") + (not raw.endswith(b"\n")),
               "schema_summary": summary, "head_preview": ""}

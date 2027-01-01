@@ -3,10 +3,12 @@
 import asyncio
 import contextlib
 import json
+import logging
 import os
 import re
 import shutil
 import time
+import traceback
 from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -43,6 +45,8 @@ from praxis_harness.repositories import DIRECTORY, Repositories, Repository, Rep
 from praxis_harness.telemetry import TELEMETRY_DIR, TurnTelemetry, cache_hit_ratio
 from praxis_harness.tools import TOOL_SCHEMAS, ToolError, WorkspaceTools
 from techne.harness.telemetry import RESTRICTED_CUSTODY_CLASSES, TelemetryRecorder, sha256_hex, trace_context_scope
+
+log = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = ("You are a Praxis worker. Complete the objective using the workspace tools. "
                  "Work only inside the staging workspace; your result is verified independently before it is committed.")
@@ -586,8 +590,12 @@ class AgentExecutor:
         except ProviderError as exc:
             # Why, without the secrets that an answer may repeat: a login that ended, or a limit that was reached.
             outcome = Outcome(OutcomeStatus.UNAVAILABLE, "harness_model_error", stderr=self.scrubber.text_with_count(str(exc))[0], retryable=True)
-        except Exception:
-            outcome = Outcome(OutcomeStatus.UNAVAILABLE, "harness_model_error", retryable=True)
+        except Exception as exc:
+            # A fault of the harness itself, not of the model: without its name nobody can find it.
+            detail = self.scrubber.text(f"internal_error:{type(exc).__name__}: {exc}")[:500]
+            log.error("process %s ended by an unexpected error: %s\n%s", request.process_id, detail,
+                      "".join(traceback.format_tb(exc.__traceback__)))
+            outcome = Outcome(OutcomeStatus.UNAVAILABLE, "harness_model_error", stderr=detail, retryable=True)
         finally:
             if timer is not None:
                 timer.cancel()

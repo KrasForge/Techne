@@ -33,7 +33,10 @@ def language_of(path: str) -> str | None:
 def _language(name: str) -> Language:
     import importlib
 
-    grammar: Any = importlib.import_module(f"tree_sitter_{name}")
+    try:
+        grammar: Any = importlib.import_module(f"tree_sitter_{name}")
+    except ImportError:  # an installation without this grammar
+        raise SkeletonError("skeleton_unavailable") from None
     return Language(grammar.language())
 
 
