@@ -162,3 +162,20 @@ def test_a_fenced_worker_stops_writing_and_refuses_new_work(tmp_path):
     assert outcome.status == OutcomeStatus.PARTIAL and outcome.reason == "worker_fenced"
     assert (path / "a.txt").read_text() == "one"
     assert not refused.applied and refused.reason == "worker_fenced"
+
+
+def test_a_fault_of_the_harness_is_named_without_its_secrets(tmp_path, monkeypatch, caplog):
+    secret = "sk-" + "abcdefghijklmnopqrstuvwx"
+
+    async def broken(self, name, arguments):
+        raise LookupError("no grammar, " + secret)
+    monkeypatch.setattr("praxis_harness.tools.WorkspaceTools.call", broken)
+    executor, request, _, _ = setup(tmp_path, ScriptedModel([ModelTurn("", (call("workspace_fs", op="list", path="."),))]))
+
+    async def go():
+        assert (await executor.start(request)).applied
+        return await executor.collect_result("a")
+    outcome = asyncio.run(go())
+    assert outcome.status == OutcomeStatus.UNAVAILABLE and outcome.retryable
+    assert outcome.stderr.startswith("internal_error:LookupError: no grammar") and secret not in outcome.stderr
+    assert "ended by an unexpected error" in caplog.text and "in broken" in caplog.text and secret not in caplog.text

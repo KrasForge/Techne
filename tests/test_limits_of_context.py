@@ -3,6 +3,7 @@
 import asyncio
 import json
 import random
+import sys
 import time
 from pathlib import Path
 
@@ -13,6 +14,7 @@ from praxis_harness.fence import Fence
 from praxis_harness.model import ModelTurn, ScriptedModel, ToolCall
 from praxis_harness.prefix import PrefixMutationError, canonical, freeze_head
 from praxis_harness.sandbox import Sandbox
+from praxis_harness import skeleton
 from praxis_harness.skeleton import SkeletonError, skeletonize
 from praxis_harness.spill import SPILL_BYTES, SpillError, prune, read_slice, size, spill
 from praxis_harness.tools import TOOL_SCHEMAS, ToolError, WorkspaceTools
@@ -119,6 +121,18 @@ def test_reading_a_large_file_spills_too_and_code_is_previewed_as_its_skeleton(t
     assert "def f199" in whole(tmp_path, outline["uri"])
     with pytest.raises(ToolError, match="unsupported_language"):
         call("workspace_fs", op="skeleton", path=content["path"])
+
+
+def test_a_missing_grammar_costs_the_outline_and_not_the_run(tmp_path, monkeypatch):
+    skeleton._language.cache_clear()
+    monkeypatch.setitem(sys.modules, "tree_sitter_java", None)  # importing it raises ImportError
+    source = "class A {\n" + "  int field;\n" * 400 + "}\n"
+    (tmp_path / "A.java").write_text(source)
+    tools = WorkspaceTools(tmp_path, None, Fence(1))
+    content = json.loads(asyncio.run(tools.call("workspace_fs", {"op": "read", "path": "A.java"})))["content"]
+    assert content["head_preview"].startswith("class A {") and whole(tmp_path, content["uri"]) == source
+    with pytest.raises(ToolError, match="skeleton_unavailable"):
+        asyncio.run(tools.call("workspace_fs", {"op": "skeleton", "path": "A.java"}))
 
 
 @pytest.mark.parametrize("language,source,keeps,cuts", [
